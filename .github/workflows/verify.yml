@@ -1,0 +1,58 @@
+name: Kinet cross-platform verification
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  workstation:
+    if: github.repository == 'Zeruik/Kinet' && github.event.repository.private == false
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - name: Fetch the exact public revision without a credential
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init --quiet
+          git config --local core.autocrlf false
+          git fetch --quiet --depth=1 --no-tags https://github.com/Zeruik/Kinet.git "$GITHUB_SHA"
+          git checkout --quiet --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Linux CLI, install and real Chromium session
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(id -u)" != 0
+          python3 -B -m unittest discover -s tests -q
+          python3 -I -S -B tools/build.py
+          python3 -I -S -B dist/install.py --target ".work/installed package"
+          sh ".work/installed package/kinet.sh" demo -o .work/demo
+          sh ".work/installed package/kinet.sh" verify .work/demo
+          export KINET_BROWSER="$(command -v google-chrome)"
+          export KINET_PYTHON="$(command -v python3)"
+          node tools/ui-smoke.mjs ".work/installed package/kinet.pyz" full
+          python3 -I -S -B dist/install.py --uninstall --target ".work/installed package"
+          test -f .work/demo/recording.json
+      - name: Windows CLI, install and real Chromium session
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          python -B -m unittest discover -s tests -q
+          python -I -S -B tools/build.py
+          python -I -S -B dist/install.py --target ".work/installed package"
+          & ".work/installed package/kinet.cmd" demo -o .work/demo
+          & ".work/installed package/kinet.cmd" verify .work/demo
+          $env:KINET_BROWSER = Join-Path $env:ProgramFiles 'Google/Chrome/Application/chrome.exe'
+          $env:KINET_PYTHON = python -I -B -c "import sys; print(sys.executable)"
+          node tools/ui-smoke.mjs ".work/installed package/kinet.pyz" full
+          python -I -S -B dist/install.py --uninstall --target ".work/installed package"
+          if (!(Test-Path -LiteralPath '.work/demo/recording.json')) { throw 'Data missing' }

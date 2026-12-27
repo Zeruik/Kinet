@@ -1,0 +1,198 @@
+"""Build path-independent Kinet CLI and desktop artifacts without extra software."""
+
+from __future__ import annotations
+
+import argparse
+import ast
+import hashlib
+import io
+import os
+from pathlib import Path
+import stat
+import sys
+import tempfile
+from zipfile import ZIP_STORED, ZipFile, ZipInfo
+
+ROOT = Path(__file__).absolute().parent.parent
+# Check the helper before importing it. Source data gets the same path checks
+# through install.read_file below.
+_helper = ROOT / "tools" / "install.py"
+if _helper.resolve(strict=True) != _helper or _helper.stat().st_nlink != 1:
+    raise SystemExit("Kinet build requires an unlinked installer source")
+if __package__:
+    from . import install
+else:
+    # Allows 'python -I -S tools/build.py' with no environment or site packages.
+    sys.path.insert(0, str(ROOT / "tools"))
+    import install
+
+SOURCES = install.SOURCES
+ENTRY = b"""import runpy
+import sys
+if sys.version_info < (3, 11):
+    raise SystemExit("Kinet requires Python 3.11 or newer")
+runpy.run_module("kinet", run_name="__main__", alter_sys=True)
+"""
+
+START = """# Kinet {version} by TechABJ © 2026 · zeruik@qq.com
+
+Use CPython 3.11+ and a local browser. No package downloads or admin access
+are required. Keep all files together. Run one of the following commands
+from this folder. For a demo, invoke the CLI from a separate work folder
+with the arguments demo --out "kinet demo". Choose a new output name.
+
+请使用 CPython 3.11 或更新版本及本机浏览器。无需安装第三方依赖或使用管理员权限。
+请保留此目录中的全部文件。在此目录执行下列命令。
+运行示例时请从另一个工作目录调用命令行入口，使用 demo --out 参数指定新目录。
+
+## Windows · PowerShell
+
+    .\\kinet.cmd --version
+    .\\kinet.cmd demo --help
+    .\\Kinet-Desktop.cmd
+
+## Linux · Shell
+
+    sh ./kinet.sh --version
+    sh ./kinet.sh demo --help
+    sh ./Kinet-Desktop.sh
+
+The Windows launchers use the Python launcher (py -3). With another Python
+installation, run python -I -S -B -X utf8 kinet.pyz --help or replace
+--help with desktop. Stop the local server with Ctrl+C in the terminal.
+This release uses synthetic data and has no hardware output.
+
+Windows 启动器使用 py -3。也可用 python -I -S -B -X utf8 kinet.pyz --help
+查看命令，或把 --help 改为 desktop。按终端中的 Ctrl+C 停止本机服务。
+本版示例使用合成数据，不会控制硬件。
+"""
+
+
+def _text(path: Path) -> bytes:
+    try:
+        data = install.read_file(path).decode("utf-8").replace("\r\n", "\n")
+    except FileNotFoundError:
+        raise ValueError(f"missing required source file: {path.name}") from None
+    if not data.strip() or "\x00" in data:
+        raise ValueError(f"expected a non-empty text file: {path.name}")
+    return data.encode("utf-8")
+
+
+def _archive(entries: dict[str, bytes], *, executable: bool = False) -> bytes:
+    # Stored bytes avoid compression library and OS differences across hosts.
+    stream = io.BytesIO()
+    if executable:
+        stream.write(b"#!/usr/bin/env python3\n")
+    with ZipFile(stream, "w", ZIP_STORED, allowZip64=False) as package:
+        for name, content in sorted(entries.items()):
+            info = ZipInfo(name, (1980, 1, 1, 0, 0, 0))
+            info.create_system = 3
+            mode = 0o755 if name.endswith((".sh", ".pyz")) else 0o644
+            info.external_attr = (stat.S_IFREG | mode) << 16
+            package.writestr(info, content)
+    return stream.getvalue()
+
+
+def _launchers() -> dict[str, bytes]:
+    result = {}
+    for name, action in [("kinet", ""), ("Kinet-Desktop", "desktop ")]:
+        batch = (
+            "@echo off\r\n"
+            "setlocal DisableDelayedExpansion\r\n"
+            "set NoDefaultCurrentDirectoryInExePath=1\r\n"
+            f'py -3 -I -S -B -X utf8 "%~dp0kinet.pyz" {action}%*\r\n'
+            "exit /b %errorlevel%\r\n"
+        )
+        shell = (
+            "#!/bin/sh\n"
+            "set -eu\n"
+            'case "$0" in */*) base=${0%/*} ;; *) base=. ;; esac\n'
+            f'exec python3 -I -S -B -X utf8 "$base/kinet.pyz" {action}"$@"\n'
+        )
+        result[name + ".cmd"] = batch.encode("ascii")
+        result[name + ".sh"] = shell.encode("ascii")
+    return result
+
+
+def artifacts(root: Path) -> dict[str, bytes]:
+    """Read just the explicit public file list, ignoring caches and local work."""
+    source = {name: _text(root / name) for name in SOURCES}
+    for name, data in source.items():
+        if name.endswith(".py"):
+            compile(data, name, "exec")
+    tree = ast.parse(source["kinet/__init__.py"])
+    versions = [
+        ast.literal_eval(node.value) for node in tree.body
+        if isinstance(node, ast.Assign) and any(
+            isinstance(target, ast.Name) and target.id == "__version__" for target in node.targets
+        )
+    ]
+    if versions != [install.VERSION]:
+        raise ValueError("application and installer versions must match")
+    notices = {name: _text(root / name) for name in ("LICENSE", "NOTICE")}
+    app = _archive({**source, **notices, "__main__.py": ENTRY}, executable=True)
+    files = {
+        "kinet.pyz": app,
+        **_launchers(),
+        "START.md": START.format(version=install.VERSION).encode("utf-8"),
+        **notices,
+    }
+    if set(files) != install.MEMBERS:
+        raise ValueError("installer member list differs from builder")
+    outputs = {
+        f"{install.STEM}.pyz": app,
+        install.PORTABLE: _archive(files),
+        "install.py": _text(root / "tools" / "install.py"),
+    }
+    outputs["SHA256SUMS"] = "".join(
+        f"{hashlib.sha256(data).hexdigest()}  {name}\n" for name, data in sorted(outputs.items())
+    ).encode("ascii")
+    return outputs
+
+
+def build(root: Path, out: Path) -> Path:
+    """Validate all outputs in private staging before replacing build artifacts."""
+    root, out = install.checked(root), install.checked(out)
+    if root not in out.parents or out.relative_to(root).parts[0] not in ("dist", ".work", "build"):
+        raise ValueError("build under this project's dist, build or .work directory")
+    outputs = artifacts(root)
+    out.mkdir(parents=True, exist_ok=True)
+    for name in outputs:
+        previous = install.checked(out / name)
+        if previous.exists() and not previous.is_file():
+            raise ValueError("build output name is already a directory")
+    with tempfile.TemporaryDirectory(dir=out, prefix=".kinet-build-") as stage:
+        folder = Path(stage)
+        for name, data in outputs.items():
+            flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
+            mode = 0o755 if name.endswith(".pyz") else 0o644
+            with os.fdopen(os.open(folder / name, flags, mode), "wb") as stream:
+                stream.write(data)
+        install.verified_files(folder / install.PORTABLE, folder / "SHA256SUMS")
+        # Publish the checksums last. Interrupted builds fail closed on verification.
+        for name in outputs:
+            (folder / name).replace(out / name)
+    return out / "SHA256SUMS"
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Build Kinet's portable release")
+    parser.add_argument("--out", type=Path, default=ROOT / "dist")
+    args = parser.parse_args(argv)
+    try:
+        if sys.version_info < (3, 11):
+            raise ValueError("Python 3.11 or newer required")
+        sums = build(ROOT, args.out)
+    except KeyboardInterrupt:
+        print("Kinet build interrupted. Run again to verify.", file=sys.stderr)
+        return 130
+    except (OSError, ValueError, SyntaxError, RuntimeError) as error:
+        detail = f"file access error ({error.errno})" if isinstance(error, OSError) else str(error)
+        print(f"Kinet build failed: {detail}", file=sys.stderr)
+        return 1
+    print(sums.read_text("ascii"), end="")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

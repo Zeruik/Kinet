@@ -1,0 +1,480 @@
+/** Exercise the packaged application in a new, disposable Chromium profile.
+ * Node 22+, CPython 3.11+, an existing Chromium binary. No browser extensions,
+ * external websites, cookies, user profile or application-internal hooks.
+ */
+import {spawn} from "node:child_process";
+import {createHash} from "node:crypto";
+import fs from "node:fs/promises";
+import path from "node:path";
+import {pathToFileURL} from "node:url";
+import {setTimeout as delay} from "node:timers/promises";
+import assert from "node:assert/strict";
+import {once} from "node:events";
+
+const env=process.env;
+const startup={};
+const [archive="dist/kinet-0.1.0.pyz",mode="full"]=process.argv.slice(2);
+if(!env.KINET_BROWSER)throw Error("Set KINET_BROWSER to an installed Chromium executable");
+const root=process.cwd(), work=path.resolve(".work","ui");
+await fs.mkdir(work,{recursive:true});
+const run=await fs.mkdtemp(path.join(work,"run-"));
+const profile=path.join(run,"profile"),downloads=path.join(run,"downloads");
+await fs.mkdir(downloads);
+const out=message=>console.log(message);
+const sha=bytes=>createHash("sha256").update(bytes).digest("hex");
+const safeName=path.basename(run);
+out("Run: "+safeName);
+let server,browser,seq=0,sessionId,origin,closeOnError;
+const listeners=new Map(),problems=[],requests=[];
+const pending=new Map();
+function send(method,params={},target=sessionId) {
+  const id=++seq;
+  return new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>{pending.delete(id);reject(Error(method+" timed out"))},15000);
+    pending.set(id,msg=>{
+      clearTimeout(timer);
+      if(msg.error)reject(Error(method+" · "+msg.error.message));
+      else resolve(msg.result);
+    });
+    browser.stdio[3].write(JSON.stringify({id,method,params,sessionId:target||undefined})+"\0");
+  });
+}
+async function launch(){
+  const launched=performance.now();
+  const opts={windowsHide:true,cwd:root,stdio:["ignore","pipe","pipe"]};
+  const python=["-I","-S","-B","-X","utf8"];
+  if(archive.toLowerCase().endsWith(".exe")){
+    assert.equal(path.basename(archive),"Kinet-Desktop.exe");
+    server=spawn(path.resolve(archive),["--no-browser"],opts);
+  } else if(env.KINET_WSL_DISTRO){
+    const relative=path.relative(root,path.resolve(archive));
+    assert.ok(!relative.startsWith("..")&&!path.isAbsolute(relative));
+    const account=env.KINET_WSL_USER?["--user",env.KINET_WSL_USER]:[];
+    server=spawn("wsl.exe",["-d",env.KINET_WSL_DISTRO,...account,"--cd",root,"--exec",
+      "python3",...python,relative.split(path.sep).join("/"),"desktop","--no-browser"],opts);
+  } else {
+    if(!env.KINET_PYTHON)throw Error("Set KINET_PYTHON to the Python interpreter path");
+    server=spawn(env.KINET_PYTHON,[...python,path.resolve(archive),"desktop","--no-browser"],opts);
+  }
+  let ready="",failed=false;
+  server.on("error",()=>failed=true);
+  server.stdout.on("data",d=>ready+=d);
+  server.stderr.on("data",()=>{if(!env.KINET_WSL_DISTRO)failed=true});
+  const address=await wait(()=>ready.match(/http:\/\/127\.0\.0\.1:\d+\/#[\w-]+/)?.[0]||false,"server startup",90000);
+  assert.equal(failed,false,"Local application did not start cleanly");
+  origin=new URL(address).origin;
+  closeOnError=async()=>{
+    const api=(name,data)=>fetch(origin+"/api/"+name,{method:"POST",signal:AbortSignal.timeout(5000),
+      headers:{"Origin":origin,"Content-Type":"application/json","X-Kinet":new URL(address).hash.slice(1)},
+      body:JSON.stringify(data)});
+    const {generation,revision}=await (await api("summary",{})).json();
+    await api("stop",{generation,revision,confirm:true});
+  };
+  await wait(()=>fetch(origin+"/mark.svg").then(r=>r.ok,()=>false),"loopback connectivity",15000);
+  startup.service_ms=+(performance.now()-launched).toFixed(2);
+  const args=["--headless=new","--no-first-run","--no-default-browser-check",
+    "--disable-background-networking","--disable-sync","--disable-extensions",
+    "--disable-component-update","--disable-default-apps","--disable-breakpad","--disable-gpu",
+
+    "--user-data-dir="+profile,"--remote-debugging-pipe","--window-size=1440,900","about:blank"];
+  browser=spawn(env.KINET_BROWSER,args,{windowsHide:true,cwd:root,stdio:["ignore","ignore","pipe","pipe","pipe"]});
+  browser.on("error",()=>problems.push("Could not start the isolated browser."));
+  browser.stderr.resume();
+  let buffer=Buffer.alloc(0);
+  browser.stdio[4].on("data",d=>{
+    buffer=Buffer.concat([buffer,d]);
+    let end;
+    while((end=buffer.indexOf(0))>=0){
+      const msg=JSON.parse(buffer.subarray(0,end));buffer=buffer.subarray(end+1);
+      if(msg.id){pending.get(msg.id)?.(msg);pending.delete(msg.id)}
+      if(msg.method==="Runtime.exceptionThrown")problems.push(msg.params.exceptionDetails.exception?.description?.split("\n")[0]||"script error");
+      if(msg.method==="Network.requestWillBeSent"){
+        const url=new URL(msg.params.request.url);
+        if(url.protocol.startsWith("http")&&url.origin!==origin)problems.push("Nonlocal page request");
+        requests.push(url.pathname);
+      }
+      if(msg.method==="Log.entryAdded"&&msg.params.entry.level==="error"&&msg.params.entry.source!=="network")
+        problems.push(msg.params.entry.text.slice(0,180));
+      listeners.get(msg.method)?.(msg.params);
+    }
+  });
+  const version=await send("Browser.getVersion");
+  out("Browser: "+version.product);
+  startup.browser=version.product;
+  const {targetId}=await send("Target.createTarget",{url:"about:blank"});
+  sessionId=(await send("Target.attachToTarget",{targetId,flatten:true})).sessionId;
+  for(const key of ["Page","Runtime","DOM","Network","Log"])await send(key+".enable");
+  await send("Browser.setDownloadBehavior",{behavior:"allow",downloadPath:downloads,eventsEnabled:true},null);
+  await resize(1440,900);
+  await send("Page.navigate",{url:address});
+  await wait(()=>visible("#streams .stream"),"rendered stream inspector",40000);
+  startup.first_view_ms=+(performance.now()-launched).toFixed(2);
+}
+async function wait(test,label,timeout=10000){
+  const deadline=Date.now()+timeout;
+  do{
+    if(problems.length)throw Error(problems.join(" / "));
+    if(label!=="clean stop" && server && server.exitCode!==null)throw Error("Application exited with code "+server.exitCode);
+    const result=await test();
+    if(result)return result;
+    await delay(50);
+  }while(Date.now()<deadline);
+  throw Error("Timeout: "+label);
+}
+async function dom(expression){
+  const answer=await send("Runtime.evaluate",{expression,returnByValue:true});
+  if(answer.exceptionDetails)throw Error("DOM query failed: "+answer.exceptionDetails.text);
+  return answer.result.value;
+}
+const q=s=>"document.querySelector("+JSON.stringify(s)+")";
+const visible=s=>dom("!!"+q(s)+"?.getClientRects().length");
+const text=s=>dom(q(s)+"?.textContent?.trim()");
+const attr=(s,k)=>dom(q(s)+".getAttribute("+JSON.stringify(k)+")");
+async function resize(width,height,dpr=1){
+  await send("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:dpr,mobile:false});
+  await delay(95);
+}
+async function shot(name){
+  await delay(100);
+  const {data}=await send("Page.captureScreenshot",{format:"png",fromSurface:true});
+  const bytes=Buffer.from(data,"base64");
+  await fs.writeFile(path.join(run,name+".png"),bytes);
+  out(name+" · "+bytes.length+" bytes");
+}
+const idle=()=>wait(()=>dom("!document.documentElement.hasAttribute('aria-busy')"),"settled UI",45000);
+async function box(s){
+  await idle();
+  await wait(()=>visible(s),"visible "+s,25000);
+  return dom(`(()=>{const el=${q(s)}; el.scrollIntoView({block:'nearest'});const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height]})()`);
+}
+async function mouse(type,x,y,down=false){
+  await send("Input.dispatchMouseEvent",{type,x,y,button:"left",buttons:down?1:0,clickCount:1});
+}
+async function click(s,rx=.5,ry=.5){
+  const [left,top,w,h]=await box(s);
+  const x=left+w*rx,y=top+h*ry;
+  await mouse("mouseMoved",x,y);await mouse("mousePressed",x,y,true);await mouse("mouseReleased",x,y);
+  await delay(50);
+  if(s!=="#confirm-stop")await idle();
+}
+async function key(keyName,code,number,modifiers=0){
+  const event={key:keyName,code,windowsVirtualKeyCode:number,modifiers};
+  await send("Input.dispatchKeyEvent",{type:"rawKeyDown",...event});
+  await send("Input.dispatchKeyEvent",{type:"keyUp",...event});
+}
+async function fill(s,value){
+  await click(s);await key("a","KeyA",65,2);
+  await send("Input.insertText",{text:String(value)});
+}
+async function output(name){
+  const file=path.join(downloads,name);
+  await wait(()=>fs.stat(file).then(v=>v.size>0,()=>false),name);
+  return fs.readFile(file);
+}
+async function upload(s,file){
+  const {root}=await send("DOM.getDocument");
+  const {nodeId}=await send("DOM.querySelector",{nodeId:root.nodeId,selector:s});
+  await idle();
+  await send("DOM.setFileInputFiles",{nodeId,files:[file]});
+  await idle();
+}
+async function noOverflow(){
+  const width=await dom("document.documentElement.scrollWidth-innerWidth");
+  assert.ok(width<=1,"Page is wider than its viewport by "+width+" px");
+}
+async function enterEnglish(){
+  if((await attr("html","lang"))!=="en")await click("#lang");
+  assert.equal(await attr("html","lang"),"en");
+}
+async function smoke(){
+  await enterEnglish();
+  await noOverflow();
+  assert.equal(await text("#time"),"00:01.500");
+  await shot("replay");
+  await click("#lang");
+  assert.equal(await attr("html","lang"),"zh-CN");
+  await shot("replay-zh");
+  await click("#lang");
+  await resize(1280,720);await noOverflow();await shot("laptop");
+  await resize(390,844);await noOverflow();await shot("narrow");
+  await resize(1440,900);
+}
+async function finish(){
+  if(browser?.exitCode===null){
+    try{await send("Browser.close",{},null)}catch{}
+    if(browser.exitCode===null)await Promise.race([once(browser,"exit"),delay(2500)]);
+    if(browser.exitCode===null)browser.kill();
+  }
+  if(server?.exitCode===null&&closeOnError){
+    await closeOnError().catch(()=>{});
+    if(server.exitCode===null)await Promise.race([once(server,"exit"),delay(2500)]);
+  }
+  if(server?.exitCode===null)server.kill();
+}
+try{
+  await launch();
+  if(mode==="brand")await brand();
+  else if(mode==="site")await site();
+  else await smoke();
+  if(mode==="full")await exercise();
+  if(mode==="profile")await profileUI();
+  if(mode!=="brand"&&mode!=="site"){
+    await click("#brand");await click("#stop-session");await click("#cancel");
+    assert.equal(await visible("#streams .stream"),true);
+    await click("#brand");await click("#stop-session");await click("#confirm-stop");
+    await wait(async()=>!(await visible("#brand")),"clean stop");
+    if(server.exitCode===null)await Promise.race([once(server,"exit"),delay(3500)]);
+    assert.equal(server.exitCode,0,"server exit status");
+    out("Session stop cancellation and clean shutdown passed");
+  }
+  assert.deepEqual(problems,[]);
+  out(JSON.stringify({passed:mode,requests:requests.length,offOrigin:0,errors:0}));
+}catch(err){
+  if(sessionId){
+    try{
+      out((await text("body")).replace(/\s+/g," ").slice(-900));
+      await shot("failure");
+    }catch{}
+  }
+  throw err;
+}finally{await finish()}
+
+async function site(){
+  await send("Page.navigate",{url:pathToFileURL(path.join(root,"docs","index.html")).href});
+  await wait(()=>dom("document.readyState==='complete' && typeof document.getElementById('lang')?.onclick==='function' && document.getElementById('screen')?.naturalWidth===1440"),"homepage");
+  await enterEnglish();
+  await noOverflow();await shot("site-desktop");
+  for(const view of ["dataset","learning","deployment","replay"]){
+    await click("[data-view="+view+"]");
+    await wait(()=>dom("document.getElementById('screen').complete && document.getElementById('screen').naturalWidth===1440"),"loaded screenshot");
+    assert.ok((await attr("#full","href")).includes(view));
+  }
+  await click("#lang");
+  await wait(async()=>await attr("html","lang")==="zh-CN","Chinese site");
+  assert.equal(await attr("#full","href"),"images/replay-labeled-zh.png");
+  const downloads=await dom("Array.from(document.querySelectorAll('#downloads a[href*=\"/releases/download/\"]'), a=>a.href)");
+  assert.equal(downloads.length,4);
+  for(const link of downloads){
+    assert.ok(link.startsWith("https://github.com/Zeruik/Kinet/releases/download/v0.1.0/"));
+    const artifact=path.basename(new URL(link).pathname);
+    assert.ok(["SHA256SUMS","kinet-0.1.0.pyz","kinet-0.1.0-windows-x64.zip","kinet-0.1.0-demo.zip"].includes(artifact));
+  }
+  await resize(390,844);await noOverflow();await shot("site-narrow");
+  await click(".button");await wait(()=>dom("location.hash==='#downloads'"),"download section");
+  await closeOnError();
+}
+async function brand(){
+  await send("Emulation.setDefaultBackgroundColorOverride",{color:{r:0,g:0,b:0,a:0}});
+  for(const theme of ["dark","light"]){
+    for(const size of [16,32,64,256]){
+      const name="kinet-"+theme+"-"+size;
+      const bytes=await fs.readFile(path.join(root,"assets",name+".svg"));
+      await resize(size,size);
+      await send("Page.navigate",{url:"data:image/svg+xml;base64,"+bytes.toString("base64")});
+      await wait(()=>dom("document.documentElement.tagName==='svg'"),name);
+      await shot(name);
+    }
+  }
+}
+async function exercise(){
+  const tab=async name=>{
+    await click("[data-nav="+name+"]");
+    await wait(()=>visible("#"+name),"open "+name);
+    await noOverflow();
+  };
+  const checkTime=async wanted=>assert.equal(await text("#time"),wanted);
+  await click("#help");assert.match(await text("#dialog-content"),/TechABJ/);
+  await click("#close");
+  await click("[data-detail=encoder]");
+  assert.ok((await text("#dialog-content")).includes("sim.encoder"));
+  await click("#channel");await key("ArrowDown","ArrowDown",40);await key("Enter","Enter",13);
+  await click("#close");assert.ok((await text("#track-keys")).includes("Y · m"));
+  await click("[data-detail=encoder]");await click("#channel");await key("ArrowUp","ArrowUp",38);
+  await key("Enter","Enter",13);await click("#close");
+  assert.ok((await text("#track-keys")).includes("X · m"));
+  await click("#first");await checkTime("00:00.000");
+  assert.equal(await visible("#empty-vision"),true);
+  await click("#ahead");await checkTime("00:00.050");
+  await key("ArrowRight","ArrowRight",39);await checkTime("00:00.100");
+  await click("#back");await checkTime("00:00.050");
+  await click("#last");await checkTime("00:06.000");
+  await click("#repeat");assert.equal(await attr("#repeat","aria-pressed"),"true");
+  await click("#play");
+  await wait(async()=>await text("#time")!=="00:00.000","running playhead");
+  await delay(300);await click("#play");
+  const paused=await text("#time");await delay(140);await checkTime(paused);
+  assert.notEqual(paused,"00:06.000");
+  await click("#repeat");
+  await click("#palette");assert.equal(await text("#palette"),"Ice");
+  await click("[data-filter=imu]");assert.equal(await dom("document.querySelectorAll('.key').length"),3);
+  await click("[data-filter=imu]");
+  const [l,top,width,height]=await box("#cursor");
+  await mouse("mousePressed",l+10,top+height*.5,true);
+  for(let i=1;i<=6;i++)await mouse("mouseMoved",l+5+(width-10)*i/24,top+45,true);
+  await mouse("mouseReleased",l+5+(width-10)/4,top+45);await checkTime("00:01.500");
+  await click("#next-seq");assert.equal(await dom(q("#seq")+".value"),"S002");
+  await click("#prev-seq");assert.equal(await dom(q("#seq")+".value"),"S001");await checkTime("00:01.500");
+  await click("#mark");await fill("#label-text","Cancel me");await click("#cancel");
+  assert.equal(await text("#label-count"),"0");
+  await click("#mark");await fill("#label-text","Turn · 转向");await fill("#to","0.5");await click("#save");
+  await wait(()=>visible("#dialog-error"),"reversed interval error");
+  assert.equal(await text("#label-count"),"0");
+  await fill("#to","2");await click("#save");
+  await wait(async()=>await text("#label-count")==="1","saved label");
+  await fill("#label-query","转向");assert.equal(await visible(".jump"),true);
+  await click("[data-edit]");await fill("#label-text","Turn · 转向 A");await click("#save");
+  await wait(async()=>!await visible("#dialog"),"edited label");
+  await click("#first");await click(".jump");await checkTime("00:01.500");
+  await click("#export");await click("[data-export=labels]");
+  const labels=JSON.parse(await output("kinet-labels.json"));
+  assert.deepEqual(labels.labels,[{seq:"S001",start_ns:1500000000,end_ns:2000000000,text:"Turn · 转向 A"}]);
+  await click("[data-edit]");await click("#delete-label");
+  await wait(async()=>await text("#label-count")==="0","deleted label");
+  await upload("#labels-file",path.join(downloads,"kinet-labels.json"));
+  await wait(async()=>await text("#label-count")==="1","label restore");
+  await click("#export");await click("[data-export=recording]");
+  const saved=await output("kinet-recording.json");
+  assert.equal(sha(saved),"72cf526d2d681fb499b0794959281c08071f6de89bc9962046e410688a28adf5");
+  await click("#export");await click("[data-export=csv]");
+  const csv=await output("kinet-recording.csv");
+  assert.equal(sha(csv),"677709b0601c00c2fcb71b8be2c9edddfa53d2ee9d38802a73ca5aa120db994f");
+  out("Transport, flags, filtering, label cancellation / validation / edit / restore, recording bytes passed");
+  await click("#open");await click("#cancel");
+  await click("#open");
+  const malformed=path.join(run,"invalid.json");
+  await fs.writeFile(malformed,'{"schema": null}');
+  await upload("#file",malformed);
+  await wait(()=>visible("#dialog-error"),"bad import error");
+  await click("#cancel");assert.equal(await text("#label-count"),"1");
+  await click("#open");await fill("#sequences","1");await click("#generate");
+  await wait(async()=>!await visible("#dialog"),"synthetic generation");
+  assert.equal(await dom(q("#seq")+".options.length"),1);
+  await tab("learn");assert.equal(await visible("#train-now"),false);assert.equal(await visible("#more-data"),true);
+  await click("#more-data");await upload("#file",path.join(downloads,"kinet-recording.csv"));
+  await wait(async()=>await dom(q("#seq")+".options.length")===10,"CSV import");
+  await checkTime("00:01.500");
+  await tab("data");
+  await fill("#find","S005");assert.equal(await dom("document.querySelectorAll('#seq-rows tr').length"),1);
+  await fill("#find","S00");
+  await click("#export-data");
+  const data=JSON.parse(await output("kinet-dataset.json"));
+  assert.deepEqual(data.split.test,["S005","S006"]);
+  assert.equal(data.counts.train,757);
+  await click("#flag-rows [data-jump] button");await checkTime("00:00.000");
+  await tab("data");await click("#seq-rows [data-seq=S005] button");
+  assert.equal(await dom(q("#seq")+".value"),"S005");
+  await click("#cursor",.25);
+  await tab("learn");await click("#train-now");
+  await wait(()=>visible("#try-deploy"),"held-out evaluation",25000);
+  await click("#save-metrics");
+  const metrics=JSON.parse(await output("kinet-metrics.json"));
+  assert.equal(metrics.test_samples,187);
+  assert.ok(Math.abs(metrics.rmse_m-.001237365563045494)<1e-12);
+  assert.ok(metrics.rmse_m<metrics.baseline_rmse_m);
+  await click("#save-model");
+  const model=JSON.parse(await output("kinet-model.json"));
+  assert.equal(model.sha256,metrics.model_sha256);
+  await delay(3100);
+  await shot("learning");
+  await click("#try-deploy");
+  await click("#save-bundle");
+  const bundle=JSON.parse(await output("kinet-bundle.json"));
+  assert.equal(bundle.model_sha256,model.sha256);
+  await fill("#infer-index","1");await click("#run-infer");
+  await wait(()=>visible("#infer-status"),"not enough frames");
+  await click("#next-valid");await click("#run-infer");
+  await wait(async()=>!!(await text("#infer-values"))?.includes("Recorded displacement"),"software inference");
+  const reference=await text("#infer-values");
+  const damaged=path.join(run,"damaged.json");
+  bundle.bias[0]+=1;
+  await fs.writeFile(damaged,JSON.stringify(bundle));
+  await upload("#bundle-file",damaged);
+  await wait(async()=>!!(await text("#toast"))?.includes("checksum"),"rejected modified bundle");
+  await upload("#bundle-file",path.join(downloads,"kinet-bundle.json"));
+  await wait(()=>visible("#session-model"),"imported deployment");
+  await click("#run-infer");
+  await wait(async()=>await text("#infer-values")===reference,"restored deployment");
+  await click("#session-model");
+  await click("#run-infer");
+  await wait(async()=>await text("#infer-values")===reference,"session inference");
+  await tab("data");await wait(async()=>!await visible("#toast"),"recovered feedback");await shot("dataset");
+  await tab("deploy");await delay(180);await shot("deployment");
+  await tab("replay");await click("#ahead");await tab("deploy");
+  assert.ok((await text("#infer-values")).includes("Waiting for inference"),"Stale forecast after replay seek");
+  await tab("replay");await click("#open");await upload("#file",path.join(downloads,"kinet-recording.json"));
+  await wait(async()=>!await visible("#dialog"),"JSON import");
+  await click("#labels-tab");await upload("#labels-file",path.join(downloads,"kinet-labels.json"));
+  await wait(async()=>await text("#label-count")==="1","label after JSON import");
+  await send("Page.reload",{ignoreCache:true});
+  await wait(async()=>await visible("#streams .stream")&&await text("#label-count")==="1","reload recovery");
+  await click("#export");await click("[data-export=labels]");
+  await delay(3200);
+  await enterEnglish();
+  await click("#palette");
+  await mouse("mouseMoved",10,10);
+  await shot("replay-labeled");
+  await click("#lang");await shot("replay-labeled-zh");
+  out("CSV + JSON, failed load recovery, generation, dataset, train, deploy, tamper rejection, reload passed");
+}
+
+/** Record visible updates under software rendering. This observes DOM commits,
+ * not display scan-out, physical monitor refresh, power, VRAM or motion accuracy.
+ */
+async function profileUI(){
+  await send("Performance.enable");
+  const metrics=async()=>Object.fromEntries((await send("Performance.getMetrics")).metrics.map(v=>[v.name,v.value]));
+  const summary={schema:"kinet.ui-profile/1",platform:process.platform,software_rendering:true,
+    browser_start_included:true,...startup,measurements:[]};
+  for(const scale of [1,1.5,2]){
+    await resize(1280,720,scale);await noOverflow();await click("#first");
+    assert.equal(await text("#time"),"00:00.000");
+    const memory=(await send("Runtime.getHeapUsage")).usedSize;
+    const before=await metrics();
+    const intervalRequest=send("Runtime.evaluate",{awaitPromise:true,returnByValue:true,expression:`new Promise(resolve=>{
+      const element=document.getElementById("time");
+      const changes=[];
+      const observer=new MutationObserver(()=>{
+        const stamp=element.textContent;
+        if(stamp!==changes.at(-1)?.stamp)changes.push({stamp,t:performance.now()});
+      });
+      observer.observe(element,{childList:true,subtree:true,characterData:true});
+      setTimeout(()=>{observer.disconnect();resolve(changes)},2500);
+    })`});
+    await click("#play");const response=await intervalRequest;await click("#play");
+    const changes=response.result.value;
+    const after=await metrics(), heap=(await send("Runtime.getHeapUsage")).usedSize;
+    assert.ok(changes.length>2,"No visible timeline updates");
+    const intervals=changes.slice(1).map((v,i)=>v.t-changes[i].t);
+    const p95=series=>+series.slice().sort((a,b)=>a-b)[Math.ceil(series.length*.95)-1].toFixed(3);
+    const [left,top,w,h]=await box("#ahead");
+    const requests=[];
+    for(let i=0;i<20;i++){
+      const prior=await text("#time");
+      const start=performance.now();
+      await mouse("mousePressed",left+w/2,top+h/2,true);await mouse("mouseReleased",left+w/2,top+h/2);
+      const current=await text("#time");
+      assert.notEqual(prior,current);
+      requests.push(performance.now()-start);
+    }
+    const record={dpr:scale,viewport:[1280,720],samples:changes.length,
+      update_hz:+(1000*intervals.length/(changes.at(-1).t-changes[0].t)).toFixed(2),
+      update_gap_p95_ms:p95(intervals),step_to_readback_p95_ms:p95(requests),
+      renderer_task_ms:+((after.TaskDuration-before.TaskDuration)*1000).toFixed(2),
+      renderer_script_ms:+((after.ScriptDuration-before.ScriptDuration)*1000).toFixed(2),
+      js_heap_start_bytes:memory,js_heap_end_bytes:heap};
+    summary.measurements.push(record);out(JSON.stringify(record));
+  }
+  await resize(1280,720);
+  await send("Network.emulateNetworkConditions",{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
+  await click("#first");await click("#ahead");assert.equal(await text("#time"),"00:00.050");
+  await click("#export");await click("[data-export=recording]");
+  await wait(()=>visible("#dialog-error"),"offline warning");
+  await click("#close");
+  await send("Network.emulateNetworkConditions",{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
+  await click("#export");await click("[data-export=recording]");
+  const bytes=await output("kinet-recording.json");
+  assert.equal(sha(bytes),"72cf526d2d681fb499b0794959281c08071f6de89bc9962046e410688a28adf5");
+  summary.offline="Browser network disabled after load. Local stepping, failed export and byte-verified recovery passed.";
+  await fs.writeFile(path.join(run,"profile.json"),JSON.stringify(summary,null,2)+"\n");
+  out(JSON.stringify(startup));
+}

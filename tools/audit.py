@@ -1,0 +1,156 @@
+"""Check the exact Git index and every reachable release snapshot before publishing.
+
+This intentionally conservative check is not a substitute for manual review.
+It reports rule names and file names, never matched material.
+"""
+
+import argparse
+from pathlib import Path
+import re
+import struct
+import subprocess
+import zlib
+
+ROOT = Path(__file__).absolute().parent.parent
+CONTACT = "zeruik@qq.com"
+NAME = "TechABJ"
+ALLOWED = re.compile(
+    r"(?:[.]gitattributes|[.]gitignore|LICENSE|NOTICE|README(?:[.]zh-CN)?[.]md|CHANGELOG[.]md|"
+    r"SECURITY[.]md|SBOM[.]md|[.]github/workflows/verify[.]yml|"
+    r"kinet/(?:[a-z_]+[.]py|web/[a-z-]+[.](?:html|css|js|svg))|"
+    r"tools/(?:[a-z_-]+[.](?:mjs|py)|windows/(?:launcher[.]c|kinet[.]rc|START[.]md))|"
+    r"tests/[a-z_]+[.]py|assets/kinet(?:-dark|-light)?(?:-16|-32|-64|-256)?[.](?:svg|png|ico)|"
+    r"examples/(?:LICENSE|[A-Za-z_-]+[.](?:md|py|csv))|"
+    r"docs/(?:[.]nojekyll|[A-Z-]+[.]md|index[.]html|site[.](?:js|css)|"
+    r"images/[a-z-]+[.]png|evidence/[a-z-]+[.]json))"
+)
+EMAIL = re.compile(r"(?<![a-zA-Z0-9_.+-])[a-zA-Z0-9_.+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}")
+PATTERNS = {
+    "machine-path": re.compile(r"(?i)(?:\b[a-z]:[\\/](?:[a-z0-9_. -]+[\\/])|/(?:home|Users|mnt/[a-z])/[^\s/]+/|file:/{3}|\\\\[^\\\s]+\\Users\\)"),
+    "private-key": re.compile(r"-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----"),
+    "session-link": re.compile(r"127\.0\.0\.1:\d+/#[-_A-Za-z0-9]{12,}"),
+    "secret": re.compile(r"\b(?:gh[pousr]_[a-zA-Z0-9_]{24,}|github_pat_[a-zA-Z0-9_]{24,}|"
+                         r"AKIA[A-Z0-9]{16}|sk-[A-Za-z0-9_-]{20,}|xox[baprs]-[A-Za-z0-9-]{12,})\b"),
+    "auth-in-url": re.compile(r"https?://[^/\s:@]+:[^@\s/]+@"),
+    "assigned-secret": re.compile(r"""(?ix)(?:api[_-]?key|token|password|client_secret)\s*[:=]\s*['"][^'"\s]{16,}['"]"""),
+    "unreviewed-author": re.compile(r"(?i)(?:co-authored-by|signed-off-by):\s*\S+"),
+}
+
+
+def git(*args, data=None):
+    return subprocess.run(["git", *args], input=data, cwd=ROOT, check=True,
+                          stdout=subprocess.PIPE).stdout
+
+
+def png(raw):
+    if not raw.startswith(b"\x89PNG\r\n\x1a\n"):
+        return False
+    offset, seen = 8, set()
+    while offset + 12 <= len(raw):
+        n = struct.unpack_from(">I", raw, offset)[0]
+        tag = raw[offset + 4:offset + 8]
+        if tag not in (b"IHDR", b"IDAT", b"IEND", b"PLTE", b"tRNS", b"cHRM", b"gAMA", b"sRGB", b"pHYs"):
+            return False
+        end = offset + 8 + n
+        if end + 4 > len(raw) or zlib.crc32(raw[offset+4:end]) != struct.unpack_from(">I", raw, end)[0]:
+            return False
+        seen.add(tag)
+        offset = end + 4
+        if tag == b"IEND":
+            return offset == len(raw) and {b"IHDR", b"IDAT"} <= seen
+    return False
+
+
+def icon(raw):
+    if len(raw) < 70 or struct.unpack_from("<HHH", raw) != (0, 1, 4):
+        return False
+    offset = 70
+    for i, dimension in enumerate((16, 32, 64, 0)):
+        width, height, _, _, _, _, size, pos = struct.unpack_from("<BBBBHHII", raw, 6 + i * 16)
+        if width != dimension or height != dimension or pos != offset or not png(raw[pos:pos+size]):
+            return False
+        offset += size
+    return offset == len(raw)
+
+
+def inspect_text(text, forbidden=()):
+    errors = [name for name, pattern in PATTERNS.items() if pattern.search(text)]
+    if any(addr.lower() != CONTACT for addr in EMAIL.findall(text)):
+        errors.append("unapproved-email")
+    if any(term.casefold() in text.casefold() for term in forbidden):
+        errors.append("private-term")
+    if "\0" in text:
+        errors.append("binary-in-text")
+    return errors
+
+
+def inspect_file(path, raw, forbidden=()):
+    if not ALLOWED.fullmatch(path) or len(raw) > 2_000_000:
+        return ["unexpected-file"]
+    if path.endswith(".png"):
+        return [] if png(raw) else ["png-integrity-or-metadata"]
+    if path.endswith(".ico"):
+        return [] if icon(raw) else ["ico-integrity-or-metadata"]
+    try:
+        return inspect_text(raw.decode("utf-8"), forbidden)
+    except UnicodeDecodeError:
+        return ["unreviewed-encoding"]
+
+
+def scan(args):
+    errors, entries = [], {}
+    for actor in ("GIT_AUTHOR_IDENT", "GIT_COMMITTER_IDENT"):
+        if not git("var", actor).decode().startswith(f"{NAME} <{CONTACT}> "):
+            errors.append(("local-identity", actor))
+
+    def collect(rows, index=False):
+        for row in rows.split(b"\0"):
+            if not row:
+                continue
+            fields, name = row.split(b"\t", 1)
+            name = name.decode("utf-8")
+            mode, second, third = fields.decode().split()
+            if mode not in ("100644", "100755") or (index and third != "0"):
+                errors.append(("unsafe-mode", name))
+            oid = second if index else third
+            entries.setdefault(oid, set()).add(name)
+
+    collect(git("ls-files", "--stage", "-z"), index=True)
+    if not entries:
+        errors.append(("no-indexed-files", "index"))
+    commits = git("rev-list", "--all").decode().splitlines()
+    for commit in commits:
+        author, email, committer, mail, message = git(
+            "show", "-s", "--format=%an%x00%ae%x00%cn%x00%ce%x00%B", commit
+        ).decode().split("\0", 4)
+        if (author,email,committer,mail) != (NAME, CONTACT, NAME, CONTACT):
+            errors.append(("unexpected-author", commit[:10]))
+        errors.extend((rule, commit[:10]) for rule in inspect_text(message, args.forbid))
+        collect(git("ls-tree", "-r", "-z", commit))
+    if entries:
+        objects = git("cat-file", "--batch", data=("\n".join(entries)+"\n").encode())
+        pos = 0
+        for sha, paths in entries.items():
+            end = objects.index(b"\n", pos)
+            oid, kind, length = objects[pos:end].decode().split()
+            if oid != sha or kind != "blob":
+                raise ValueError("Unexpected git object")
+            raw = objects[end+1:end+1+int(length)]
+            pos = end + int(length) + 2
+            for path in sorted(paths):
+                errors.extend((rule, path) for rule in inspect_file(path, raw, args.forbid))
+    if git("diff", "--name-only"):
+        errors.append(("unstaged-changes", "worktree"))
+    if git("ls-files", "--others", "--exclude-standard"):
+        errors.append(("unreviewed-files", "worktree"))
+    for rule, path in errors:
+        print(f"BLOCK {rule} · {path}")
+    print(f"{len(entries)} unique objects, {len(commits)} commits, {len(errors)} findings")
+    return int(bool(errors))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--forbid", action="append", default=[],
+                        help="additional private string to exclude without echoing it")
+    raise SystemExit(scan(parser.parse_args()))

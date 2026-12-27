@@ -1,0 +1,22 @@
+Kinet 0.1.0
+Copyright (c) 2026 TechABJ <zeruik@qq.com> · Individual project
+
+The Kinet runtime, interface, vector identity, documentation and demonstration
+generator were developed for this project with automated development assistance.
+The distributed example captures are synthetic. No real device data are included.
+The standalone examples and the demonstration archive use examples/LICENSE (MIT).
+Repository attribution identifies the authorized project owner. It does not
+represent a personal cryptographic signature or a claim of sole manual authorship.
+
+Kinet runs on the Python standard library and a local web browser. Source and
+portable Python packages contain no third-party application dependencies.
+The optional Windows x64 runtime distribution also ships CPython and its
+components. Their licenses, notices and copyright holders remain in the
+unmodified runtime LICENSE.txt. Python is a trademark of the Python Software
+Foundation. Browser and operating system software are supplied by the user.
+
+The public ROS 2 rosbag2 and message_filters documentation informed design
+comparisons. This release does not contain ROS code or claim ROS compatibility.
+
+Kinet 原创部分权利人为 TechABJ。开发使用自动化辅助工具，样例均为程序合成。
+Windows 独立运行包保留 CPython 及其组件的原始许可和版权声明。

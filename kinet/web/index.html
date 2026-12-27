@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101C31">
+  <meta name="author" content="TechABJ">
+  <link rel="icon" href="/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <title>Kinet · Local workbench</title>
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <button class="brand plain" id="brand" data-tip="about"><img src="/mark.svg" alt="">Kinet</button>
+    <nav aria-label="Kinet">
+      <button data-nav="replay" class="selected"><i data-i="replay"></i><span data-t="replay"></span></button>
+      <button data-nav="data"><i data-i="data"></i><span data-t="data"></span></button>
+      <button data-nav="learn"><i data-i="learn"></i><span data-t="learn"></span></button>
+      <button data-nav="deploy"><i data-i="deploy"></i><span data-t="deploy"></span></button>
+    </nav>
+    <div class="tools">
+      <span class="local"><b></b><span data-t="offline"></span></span>
+      <button id="lang" class="plain">中文</button>
+      <button id="help" class="icon plain" data-tip="about"><i data-i="help"></i></button>
+      <button id="open" class="primary"><i data-i="folder"></i><span data-t="open"></span></button>
+    </div>
+  </div>
+</header>
+<main>
+  <section class="heading">
+    <div class="row title"><h1 id="title"></h1><span class="tag" id="source"></span>
+      <span id="capture-info" class="muted"></span>
+    </div>
+    <div class="row select-tools">
+      <div class="switch">
+        <button id="prev-seq" class="icon" data-tip="prevSeq"><i data-i="prev"></i></button>
+        <select id="seq" data-tip="sequence"></select>
+        <button id="next-seq" class="icon" data-tip="nextSeq"><i data-i="next"></i></button>
+      </div>
+      <button id="export"><i data-i="download"></i><span data-t="export"></span></button>
+    </div>
+  </section>
+  <div id="replay" class="view">
+    <div class="instruments">
+      <section class="pane map">
+        <div class="panel-title"><h2><i data-i="route"></i><span data-t="traj"></span></h2>
+          <div class="legend"><span class="color-dot cyan"></span><span data-t="position"></span>
+            <span class="color-dot violet"></span><span data-t="centroid"></span></div>
+        </div>
+        <div class="plot" id="map-space"><canvas id="plane" data-tip="traj"></canvas>
+          <span id="empty-map" class="empty-plot" hidden data-t="noPosition"></span>
+        </div>
+        <div class="values">
+          <div><span>X</span><strong id="x"></strong> m</div>
+          <div><span>Y</span><strong id="y"></strong> m</div>
+          <div><span data-t="speed"></span><strong id="velocity"></strong> m/s</div>
+        </div>
+      </section>
+      <section class="pane camera">
+        <div class="panel-title"><h2><i data-i="vision"></i><span data-t="vision"></span></h2>
+          <button id="palette" class="plain tiny" data-tip="togglePalette">Gray8</button>
+        </div>
+        <div class="preview"><div class="sensor">
+          <canvas id="vision-image" width="32" height="24" data-tip="vision"></canvas>
+          <span id="empty-vision" class="empty-plot" hidden data-t="noVision"></span>
+          <span class="corner tl"></span><span class="corner tr"></span>
+          <span class="corner bl"></span><span class="corner br"></span>
+          <div class="cam-grid"></div>
+        </div></div>
+        <div class="values camera-meta"><div><span data-t="sample"></span><strong id="image-index"></strong></div>
+          <div>32 × 24 px</div></div>
+      </section>
+      <section class="pane inspect">
+        <div class="panel-title tab-title">
+          <div class="subtabs">
+            <button id="streams-tab" class="selected" data-t="streams"></button>
+            <button id="labels-tab"><span data-t="labels"></span><span id="label-count" class="badge">0</span></button>
+          </div>
+          <button class="icon plain" id="add" data-tip="addLabel"><i data-i="plus"></i></button>
+        </div>
+        <div id="streams"></div>
+        <div id="annotations" hidden>
+          <input id="label-query" type="search" maxlength="100" data-ph="findLabels">
+          <div id="label-list"></div>
+          <button id="import-labels" class="plain" data-t="importLabels"></button>
+        </div>
+      </section>
+    </div>
+    <section class="pane timeline">
+      <div class="transport">
+        <div class="row">
+          <button class="icon plain" id="first" data-tip="first"><i data-i="first"></i></button>
+          <button class="icon plain" id="back" data-tip="back"><i data-i="stepBack"></i></button>
+          <button class="icon play" id="play" data-tip="play"><i data-i="play"></i></button>
+          <button class="icon plain" id="ahead" data-tip="ahead"><i data-i="stepNext"></i></button>
+          <button class="icon plain" id="last" data-tip="last"><i data-i="last"></i></button>
+        </div>
+        <div class="clock"><strong id="time"></strong><span>/</span><span id="duration"></span></div>
+        <select id="rate" data-tip="rate">
+          <option value=".25">0.25×</option><option value=".5">0.5×</option>
+          <option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option>
+        </select>
+        <button class="icon plain" id="repeat" aria-pressed="false" data-tip="repeat"><i data-i="repeat"></i></button>
+        <span id="quality" class="muted"></span>
+        <button id="mark"><i data-i="flag"></i><span data-t="addLabel"></span></button>
+      </div>
+      <div class="tracks">
+        <div id="track-keys"></div>
+        <div id="wavebox">
+          <canvas id="wave"></canvas>
+          <canvas id="cursor" tabindex="0" role="slider" aria-valuemin="0" data-tip="seek"></canvas>
+        </div>
+      </div>
+    </section>
+  </div>
+  <section id="data" class="view" hidden></section>
+  <section id="learn" class="view" hidden></section>
+  <section id="deploy" class="view" hidden></section>
+  <footer><span id="version"></span><span id="foot-message"></span></footer>
+</main>
+<dialog id="dialog">
+  <div class="dialog-title"><h2 id="dialog-title"></h2>
+    <button id="close" class="icon plain" data-tip="close"><i data-i="x"></i></button>
+  </div>
+  <div id="dialog-content"></div>
+  <div id="dialog-error" role="alert" hidden></div>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<div id="busy" hidden><span class="spinner"></span><span id="busy-text"></span></div>
+<input type="file" id="file" accept=".json,.csv" hidden>
+<input type="file" id="labels-file" accept=".json" hidden>
+<input type="file" id="bundle-file" accept=".json" hidden>
+<noscript>Kinet requires JavaScript. 请启用 JavaScript。</noscript>
+</body>
+</html>

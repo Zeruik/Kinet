@@ -1,0 +1,9 @@
+# Kinet · Change history / 版本历史
+
+## 0.1.0 · 2026-12-27
+
+The first end-to-end software release includes timestamped CSV and JSON captures, explicit clock domains, arrival-aware 20 Hz alignment, timed replay, a bilingual browser workbench, interval labels, trajectory-level train/test splits, a velocity baseline and a portable affine model. Offline commands generate and verify a complete synthetic experiment. The independent figure-eight example and demonstration archive carry MIT terms.
+
+首版用合成数据连接采样、录制、回放、时间检查、标注、离线学习、评估和软件部署。提供 Windows x64 独立 ZIP、便携 Python 应用、可选目录安装脚本、双语使用手册和校验清单。浏览器关闭前请导出标注。程序未签名，未接入实体设备。原生系统安装与长期运行能力见后续路线。
+
+[Validation and retained issues](docs/VALIDATION.md) · [Release details](docs/RELEASE-NOTES.md) · [Roadmap](docs/MASTER-PLAN.md)

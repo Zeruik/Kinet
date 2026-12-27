@@ -1,0 +1,73 @@
+# Kinet 0.1.0 · Validation record / 实测记录
+
+2026-12-27 · TechABJ · [Release checks](RELEASE.md) · [Reproduction guide](GUIDE.md)
+
+## What ran / 已验证的路径
+
+| Environment | Evidence | Scope |
+|---|---|---|
+| Windows 11 x64, build 26300, standard user | CPython 3.12.10, portable install, native launchers with embedded CPython 3.14.11 | Real files, desktop service, command line, isolated Edge 158.0.4370.61 |
+| Ubuntu 24.04.5 LTS x86-64 on WSL2 | Linux CPython 3.12.3, unprivileged account, portable install, shell launcher, CLI and server | Linux executed the workload. A Windows Edge instance exercised the Linux server through loopback. Files were on a mounted workspace. |
+| Source-level regression | 75 tests passed on each of the two 3.12 interpreters | Includes deliberate bad inputs, split leakage, independent numerical checks, HTTP, install and recovery. See [tests](../tests/). |
+
+Windows 普通用户与独立 Linux 非 root 用户均完成命令行、真实文件和安装后验收。跨系统浏览器检查使用 Linux 服务与 Windows Edge。两个环境共享物理主机。这里没有原生 Linux 图形桌面、整机重启或真实传感器结论。
+
+### Reproduce the data path / 复算数据
+
+From a fresh checkout use `python3 -B -m unittest discover -s tests -q` and follow [the walkthrough](GUIDE.md). On Windows use `py -3`. Run `demo -o first-run` once in a new directory and `verify first-run` in each environment. The 13 commands in the guide were exercised using the installed portable application. The default demonstration uses seed 42 and ten six-second sequences. Windows and Linux verified all nine generated artifacts, including the inspection window and its offline prediction.
+
+默认录制含 8,020 条事件，按 20 Hz 对齐后为 1,210 帧。规范 JSON 与 CSV 的 SHA-256 分别为
+
+```text
+72cf526d2d681fb499b0794959281c08071f6de89bc9962046e410688a28adf5  recording.json
+677709b0601c00c2fcb71b8be2c9edddfa53d2ee9d38802a73ca5aa120db994f  recording.csv
+```
+
+A useful diagnostic is S001 at 2.050 seconds. The IMU sample age is 37.53288 ms, past the 35 ms limit. An input window containing that gap is rejected. Training used 757 valid windows, testing used 187 from S005 and S006 and 186 candidates were skipped. RMSE was 1.237 mm for ridge regression and 45.014 mm for constant velocity. A separate 2 × 1 s fixture reversed the ranking. [Model contract, reproduction and limits](LEARNING.md).
+
+在 S001 的 2.050 秒处，IMU 观测已过期。含缺口的窗口被剔除。训练与测试按完整轨迹划分。短序列的反例、样本相关性和部署模型误差均保留在[学习记录](LEARNING.md)。默认样例与[独立八字轨迹](../examples/)使用已知时钟参数。由此得到的对齐结果不能估算未知设备之间的同步精度。
+
+### What was clicked / 交互验收
+
+The [browser harness](../tools/ui-smoke.mjs) launches a separate browser process, uses the debugging pipe with a disposable profile and sends mouse and keyboard input. It checks the DOM, screenshots, process termination and downloaded bytes. The browser ran headless with GPU acceleration disabled. It did not open a personal browser profile. Set `KINET_BROWSER` to a trusted installed Chromium executable and `KINET_PYTHON` to the chosen interpreter. Node 22+ is used only for these checks.
+
+```sh
+node tools/ui-smoke.mjs install/kinet-0.1.0/kinet.pyz full
+node tools/ui-smoke.mjs install/kinet-0.1.0/kinet.pyz profile
+node tools/ui-smoke.mjs install/kinet-0.1.0/kinet.pyz site
+```
+
+On Windows the first argument can be `install/kinet-0.1.0-windows-x64/Kinet-Desktop.exe`. Each full session against the installed Windows native launcher and the installed Linux service observed 56 page requests, all local, and no uncaught script errors. Checks include switching language, narrow and laptop layouts, playback, seeking, frame stepping, filtering and inspection, annotation export and reload, bad input recovery, cancellation, CSV and JSON imports, training, rejection of an altered model, inference, reload and a confirmed clean stop. The [site](index.html) was also opened locally, including its gallery, language switch and download navigation.
+
+实际测试使用无头浏览器独立用户目录和真实鼠标键盘事件。保存与重载会比对下载字节。网页网络禁用后，已载入的时间轴仍能逐帧浏览，导出因无法访问本机服务而失败。恢复网络后再次导出得到相同字节。此项只切换浏览器网络模拟，没有修改操作系统网络。
+
+[Replay](images/replay-labeled.png) · [中文回放](images/replay-labeled-zh.png) · [Dataset](images/dataset.png) · [Learning](images/learning.png) · [Inference](images/deployment.png)
+
+## Single-run measurements / 单次测量
+
+The [CLI method and numbers](BUILD.md) include parsing, alignment, unpaced throughput, traced Python allocations, inference and paced replay. Scheduling error p95 was 649.361 µs on Windows and 204.343 µs on Linux, with no observed early deliveries. Timing is host- and load-dependent.
+
+The installed Windows x64 client served its first local asset after 814.49 ms. A new browser and the stream inspector were ready after 1,915.68 ms in that run. [Recorded measurements](evidence/windows-ui.json) use 1× playback and 1,280 × 720 CSS pixels.
+
+| Emulated pixel ratio | Timeline updates/s | Gap p95 (ms) | Step to DOM readback p95 (ms) | Renderer tasks (ms) |
+|---:|---:|---:|---:|---:|
+| 1 | 20.01 | 51.0 | 4.961 | 192.16 |
+| 1.5 | 20.01 | 51.3 | 4.065 | 221.41 |
+| 2 | 20.01 | 50.9 | 5.360 | 265.58 |
+
+每个比例采样 49 次时间变化，另测 20 次逐帧输入到 DOM 读回。浏览器统计为界面更新与任务耗时，显示器刷新、输入到实际发光、整机 CPU、独立显存和功耗均待测。未更改主机 DPI。未进行显卡厂商间排名。详见[图形路线](GRAPHICS.md)。
+
+## Issue history and recovery / 失败、修正与剩余问题
+
+| Observed / 发现 | Action and evidence / 处理与复核 |
+|---|---|
+| A coarse Windows clock affected paced replay. | Use a high-resolution monotonic counter and recheck the deadline after waiting. Count early yields. Real-time guarantees remain out of scope. |
+| A failed import left stale feedback. A seek could display the previous prediction. Fast sequence changes could race. | Clear feedback and invalidate predictions, block overlapping transitions, then repeat failure, seeking, filtering and inference in Edge. |
+| A stopped session could leave UI code reading an absent view. | Check the confirmation and application exit code. Both cancel and confirmed stop ran on the installed copies. |
+| A mounted Linux directory refused a chmod after creation. | Create files with explicit modes and use `sh` for the shell wrapper. Repeat with an unprivileged account. |
+| A Windows path beyond 260 characters broke the command wrapper. | Extended absolute paths worked with the portable installer and direct Python entry at over 320 characters. Use a shorter directory for `.cmd`. No system policy was changed. |
+| An early site check raced the language initialization. | Wait for document completion, the populated image and language handler before exercising the controls. Retested desktop and 390 px width. |
+| An early rejection of a POST could reset the connection before the client received the error. | Reproduced once in 400 Windows requests. Send the rejection first, then half-close and discard a single bounded read. All 400 responses on each OS returned their expected 403 or 413 after the fix. The regression suite includes an additional 24-request check. |
+| Import and install can fail halfway. | The working session survives invalid imports. Installation checks the full archive first, stages locally and tests interruptions. Verified removal retains extra project data. Forced power loss and a full system disk remain untested. |
+
+旧问题修复后仍保留记录。当前 16 MiB 输入上限、内存工作集、无自动保存、启动器长路径限制、无自动更新和无项目签名均需用户知悉。退出前请导出标注。暂未验收跨版本系统安装、真实显示会话、系统重启、Windows 10、ARM64、macOS、移动设备或任何实体设备。后续按[平台矩阵](PLATFORMS.md)和[施工书](MASTER-PLAN.md)分别验证。

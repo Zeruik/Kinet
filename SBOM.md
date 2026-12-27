@@ -1,0 +1,24 @@
+# Kinet 0.1.0 · Dependency inventory / 依赖清单
+
+TechABJ · zeruik@qq.com · [Project terms](LICENSE) · [Notices](NOTICE)
+
+The [machine-readable CycloneDX inventory](https://github.com/Zeruik/Kinet/releases/download/v0.1.0/kinet-0.1.0.cdx.json) describes the distribution family. The optional Windows runtime entry applies only to the x64 runtime ZIP. The portable app, source checkout and installer use the Python standard library and include no interpreter, browser or third-party application package.
+
+| Distribution | Material | Terms and provenance |
+|---|---|---|
+| Kinet app and installer | Original Python, C launchers, JavaScript, HTML, CSS, images, vectors and documentation | [Kinet project terms](LICENSE), © 2026 TechABJ |
+| Independent examples and demonstration ZIP | Original generator, synthetic measurements, generated learning artifacts and checksums | [MIT](examples/LICENSE), © 2026 TechABJ |
+| Windows x64 ZIP only | CPython 3.14.11 embeddable amd64, including its original binaries, standard library, DLLs and notices | [Python distributor](https://www.python.org/downloads/release/python-31411/), `runtime/LICENSE.txt`, `runtime/python.spdx.json`. Individual terms in those files continue to apply. |
+| External at runtime | User-supplied CPython 3.11+ for portable builds. Local browser for desktop only | Supplied and maintained separately |
+| Build and review only | CPython 3.12.10, zlib 1.3.1, MinGW-w64 GCC 16.2.0 with windres and objdump, Git, Node 22, Chromium-compatible browser | Toolchains and browser are not included. Each native launcher links only Kernel32 on Windows. |
+
+The [builder](tools/windows.py) checks both official input files byte for byte against these pins before extracting any runtime file.
+
+```text
+52b9775fe08eb7344068fb2ea161482cd78fdccbbe921603271cd60aaaec5964  python-3.14.11-embed-amd64.zip
+7183fc1df472e219e802993ea8d0bd71349e9abda58e4af4cee200f8d4c5b40a  python-3.14.11-embed-amd64.zip.spdx.json
+```
+
+[Official runtime](https://www.python.org/ftp/python/3.14.11/python-3.14.11-embed-amd64.zip) · [Official SPDX inventory](https://www.python.org/ftp/python/3.14.11/python-3.14.11-embed-amd64.zip.spdx.json) · [Kinet archive checksums](https://github.com/Zeruik/Kinet/releases/download/v0.1.0/SHA256SUMS)
+
+便携版、安装脚本和源码仅使用 Python 标准库。Windows x64 独立运行包内附官方 CPython 发行物和上游 SPDX 清单，第三方各自的版权和许可保持原样。构建工具、浏览器和操作系统不随包分发。Kinet 启动器与发布物未签名。上游 Python 签名只覆盖其自身签署的文件。校验值与来源需分别核查。

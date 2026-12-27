@@ -1,0 +1,57 @@
+{
+  "schema": "kinet.ui-profile/1",
+  "platform": "win32",
+  "software_rendering": true,
+  "browser_start_included": true,
+  "service_ms": 814.49,
+  "browser": "Edg/158.0.4370.61",
+  "first_view_ms": 1915.68,
+  "measurements": [
+    {
+      "dpr": 1,
+      "viewport": [
+        1280,
+        720
+      ],
+      "samples": 49,
+      "update_hz": 20.01,
+      "update_gap_p95_ms": 51,
+      "step_to_readback_p95_ms": 4.961,
+      "renderer_task_ms": 192.16,
+      "renderer_script_ms": 24.76,
+      "js_heap_start_bytes": 1653428,
+      "js_heap_end_bytes": 1618056
+    },
+    {
+      "dpr": 1.5,
+      "viewport": [
+        1280,
+        720
+      ],
+      "samples": 49,
+      "update_hz": 20.01,
+      "update_gap_p95_ms": 51.3,
+      "step_to_readback_p95_ms": 4.065,
+      "renderer_task_ms": 221.41,
+      "renderer_script_ms": 23.3,
+      "js_heap_start_bytes": 1745520,
+      "js_heap_end_bytes": 1701816
+    },
+    {
+      "dpr": 2,
+      "viewport": [
+        1280,
+        720
+      ],
+      "samples": 49,
+      "update_hz": 20.01,
+      "update_gap_p95_ms": 50.9,
+      "step_to_readback_p95_ms": 5.36,
+      "renderer_task_ms": 265.58,
+      "renderer_script_ms": 23.7,
+      "js_heap_start_bytes": 1748484,
+      "js_heap_end_bytes": 1755688
+    }
+  ],
+  "offline": "Browser network disabled after load. Local stepping, failed export and byte-verified recovery passed."
+}

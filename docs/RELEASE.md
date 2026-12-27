@@ -1,0 +1,37 @@
+# Kinet 0.1.0 · 发布检查表 / Release checklist
+
+**Ownership.** Original work belongs to TechABJ, an individual. The only published
+contact address is zeruik@qq.com. Preserve upstream copyright, license files and
+SBOM entries. An unsigned project commit is not a personal signature. The standalone examples and synthetic demo archive carry the MIT License.
+The remainder of the original project retains its own terms.
+
+1. Read the current brief and decisions. Verify the GitHub session's display name
+   TechABJ and matching account ID 126167075 before any writes. Its verified login
+   at project setup was Zeruik. Stop on a mismatch. Check the exact new repository
+   name for collisions and never overwrite, force-push or reuse an unrelated repo.
+2. Confirm the same version in code, manuals, UI, launcher, archives, history and
+   tag. Match the public identity across vector assets, metadata and documentation.
+3. Run the full tests and demo on Windows and independent Linux. Open the packaged
+   client, exercise real controls, inspect failure/recovery paths and record the
+   method and bounds of measured performance. Keep hardware unverified.
+4. Review staged files, history, committer, Git author, public contact allowlist,
+   secret patterns, absolute local paths, logs, image pixels and metadata. Check
+   the dependency inventory, original attributions and archive contents. Exclude
+   private briefs, credentials, personal data and machine-specific output.
+5. Build in isolation, verify hashes, install into an empty directory, repeat the
+   CLI and desktop checks. Verify the remote HEAD, tag and asset hashes after
+   publication. Record issues and the next recovery point without raw logs.
+
+每次发布均需重新核实账号、个人归属、版权来源、版本、可复现证据、安装结果和校验和。
+独立样例明确采用 MIT，其他原创内容和第三方许可分别保持原有条款。
+
+### New repository check
+
+The original Kinet working tree started without a remote or any prior commit.
+Use the standalone repository name `Kinet` under the verified account. Confirm
+the target is vacant at creation. No other project is eligible for a rename
+or migration. If resuming after an interruption, verify owner ID, name, remote
+URL and matching commit history before continuing an existing publication.
+
+本项目从空的独立工作树开始。先复查同名冲突，再新建 Kinet。禁止改动既有作品。
+若发布中断，先核实已到达远端的状态，避免重复创建、推送或上传。
