@@ -125,10 +125,10 @@ async function task(work,key="working"){
 }
 function download(item){
   return task(async()=>{
-    const blob=await api("export",{item,revision:S.summary.revision});
+    const blob=await api("export",{item,seq:S.seq,revision:S.summary.revision});
     const link=document.createElement("a");
     link.href=URL.createObjectURL(blob);
-    link.download="kinet-"+(item==="csv"?"recording.csv":item==="journal"?"journal.jsonl":item+".json");
+    link.download="kinet-"+(item==="probe"?"probe.rvr":item==="angle"?"causal.csv":item==="csv"?"recording.csv":item==="journal"?"journal.jsonl":item+".json");
     document.body.append(link);link.click();link.remove();
     setTimeout(()=>URL.revokeObjectURL(link.href),30000);
     if(item==="labels"||item==="journal")S.dirty=false;
@@ -463,11 +463,13 @@ function renderData(){
           ${counts?button("export-data","downloadData","","download"):""}</div>
       </section>
     </div><div class="stack">
+      ${s.source==="synthetic"?button("quality-open","qualityTitle","primary"):""}
       ${panel("quality",table("flag-rows",["frame","time","flags"])+`<p class="note" id="flag-note"></p>`,filters)}
       ${panel("clocks",table("clock-rows",["streams","device","drift"]))}
     </div></div>`;
   $("clock-rows").innerHTML=clocks;
   $("groups").onclick=review.groups;
+  if($("quality-open"))$("quality-open").onclick=()=>task(review.quality);
   const showSeq=()=>{
     const query=$("find").value.toLowerCase().trim();
     const html=s.sequences.filter(r=>r.seq.toLowerCase().includes(query)).map(r=>{

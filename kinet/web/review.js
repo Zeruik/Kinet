@@ -192,5 +192,29 @@ export function createReview(ui) {
       });
     });
   }
-  return {apply,history,confirmHistory,groups,archive};
+  async function quality(){
+    const blob=await api("export",{item:"quality",seq:S.seq,revision:S.summary.revision});
+    const data=JSON.parse(await blob.text());
+    const g=data.groups;
+    modal("qualityTitle",`<div class="statline"><span class="tag">${t("synthetic")}</span>
+      <strong>${esc(data.sequence)} · ${data.hz} Hz · ${num(data.ticks)} ${t("frames")}</strong></div>
+      <p>${t("visibleHelp")}</p>
+      <div class="scroll"><table id="timing-review"><thead><tr>
+      ${["streams","missingTicks","lateGrid","reordered","delay95"].map(k=>"<th>"+t(k)+"</th>").join("")}
+      </tr></thead><tbody>${Object.entries(data.streams).map(([k,v])=>`<tr>
+      <td>${t(k)}</td><td>${num(v.missing_ticks)}</td><td>${num(v.past_first_tick)}</td>
+      <td>${num(v.out_of_order)}</td><td>${v.delay_p95_ns===null?"—":fmt(v.delay_p95_ns/1e6)}</td></tr>`).join("")}
+      </tbody></table></div>
+      ${kv("group",g.partition==="unassigned"?t("unassigned"):t(g.basis==="subject"?"subjectSplit":"sequenceSplit")+" · "+t(g.partition)+" · "+t("sequences")+" "+num(g.peers))}
+      ${kv("labels",num(data.labels.length))}
+      <p>${t("auditPrivacy")}</p>
+      ${button("save-quality","saveQuality","primary")}
+      <p>${t("probeHelp")}</p>
+      <div class="actions">${button("save-angle","saveAngle")}${data.probe?button("save-probe","saveProbe"):""}</div>`);
+    for(const item of ["angle","probe","quality"]){
+      const b=$("save-"+item);
+      if(b)b.onclick=()=>download(item);
+    }
+  }
+  return {apply,history,confirmHistory,groups,archive,quality};
 }

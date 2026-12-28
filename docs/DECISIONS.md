@@ -32,3 +32,5 @@
 
 19. 0.2.1 保持档案格式版本不变。显式保留 0.2.0 的生产者版本，离线管理器固定
 已回下载的 0.2.0 便携与 Windows x64 摘要。旧标签及附件不重写。
+
+20. Use accepted dataset splits for timing reviews. If training rejects a recording, leave the partition unassigned. Export selected intervals without text. RVR1 carries synthetic timing only. The shared angle example remains a separate fixed file. See [scope](QUALITY.md).

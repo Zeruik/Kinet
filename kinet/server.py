@@ -190,7 +190,16 @@ class Session:
             if ("revision" in body and (type(body["revision"]) is not int
                     or body["revision"] != ws.revision)):
                 raise ValueError("Labels changed. Reload before exporting.")
-            return ws.export(body.get("item"))
+            item = body.get("item")
+            if item in ("quality", "probe", "angle"):
+                from . import quality
+                if body.get("revision") != ws.revision or ws.recording["source"] != "synthetic":
+                    raise ValueError("Use a current synthetic session.")
+                if item == "angle":
+                    return quality.ANGLE
+                result = quality.report(ws, body.get("seq"), binary=item == "probe")
+                return result if item == "probe" else encode(result)
+            return ws.export(item)
         if action in ("load", "generate"):
             if ws.journal.path is not None:
                 raise ValueError("Open a new session to switch a journal-bound recording.")
@@ -327,7 +336,9 @@ class Handler(BaseHTTPRequestHandler):
             with self.server.session.lock:
                 result = self.server.session.request(action, body)
             if action == "export":
-                mime = {"csv": "text/csv", "journal": "application/x-ndjson"}.get(
+                if body["item"] == "probe":
+                    return self.send_bytes(200, result, "application/octet-stream")
+                mime = {"angle": "text/csv", "csv": "text/csv", "journal": "application/x-ndjson"}.get(
                     body["item"], "application/json")
                 return self.send_bytes(200, result.encode("utf-8"), mime + "; charset=utf-8")
             self.respond(200, result)

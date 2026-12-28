@@ -1,5 +1,12 @@
 // Copy is kept alongside its translation to make future additions easy to audit.
 const copy = {
+  qualityTitle:["Review timing and export","时间质量与导出"],
+  visibleHelp:["Missing counts grid ticks without a sample. Delayed packets missed their first grid tick. Reordered packets arrived behind a higher sequence number. Visibility starts at receipt.","缺测按尚无样本的网格时刻计，迟到按错过首个网格时刻的包计，乱序指晚于更高序号到达。以接收时刻为可见时间。"],
+  missingTicks:["Missing","缺测"],lateGrid:["Delayed","迟到"],reordered:["Reordered","乱序"],delay95:["p95 ms","p95 毫秒"],
+  auditPrivacy:["Selected sequence only. Includes clock and sequence IDs and label intervals. Omits label text, subject IDs and signal values.","仅导出所选序列的时钟及序列标识、时间和标注区间。省略标注正文、主体编号和信号值。"],
+  saveQuality:["Export timing JSON","导出时间报告 JSON"],
+  probeHelp:["Rove reproduces encoder arrivals with a constant synthetic 20 °C probe. The shared angle CSV is a separate fixed example.","Rove 使用恒定 20 °C 合成探针复现编码器到达节奏。共享角度 CSV 是独立固定样例。"],
+  saveProbe:["Rove · RVR1","Rove · RVR1"],saveAngle:["Angle fixture · CSV","角度夹具 · CSV"],
   storageTitle:["Archive storage","档案存储"],
   volumeSource:["Source volume","来源卷"],
   volumeTarget:["Destination volume","目标卷"],

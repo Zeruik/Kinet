@@ -1,7 +1,7 @@
 name: Kinet cross-platform verification
 on:
   push:
-    branches: [main, development/k08-layout]
+    branches: [main, development/quality]
   workflow_dispatch:
 permissions:
   contents: read
@@ -54,6 +54,7 @@ jobs:
           export KINET_ARCHIVE=".work/storage"
           export KINET_COPY=".work/verified copy"
           node tools/ui-smoke.mjs ".work/installed package/kinet.pyz" storage
+          node tools/ui-smoke.mjs ".work/installed package/kinet.pyz" quality
           python3 -I -S -B dist/install.py --uninstall --target ".work/installed package"
           test -f .work/demo/recording.json
       - name: Windows CLI, install and real Chromium session
@@ -77,5 +78,6 @@ jobs:
           $env:KINET_ARCHIVE=".work/storage"
           $env:KINET_COPY=".work/verified copy"
           node tools/ui-smoke.mjs ".work/installed package/kinet.pyz" storage
+          node tools/ui-smoke.mjs ".work/installed package/kinet.pyz" quality
           python -I -S -B dist/install.py --uninstall --target ".work/installed package"
           if (!(Test-Path -LiteralPath '.work/demo/recording.json')) { throw 'Data missing' }

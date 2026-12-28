@@ -167,3 +167,7 @@ retaining the recording. [Scope and limitations](COPY.md).
 
 The independent non-root WSL build matched the Windows PYZ, portable ZIP and
 install.py byte for byte. The local Windows suite passed 150 tests.
+
+## Synthetic timing review, development build
+
+Windows installed PYZ and nonroot Ubuntu WSL installed PYZ, both driven by Windows Edge 158 headless, each completed 27 local requests without off-origin requests or reported browser errors. Invalid CSV preserved the active interval and input digest. The edited subject map grouped F01 and F02. The three downloads and original template matched across systems byte for byte. Independent [readback](QUALITY.md) passed including a separate Linux invocation. Stop cancellation and clean shutdown passed. Earlier attempts reached download but asserted a hidden stream after labeling. Returning to replay alone still left Labels selected. The driver now explicitly selects Streams before the cancellation check. Existing WSL configuration warning left unchanged. No external client or hardware validation.

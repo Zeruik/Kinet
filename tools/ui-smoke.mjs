@@ -247,6 +247,51 @@ try{
   await launch();
   if(mode==="brand")await brand();
   else if(mode==="site")await site();
+  else if(mode==="quality"){
+    await enterEnglish();
+    const input=path.resolve("examples/figure-eight.csv");
+    const digest=sha(await fs.readFile(input));
+    await click("#open");await upload("#file",input);
+    await wait(async()=>await dom(q("#seq")+".value")==="F01","synthetic CSV import");
+    await click("#mark");await fill("#label-text","Private interval");await fill("#to","2");await click("#save");
+    await wait(async()=>await text("#label-count")==="1","saved interval");
+    const bad=path.join(run,"invalid.csv");
+    await fs.writeFile(bad,"schema,source,stream\nbroken,synthetic,encoder\n");
+    await click("#open");await upload("#file",bad);
+    await wait(()=>visible("#dialog-error"),"bad input rejected");
+    await click("#cancel");assert.equal(await text("#label-count"),"1");
+    await click("[data-nav=data]");await click("#groups");await click("#template");
+    const map=JSON.parse(await output("kinet-groups.json"));
+    map.subjects.F02=map.subjects.F01;
+    const file=path.join(run,"subjects.json");
+    await fs.writeFile(file,JSON.stringify(map));
+    await click("#groups");await upload("#groups-file",file);
+    await wait(async()=>await dom("document.querySelector('#data').textContent.includes('Holdout by subject')"),"subject split");
+    for(const item of ["quality","probe","angle"]){
+      await click("#quality-open");
+      await wait(()=>visible("#timing-review"),"timing review");
+      if(item==="quality")await shot("quality-en");
+      if(item==="probe")await shot("quality-zh");
+      await click("#save-"+item);
+      await wait(async()=>!await visible("#dialog"),"download complete");
+      if(item==="quality")await click("#lang");
+    }
+    const report=JSON.parse(await output("kinet-quality.json"));
+    assert.equal(report.source_id,map.source_id);
+    assert.equal(report.sequence,"F01");
+    assert.equal(report.labels.length,1);
+    assert.equal(report.groups.peers,2);
+    assert.equal(report.groups.overlap,0);
+    assert.equal(JSON.stringify(report).includes("Private interval"),false);
+    assert.equal(sha(await output("kinet-probe.rvr")),report.probe.sha256);
+    assert.deepEqual(await output("kinet-causal.csv"),await fs.readFile("examples/causal.csv"));
+    assert.equal(digest,sha(await fs.readFile(input)));
+    const reader=spawn(env.KINET_PYTHON,["-I","-B","-S","examples/readback.py",downloads],
+      {cwd:root,windowsHide:true,stdio:"inherit"});
+    assert.equal((await once(reader,"exit"))[0],0);
+    await click("[data-nav=replay]");await click("#streams-tab");
+    out("CSV import, invalid input preservation, labels, subjects and timing exports passed");
+  }
   else if(mode==="storage"){
     const open=async()=>{
       await click("#archive-open");await click("#storage-open");

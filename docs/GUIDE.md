@@ -125,3 +125,5 @@ creates a fresh session.
 
 点击左上角的 Kinet 可查看署名与快捷键，进入「结束会话」后再次确认。浏览器发起
 下载后请核对文件已保存再退出。重新启动服务会建立新会话。
+
+开发版可按[时间质量练习](QUALITY.md)核验分组和三种导出。 See the [development timing exercise](QUALITY.md) for independent readback.
