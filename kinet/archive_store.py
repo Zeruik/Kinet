@@ -394,7 +394,8 @@ def check_seal(record, size, log_digest):
         core._fields(report, {"source_status", "verified_receipt", "verified_events",
                               "ignored_payload_bytes", "unknown_tail", "reason"}, "recovery report")
         require(report["source_status"] in ("sealed", "incomplete", "recovered")
-                and _digest(report["verified_receipt"]) and report["verified_events"] == record["events"]
+                and _digest(report["verified_receipt"]) and type(report["verified_events"]) is int
+                and report["verified_events"] == record["events"]
                 and type(report["unknown_tail"]) is bool and type(report["reason"]) is str,
                 "Bad recovery report")
         core._integer(report["ignored_payload_bytes"], "unused bytes", 0, 2**63 - 1)
@@ -547,6 +548,11 @@ class Audit:
                     self._end(record)
                 elif kind == "seal":
                     check_seal(record, self.size, self.log_hash.hexdigest())
+                    if record["status"] == "recovered":
+                        report = record["recovery"]
+                        require(report["verified_receipt"] == self.head
+                                and report["unknown_tail"] == (report["source_status"] != "sealed"),
+                                "Recovery report disagrees with receipt chain")
                     require(not log.read(1) and self.committed == self.size
                             and (self.header is None or record["status"] == "recovered")
                             and record["codec"] == self.codec and record["runs"] == self.runs

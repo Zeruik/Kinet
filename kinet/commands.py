@@ -47,6 +47,8 @@ def register(sub):
                              help="repeat once per recording, default run1, run2, ...")
         if name == "ingest":
             cmd.add_argument("--input", type=Path, help="framed NDJSON, default stdin")
+            cmd.add_argument("--receipts", action="store_true",
+                             help="accept kinet.checkpoint/1 and emit NDJSON receipts and final summary")
         if name == "storage":
             cmd.add_argument("--copy-to", type=Path, help="new archive directory, preview by default")
             cmd.add_argument("--confirm", action="store_true", help="create a verified synthetic copy")
@@ -160,13 +162,21 @@ def _archive(a):
     elif op == "pack":
         emit(archive.create(a.path, _recordings(a), codec=a.codec, block_events=a.block_events))
     elif op == "ingest":
+        def receipt(row):
+            print(encode(row), end="", flush=True)
+
+        def consume(stream):
+            result = archive.ingest(a.path, stream, codec=a.codec,
+                                    on_checkpoint=receipt if a.receipts else None)
+            (receipt if a.receipts else emit)(result)
+
         if a.input:
             if not a.input.is_file():
                 raise ValueError("Choose a regular NDJSON input file.")
             with a.input.open("rb") as stream:
-                emit(archive.ingest(a.path, stream, codec=a.codec))
+                consume(stream)
         else:
-            emit(archive.ingest(a.path, sys.stdin.buffer, codec=a.codec))
+            consume(sys.stdin.buffer)
     elif op == "inspect":
         emit(archive.inspect(a.path, deep=a.deep))
     elif op == "extract":

@@ -70,6 +70,72 @@ class ArchiveTests(unittest.TestCase):
         self.path = self.root / "recording \u6863\u6848"
         self.out = self.root / "recovered"
 
+    def test_recover_again_keeps_original_truncation_evidence(self):
+        rec = synthetic.generate(seed=750, sequences=2, seconds=.5)
+        archive.create(self.path, [("motion", rec)], block_events=17)
+        payload = self.path / store.DATA
+        payload.write_bytes(payload.read_bytes()[:-8])
+        original = tree(self.path)
+        a = archive.recover(self.path, self.out)
+        self.assertTrue(a["recovery"]["reason"])
+        self.assertGreater(a["recovery"]["ignored_payload_bytes"], 0)
+        self.assertEqual(a["events"], 139)
+        again = self.root / "second"
+        b = archive.recover(self.out, again)
+        self.assertEqual(b["recovery"], a["recovery"])
+        self.assertEqual(tree(self.out), tree(again))
+        self.assertEqual(tree(self.path), original)
+        # Even a recomputed outer checksum cannot attest to a different prefix.
+        log = again / store.LOG
+        lines = log.read_bytes().splitlines(keepends=True)
+        seal = json.loads(lines.pop())
+        seal["record"]["recovery"]["verified_receipt"] = "0" * 64
+        log.write_bytes(b"".join(lines) + store.receipt(seal["record"], seal["prev"])[0])
+        with self.assertRaisesRegex(ValueError, "Recovery report"):
+            archive.reindex(again)
+
+    def test_checkpoint_between_arrivals_and_clock_epochs(self):
+        r = fixture()
+        lines = list(archive.ndjson("first", r))
+        second = list(archive.ndjson("reset", r))
+        def checkpoint(i):
+            return store.encode(dict(kind="checkpoint", schema="kinet.checkpoint/1", id=i)) + b"\n"
+        wire = lines[:3] + [checkpoint(1), lines[2], checkpoint(2)] + lines[3:]
+        wire += second[:-1] + [checkpoint(3), second[-1]]
+        acks = []
+        info = archive.ingest(self.path, io.BytesIO(b"".join(wire)), on_checkpoint=acks.append)
+        self.assertEqual(info["status"], "sealed")
+        self.assertEqual([(a["id"], a["run_id"], a["events"], a["run_events"]) for a in acks],
+                         [(1, "first", 2, 2), (2, "first", 2, 2), (3, "reset", 8, 4)])
+        self.assertEqual(acks[0]["receipt"], acks[1]["receipt"])
+        for name in ("first", "reset"):
+            self.assertEqual(archive.read(self.path, name), r)
+
+    def test_checkpoint_requires_opt_in_and_valid_id(self):
+        lines = list(archive.ndjson("first", fixture()))
+        marker = dict(kind="checkpoint", schema="kinet.checkpoint/1", id=1)
+        def stream(messages):
+            return io.BytesIO(b"".join(lines[:2] + [store.encode(m)+b"\n" for m in messages] + lines[2:]))
+        with self.assertRaises(ValueError):
+            archive.ingest(self.path, stream([marker]))
+        for i, messages in enumerate(([marker, marker], [dict(marker, id=True)],
+                                      [dict(marker, schema="kinet.checkpoint/2")],
+                                      [dict(marker, id=0)], [dict(marker, extra=1)])):
+            with self.subTest(i=i), self.assertRaises(ValueError):
+                archive.ingest(self.root / str(i), stream(messages), on_checkpoint=lambda row: None)
+
+    def test_checkpoint_consumer_disconnect_leaves_verifiable_prefix(self):
+        lines = list(archive.ndjson("first", fixture()))
+        lines.insert(3, b'{"kind":"checkpoint","schema":"kinet.checkpoint/1","id":1}\n')
+        def disconnected(ack):
+            self.assertEqual(ack["events"], 2)
+            raise BrokenPipeError("lost receiver")
+        with self.assertRaises(BrokenPipeError):
+            archive.ingest(self.path, io.BytesIO(b"".join(lines)), on_checkpoint=disconnected)
+        result = archive.recover(self.path, self.out)
+        self.assertEqual(result["events"], 2)
+        self.assertTrue(result["recovery"]["unknown_tail"])
+
     def test_strict_codec_survives_errors_and_concurrent_reads(self):
         from concurrent.futures import ThreadPoolExecutor
         from threading import Barrier

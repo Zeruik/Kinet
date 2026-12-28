@@ -177,3 +177,7 @@ Windows installed PYZ and nonroot Ubuntu WSL installed PYZ, both driven by Windo
 A fresh Windows x64 Desktop ZIP extraction and an installed nonroot Ubuntu WSL portable app both passed the [exercise](QUALITY.md) using Windows Edge 158 headless. Kinet starts with a built-in simulation. Each run used a clean browser profile and imported the CSV without existing labels, group maps or journals. Both recorded 27 local requests, zero external requests and no browser errors. Malformed CSV was rejected without losing the interval. The source digest stayed unchanged. Stop cancellation and clean shutdown passed. Independent readers checked 298 packets and 81 ticks, the probe and the fixed angle example.
 
 Windows 与 WSL 分别从已公开且核验的 0.2.1 便携包升级，激活 0.2.2，显式复制既有合成演示项目，回滚后实际启动 0.2.1。卸载两个版本后仍保留与原录制逐字节一致的项目。此处仅验证软件和离线文件。没有外部客户端、原生 Linux 桌面或实体传感器验收。
+
+## K09 / Repeated recovery
+
+Public 0.2.2 reproduced the regression with seed 750, two half-second sequences and 17-packet blocks. Removing the last eight bytes left 139 verified events and 316 ignored bytes. A second recovery erased the reason and reset the ignored count to zero. The development reader preserved both on the same recovered copy. The original 0.2.2 reader also deeply verified and queried both new 840-event prefixes. [Procedure and limits](CHECKPOINTS.md).

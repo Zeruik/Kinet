@@ -30,3 +30,7 @@ K08 [挂载卷诊断](STORAGE.md)完成。三组各 80 次查询无结果差异�
 ## 0.2.2 · 时间质量与离线交接
 
 [候选验收](VALIDATION.md)已完成本地合成流程与回退。标签、CI 与公开附件以 [GitHub 发布记录](https://github.com/Zeruik/Kinet/releases/tag/v0.2.2) 为准。下一步是独立授权环境下的外部消费端验证。未触碰真实设备。
+
+## K09 development
+
+[双端实测](CHECKPOINTS.md)已核验 Windows 和 WSL 的 12 段 840 条记录及旧版读取。仍为开发分支。未进行物理断电或新发行验收。

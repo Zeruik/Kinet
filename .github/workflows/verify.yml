@@ -1,7 +1,7 @@
 name: Kinet cross-platform verification
 on:
   push:
-    branches: [main, development/quality]
+    branches: [main, development/checkpoints]
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,6 +33,8 @@ jobs:
           python3 -B -m unittest discover -s tests -q
           python3 -I -S -B tools/build.py
           python3 -I -S -B dist/install.py --target ".work/installed package"
+          python3 -I -S -B tools/stop_trial.py ".work/installed package/kinet.pyz" .work/forced
+          python3 -I -S -B tools/stop_trial.py ".work/installed package/kinet.pyz" .work/forced-confirmed --checkpoint-tail --segments 12
           sh ".work/installed package/kinet.sh" demo -o .work/demo
           sh ".work/installed package/kinet.sh" verify .work/demo
           if [ "${{ runner.arch }}" = ARM64 ]; then
@@ -66,6 +68,8 @@ jobs:
           python -B -m unittest discover -s tests -q
           python -I -S -B tools/build.py
           python -I -S -B dist/install.py --target ".work/installed package"
+          python -I -S -B tools/stop_trial.py ".work/installed package/kinet.pyz" .work/forced
+          python -I -S -B tools/stop_trial.py ".work/installed package/kinet.pyz" .work/forced-confirmed --checkpoint-tail --segments 12
           & ".work/installed package/kinet.cmd" demo -o .work/demo
           & ".work/installed package/kinet.cmd" verify .work/demo
           $env:KINET_BROWSER = Join-Path $env:ProgramFiles 'Google/Chrome/Application/chrome.exe'

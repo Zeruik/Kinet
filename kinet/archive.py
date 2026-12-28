@@ -218,8 +218,10 @@ def ndjson(run_id: str, recording: dict):
     yield b'{"kind":"end"}\n'
 
 
-def ingest(path: Path, source, *, codec="zlib", indexed=True) -> dict:
-    """Consume a binary stream of explicitly framed runs with bounded readline calls."""
+def ingest(path: Path, source, *, codec="zlib", indexed=True, on_checkpoint=None) -> dict:
+    """Ingest framed runs. Opt in to checkpoint controls with a synchronous callback."""
+    require(on_checkpoint is None or callable(on_checkpoint), "Expected a checkpoint callback")
+    last_id = 0
     require(callable(getattr(source, "readline", None)), "Expected a binary NDJSON stream")
     with Writer(path, codec=codec, indexed=indexed) as writer:
         while True:
@@ -232,6 +234,15 @@ def ingest(path: Path, source, *, codec="zlib", indexed=True) -> dict:
                 core._fields(obj, {"kind", "schema", "run_id", "source", "streams"}, "stream header")
                 require(obj["schema"] == core.SCHEMA, "Unknown packet schema")
                 writer.begin(obj["run_id"], obj["source"], obj["streams"])
+            elif obj.get("kind") == "checkpoint":
+                core._fields(obj, {"kind", "schema", "id"}, "checkpoint")
+                require(on_checkpoint is not None and obj["schema"] == "kinet.checkpoint/1",
+                        "Checkpoint requires kinet.checkpoint/1 and a receipt consumer")
+                last_id = core._integer(obj["id"], "checkpoint id", last_id + 1, 2**53 - 1)
+                require(writer.header and writer._canonical.count, "Checkpoint needs an active nonempty run")
+                ack = writer.flush()
+                on_checkpoint({**ack, "schema": "kinet.receipt/1", "id": last_id,
+                               "run_id": writer.header["run_id"], "run_events": writer._canonical.count})
             elif obj.get("kind") == "end":
                 core._fields(obj, {"kind"}, "stream end")
                 writer.end()
@@ -395,11 +406,14 @@ def recover(path: Path, output: Path) -> dict:
             sink.put(record, stored)
         require(sink is not None, "No complete verifiable block to recover")
         status = scan.seal["status"] if scan.seal else "incomplete"
-        sink.seal({
+        # A verified recovery copy already describes the original loss. Keep that
+        # evidence only when the entire ledger, including its seal, was verified.
+        report = scan.seal["recovery"] if status == "recovered" else {
             "source_status": status, "verified_receipt": scan.head,
             "verified_events": sink.events, "ignored_payload_bytes": scan.size - sink.data.tell(),
             "unknown_tail": status != "sealed", "reason": reason,
-        })
+        }
+        sink.seal(report)
     return inspect(output, deep=True)
 
 
