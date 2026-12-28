@@ -87,3 +87,48 @@ The installed Windows x64 client served its first local asset after 814.49 ms. A
 The first tag points at [ff49efc](https://github.com/Zeruik/Kinet/commit/ff49efc27e74335e89ec3ec1015b1d3f5d76050a). The [public verification run](https://github.com/Zeruik/Kinet/actions/runs/52116785586) passed on both hosted runners. Ubuntu 24.04 used Chrome 158.0.8127.88 and Windows Server 2025 used Chrome 159.0.8154.59. Each system ran the 75-test suite, installed a fresh portable copy, regenerated and verified the demo, passed 56 local browser requests without an uncaught error and removed the verified installation while preserving the demo. Chrome ran headless on each OS. X11, Wayland and separate physical monitors require their own checks.
 
 从[发布页](https://github.com/Zeruik/Kinet/releases/tag/v0.1.0)匿名下载 7 份资产，逐份比对本地发布文件与远端 SHA-256。全新中文空格路径安装后，独立 Windows 包、便携安装与单文件入口各复算 9 项演示数据。按清单卸载后额外放入的数据文件仍在。GitHub Pages 的[部署](https://github.com/Zeruik/Kinet/actions/runs/52117094470)完成后检查[公开站点](https://zeruik.github.io/Kinet/)，首页、脚本、样式与 6 张图片逐字节一致。
+
+## Published 0.2.0 / 0.2.0 发布结果
+
+[Release](https://github.com/Zeruik/Kinet/releases/tag/v0.2.0) at 39d84a6 passed
+[hosted verification](https://github.com/Zeruik/Kinet/actions/runs/52195095309)
+on Ubuntu 24.04 and Windows Server 2025. Each ran 138 tests, both headless
+Chrome workflows and uninstall. The eight anonymous downloads matched the
+local release bytes and GitHub SHA-256 digests. All nine public site images
+matched their sources. Kinet packages are unsigned.
+
+Windows 中文空格路径全新安装后，公开下载的便携安装版、PYZ 和 x64 独立版分别复算 9 项示例。卸载保留额外用户文件。另用公开 0.1.0 和本地 0.2.0 发布构建验证离线升级、演示数据迁移、回退和卸载。以上均为合成数据，未连接实体设备。
+
+### K08 archive queries / 归档查询
+
+Windows development host, 9,510 synthetic events, one warm-up and 20 seeded
+one-second reception windows. Each result matched an independently sorted
+event list. File bytes include receipts and any index. Timings depend on
+concurrent host load. These are synchronous query times, not replay latency.
+
+| Storage | Bytes | Ingest events/s | Median ms | p95 ms |
+|---|---:|---:|---:|---:|
+| Raw scan | 2266189 | 6905.1 | 637.60 | 1974.40 |
+| Raw indexed | 2268844 | 7466.3 | 83.43 | 185.43 |
+| zlib indexed | 433161 | 3882.5 | 90.83 | 146.65 |
+
+压缩索引占原始索引版约 19.1%，写入变慢。三个方案均未达到查询 p95 低于 50 ms 的目标。原始数据和因果语义不变。
+
+Run `python -I -B -S tools/archive_trial.py` from the repository in a separate
+process. The probe repeats two synthetic recordings under different run IDs,
+writes all runs, then queries the first sequence of up to 20 runs. It alternates
+the two implementations in each pair. The experimental LRU keeps two decoded
+blocks keyed by full stored bytes and metadata. It copies events on return,
+mutates returned flags and units and checks subsequent queries against the
+reference. Hits and misses count block lookups including warm-up. The p95
+estimate uses rank 19 of 20 per mode.
+
+| Runs | Events | Original median / p95 ms | LRU median / p95 ms | Hits / misses |
+|---:|---:|---:|---:|---:|
+| 2 | 9510 | 102.81 / 246.58 | 41.65 / 76.63 | 16 / 2 |
+| 8 | 38040 | 84.96 / 240.96 | 96.63 / 276.69 | 2 / 19 |
+| 32 | 152160 | 52.66 / 110.03 | 62.07 / 171.35 | 1 / 17 |
+
+两批次频繁复用时受益，跨批次切换时两组 p95 均退化。仅比较同一行的配对实验。
+样本量小，存在空窗口，32 批次仅检索前 20 批，重复录制不能代表独立真实轨迹。
+未测峰值内存。缓存只存在于实验进程，未进入发布版。
