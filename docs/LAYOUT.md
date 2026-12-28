@@ -1,6 +1,6 @@
 # K08 · 离线分块实验 / Offline packing experiment
 
-Development branch only. Use a fresh output directory. The installed 0.2.0 reader
+Available in 0.2.1. Use a fresh output directory. The installed 0.2.0 reader
 deep-verified all 1,490 events in 15 blocks from the first command.
 
 ```sh
@@ -9,7 +9,7 @@ python -B -m kinet archive inspect sample-archive --deep
 python -I -B -S tools/layout_trial.py
 ```
 
-仅开发分支支持此打包参数。SDK 用 archive.create(..., block_events=128)。
+0.2.1 支持此打包参数。SDK 用 archive.create(..., block_events=128)。
 离线上限为 1 至 1024，每块仍受 256 KiB 和序列边界限制。显式选择后取消按时切块，
 慢速输入可能更久才写出回执。默认打包和实时 ingest 仍在下一条记录到达时检查
 250 ms 间隔。没有后台定时器。相同输入前期试验的索引出现 2655 和 2124 字节两种大小，

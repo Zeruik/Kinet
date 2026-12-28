@@ -3,9 +3,11 @@
   <img src="assets/kinet-light.svg" width="232" alt="Kinet">
 </picture>
 
-**Kinet 0.2.0** · 多模态机器人数据与离线学习运行时 · [English](README.md)
+**Kinet 0.2.1** · 多模态机器人数据与离线学习运行时 · [English](README.md)
 
-[下载](https://github.com/Zeruik/Kinet/releases/tag/v0.2.0) · [操作手册](docs/GUIDE.md) · [开源样例](examples/) · [验收记录](docs/VALIDATION.md) · [施工书](docs/MASTER-PLAN.md)
+[下载](https://github.com/Zeruik/Kinet/releases/tag/v0.2.1) · [操作手册](docs/GUIDE.md) · [开源样例](examples/) · [验收记录](docs/VALIDATION.md) · [施工书](docs/MASTER-PLAN.md)
+
+[档案存储](docs/COPY.md)可查看可用容量，按需创建和复核合成档案副本，不自动迁移。可选[离线固定分块](docs/LAYOUT.md)避免打包速度影响分块边界。
 
 想知道某一刻模型实际能看到哪些传感器数据，可以在 Kinet 中打开录制，选中编码器、惯性测量、视觉或电量采样，逐项查看源时钟、校准后的时间和接收时刻。用完整轨迹划分训练和测试集后，能在本机训练、评估，导出模型并重新载入推理。
 
@@ -19,12 +21,12 @@
 
 ## 启动
 
-**Windows x64** 可直接下载[独立运行包](https://github.com/Zeruik/Kinet/releases/download/v0.2.0/kinet-0.2.0-windows-x64.zip)，对照 [SHA256SUMS](https://github.com/Zeruik/Kinet/releases/download/v0.2.0/SHA256SUMS) 校验后完整解压。双击 **Kinet-Desktop.exe** 进入工作台，命令行入口是 `Kinet.exe`。无需另装 Python。自研启动器未签名。
+**Windows x64** 可直接下载[独立运行包](https://github.com/Zeruik/Kinet/releases/download/v0.2.1/kinet-0.2.1-windows-x64.zip)，对照 [SHA256SUMS](https://github.com/Zeruik/Kinet/releases/download/v0.2.1/SHA256SUMS) 校验后完整解压。双击 **Kinet-Desktop.exe** 进入工作台，命令行入口是 `Kinet.exe`。无需另装 Python。自研启动器未签名。
 
-**Linux 或已有 CPython 3.11+ 的 Windows** 可下载[便携应用](https://github.com/Zeruik/Kinet/releases/download/v0.2.0/kinet-0.2.0.pyz)。校验后运行以下命令。Windows 请把 `python3` 换成 `py -3`。
+**Linux 或已有 CPython 3.11+ 的 Windows** 可下载[便携应用](https://github.com/Zeruik/Kinet/releases/download/v0.2.1/kinet-0.2.1.pyz)。校验后运行以下命令。Windows 请把 `python3` 换成 `py -3`。
 
 ```sh
-python3 -I -S -B kinet-0.2.0.pyz desktop
+python3 -I -S -B kinet-0.2.1.pyz desktop
 ```
 
 从源码运行时，在仓库根目录执行以下命令。只使用 Python 标准库。
@@ -76,7 +78,7 @@ flowchart LR
 | 恒速基线 | 45.014 毫米 | 43.139 毫米 |
 | 时序岭回归 | 1.237 毫米 | 1.089 毫米 |
 
-只提供两条各一秒的样本时，模型曾落后于恒速基线。以上指标仅适用于对应的合成数据。[学习与输入约束](docs/LEARNING.md) · [可重算演示包](https://github.com/Zeruik/Kinet/releases/download/v0.2.0/kinet-0.2.0-demo.zip)
+只提供两条各一秒的样本时，模型曾落后于恒速基线。以上指标仅适用于对应的合成数据。[学习与输入约束](docs/LEARNING.md) · [可重算演示包](https://github.com/Zeruik/Kinet/releases/download/v0.2.1/kinet-0.2.1-demo.zip)
 
 ## 已验范围
 

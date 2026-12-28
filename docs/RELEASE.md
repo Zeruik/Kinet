@@ -1,4 +1,4 @@
-# Kinet 0.2.0 · 发布检查表 / Release checklist
+# Kinet 0.2.1 · 发布检查表 / Release checklist
 
 **Ownership.** Original work belongs to TechABJ, an individual. The only published
 contact address is zeruik@qq.com. Preserve upstream copyright, license files and

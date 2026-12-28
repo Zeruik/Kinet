@@ -1,6 +1,6 @@
-# Kinet 0.2.0 · Recording format / 记录格式
+# Kinet 0.2.1 · Recording format / 记录格式
 
-[0.2.0 additions / 本版新增](RUNTIME.md) · Earlier 0.1.0 evidence is retained below. / 历史结果按原版本保留。
+[0.2.1 additions / 本版新增](RUNTIME.md) · Earlier 0.1.0 evidence is retained below. / 历史结果按原版本保留。
 
 Kinet reads and writes a versioned, in-memory sensor profile. Each sequence is an independent time domain starting at zero. Align and replay accept a single sensor or any subset of the four streams. Training needs multiple complete sequences with enough valid inputs. See [Learning](LEARNING.md) for the model's stricter contract.
 

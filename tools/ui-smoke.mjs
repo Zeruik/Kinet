@@ -13,7 +13,7 @@ import {once} from "node:events";
 
 const env=process.env;
 const startup={};
-const [archive="dist/kinet-0.2.0.pyz",mode="full"]=process.argv.slice(2);
+const [archive="dist/kinet-0.2.1.pyz",mode="full"]=process.argv.slice(2);
 if(!env.KINET_BROWSER)throw Error("Set KINET_BROWSER to an installed Chromium executable");
 const root=process.cwd(), work=path.resolve(".work","ui");
 await fs.mkdir(work,{recursive:true});
@@ -252,12 +252,17 @@ try{
       await click("#archive-open");await click("#storage-open");
       await wait(()=>visible("#storage-state"),"storage preview",30000);
     };
+    await enterEnglish();
     await open();
+    assert.equal(await text("#dialog-title"),"Archive storage");
     assert.equal(await attr("#storage-state","data-state"),"copyReady");
     await shot("storage");
     await click("#cancel");
     assert.equal(await fs.stat(env.KINET_COPY).then(()=>true,e=>e.code==="ENOENT"?false:Promise.reject(e)),false);
-    await open();await click("#copy-now");
+    await click("#lang");
+    await open();
+    assert.equal(await text("#dialog-title"),"档案存储");
+    await click("#copy-now");
     await wait(()=>visible("#copy-done"),"archive copy",45000);
     assert.equal(await attr("#copy-done","data-state"),"copyVerified");
     await click("#refresh-copy");
@@ -353,9 +358,9 @@ async function site(){
   const downloads=await dom("Array.from(document.querySelectorAll('#downloads a[href*=\"/releases/download/\"]'), a=>a.href)");
   assert.equal(downloads.length,4);
   for(const link of downloads){
-    assert.ok(link.startsWith("https://github.com/Zeruik/Kinet/releases/download/v0.2.0/"));
+    assert.ok(link.startsWith("https://github.com/Zeruik/Kinet/releases/download/v0.2.1/"));
     const artifact=path.basename(new URL(link).pathname);
-    assert.ok(["SHA256SUMS","kinet-0.2.0.pyz","kinet-0.2.0-windows-x64.zip","kinet-0.2.0-demo.zip"].includes(artifact));
+    assert.ok(["SHA256SUMS","kinet-0.2.1.pyz","kinet-0.2.1-windows-x64.zip","kinet-0.2.1-demo.zip"].includes(artifact));
   }
   await resize(390,844);await noOverflow();await shot("site-narrow");
   await click(".button");await wait(()=>dom("location.hash==='#downloads'"),"download section");

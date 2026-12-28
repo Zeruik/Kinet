@@ -1,5 +1,14 @@
 # Kinet · Change history / 版本历史
 
+## 0.2.1 · 2026-12-28
+
+[Storage diagnostics and verified copies](docs/COPY.md), optional fixed offline
+blocks and per-thread JSON codec reuse. Offline installation pins the historical
+0.2.0 ZIPs. No archive schema change. No automatic data relocation.
+
+新增双语存储诊断与合成档案副本校验，支持离线固定分块。保留旧档案读取、
+旧版演示复算与回退。WSL 挂载卷可能出现较高延迟。
+
 ## 0.2.0 · 2026-12-28
 
 Indexed archives, causal clock estimates, an interactive timing trial, append-only label journals, subject grouping, and an offline version manager. [Guide](docs/RUNTIME.md). The 0.1.0 demo remains verifiable.

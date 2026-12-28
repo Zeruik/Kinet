@@ -149,3 +149,21 @@ The previous storage benchmark remains reproducible and no longer runs on each p
 卸载两个复测安装后副本保留。独立测试注入容量不足、同步失败、写入途中取消、
 目标抢占、回执发布失败、来源变化及副本索引损坏。未操作真实设备。
 未实测真正跨盘、断电恢复或原生 Linux 桌面。
+
+## 0.2.1 · Release checks / 版本验收
+
+Two Windows builds produced identical hashes for all seven files listed in
+SHA256SUMS. The installed x64 launcher ran the English storage preview,
+cancelled, created a copy in Chinese and verified the files on recheck.
+All 23 requests stayed local. The 0.2.1 native CLI reproduced the nine files
+from the 0.2.0 CLI. Both the Windows and non-root WSL lifecycle runs installed
+the previous public portable ZIP and the new one, activated 0.2.1, migrated
+a 0.1.0 synthetic demo, rolled back to 0.2.0 and removed both programs while
+retaining the recording. [Scope and limitations](COPY.md).
+
+两个系统均未自动迁移原档。对照使用已回下载的旧包，升级与回退在项目内的
+独立目录中进行。未测试真实跨卷、系统断电、原生 Linux 桌面或真实传感器。
+[正式标签对应的提交](https://github.com/Zeruik/Kinet/commits/v0.2.1/)可核对构建来源。
+
+The independent non-root WSL build matched the Windows PYZ, portable ZIP and
+install.py byte for byte. The local Windows suite passed 150 tests.

@@ -1,6 +1,6 @@
-# Kinet 0.2.0 · Offline motion prediction / 离线运动预测
+# Kinet 0.2.1 · Offline motion prediction / 离线运动预测
 
-[0.2.0 additions / 本版新增](RUNTIME.md) · Earlier 0.1.0 evidence is retained below. / 历史结果按原版本保留。
+[0.2.1 additions / 本版新增](RUNTIME.md) · Earlier 0.1.0 evidence is retained below. / 历史结果按原版本保留。
 
 Kinet by TechABJ · Software simulation only / 仅限软件仿真
 

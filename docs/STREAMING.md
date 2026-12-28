@@ -1,6 +1,6 @@
 # Kinet · Streaming experiment / 流式采集实验
 
-**Status / 状态** · Proposed work after 0.1.0, following [K08–K12](MASTER-PLAN.md). All thresholds below are trial targets. See [0.2.0 implementation](RUNTIME.md) for current behavior. The experiment below preserves the initial proposal. The implementation uses a sparse binary index and private SQLite key tracking.
+**Status / 状态** · Proposed work after 0.1.0, following [K08–K12](MASTER-PLAN.md). All thresholds below are trial targets. See [0.2.1 implementation](RUNTIME.md) for current behavior. The experiment below preserves the initial proposal. The implementation uses a sparse binary index and private SQLite key tracking.
 
 **现状** · 0.1.0 的[录制流程](FORMAT.md)将整个文件读入内存，上限为 16 MiB、40,000 条消息和 80,000 帧。原始回放按校正后的采样时间排序，对齐帧只使用届时已收到的样本。[逐帧预测器](LEARNING.md)只保留前四帧。以下均为后续实验设计，未实测。
 

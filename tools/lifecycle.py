@@ -1,4 +1,4 @@
-"""Kinet 0.2.0 offline release manager. No network, package manager or system registration."""
+"""Kinet 0.2.1 offline release manager. No network, package manager or system registration."""
 
 from __future__ import annotations
 
@@ -19,16 +19,18 @@ import sysconfig
 import tempfile
 from zipfile import BadZipFile, ZIP_DEFLATED, ZIP_STORED, ZipFile
 
-VERSION = "0.2.0"
+VERSION = "0.2.1"
 SCHEMA = "kinet.install/1"
 MIB = 1024 * 1024
 LIMIT = 64 * MIB
 HEX = re.compile(r"[0-9a-f]{64}")
-SLOT = re.compile(r"0\.[12]\.0(?:-windows-x64)?")
-ARCHIVE = re.compile(r"kinet-(0\.[12]\.0)-(portable|windows-x64)\.zip")
+SLOT = re.compile(r"0\.(?:1\.0|2\.[01])(?:-windows-x64)?")
+ARCHIVE = re.compile(r"kinet-(0\.(?:1\.0|2\.[01]))-(portable|windows-x64)\.zip")
 # Historical assets and the embedded runtime are immutable. New releases need
 # their own independently reviewed digest, supplied by the operator.
 PINS = {
+    "0.2.0": "8ad5cd6af1d11a46ae8fa7c0874de2eb6fc8e50ac6b4d72c5c8f776972b7376c",
+    "0.2.0-windows-x64": "ee28c322d4d7651c1353cf53717040ab5ddd6ac8f04985ee9c3a39a9ac1376fa",
     "0.1.0": "dd141d19c1c0b2786d33cb70ecf8ed31e491f8b5dab2277d1c25966505b4d3c6",
     "0.1.0-windows-x64": "6931d20873a293d8cf0b92cfac9d66bb14d8ead52f82bb8415669592e7a9ad52",
 }
@@ -173,7 +175,7 @@ def review(archive: Path, *, checksums: Path | None = None, digest: str | None =
     """Verify one explicitly trusted archive. No code execution or filesystem writes."""
     archive = _path(archive)
     match = ARCHIVE.fullmatch(archive.name)
-    _check(match, "expected a Kinet 0.1.0 or 0.2.0 portable or Windows x64 ZIP")
+    _check(match, "expected a Kinet 0.1.0, 0.2.0 or 0.2.1 portable or Windows x64 ZIP")
     version, kind = match.groups()
     native = kind == "windows-x64"
     slot = version + ("-windows-x64" if native else "")

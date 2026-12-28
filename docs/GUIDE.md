@@ -1,4 +1,4 @@
-# Kinet 0.2.0 · Operator guide / 使用说明
+# Kinet 0.2.1 · Operator guide / 使用说明
 
 [Archive, clock trials, journals, groups and rollback / 新版操作](RUNTIME.md)
 

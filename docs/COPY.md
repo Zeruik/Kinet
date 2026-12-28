@@ -1,17 +1,17 @@
 # Archive storage / 档案存储
 
-Development branch feature. The 0.2.0 release can read verified copies but
+Available in Kinet 0.2.1. The 0.2.0 release can read verified copies but
 does not include the new commands. Use an existing local project directory
-you control. Choose a new folder name. No automatic migration, background
+you control. Place the verified PYZ and the repository’s examples folder there. Choose a new folder name. No automatic migration, background
 cache or system destination. The source stays active.
 
-开发分支功能。请在自己管理的本地工程目录中操作。下例在当前工程内创建合成样例，
+Kinet 0.2.1 新增。请在自己管理的本地工程目录中放入已核验的 PYZ 文件和仓库的 examples 文件夹。下例在当前工程内创建合成样例，
 然后预览新目录。预览不写文件。原始档案始终保留，副本不会自动用于训练或回放。
 
 ```sh
-python -B -m kinet archive pack demo-source examples/figure-eight.csv --block-events 128
-python -B -m kinet archive storage demo-source --copy-to "demo copy"
-python -B -m kinet desktop --archive demo-source --run run1 --copy-to "demo copy"
+python -I -S -B kinet-0.2.1.pyz archive pack demo-source examples/figure-eight.csv --block-events 128
+python -I -S -B kinet-0.2.1.pyz archive storage demo-source --copy-to "demo copy"
+python -I -S -B kinet-0.2.1.pyz desktop --archive demo-source --run run1 --copy-to "demo copy"
 ```
 
 1. Open **Archive → Archive storage**. Review the destination leaf name, volume
@@ -24,7 +24,7 @@ python -B -m kinet desktop --archive demo-source --run run1 --copy-to "demo copy
    unrelated target or mismatched bytes block reuse. No existing directory is
    overwritten. Choose another new destination on restart.
 4. Open the verified copy in a separate session with
-   `python -B -m kinet desktop --archive "demo copy" --run run1`.
+   `python -I -S -B kinet-0.2.1.pyz desktop --archive "demo copy" --run run1`.
 
 打开 **档案 → 档案存储**，核对启动时指定的目标名、卷提示、容量和来源摘要。
 不指定目标时只能诊断。点击 **创建校验副本** 才开始写入。提交前可点 **取消复制**，
@@ -36,9 +36,9 @@ For CLI-only copying, use this **instead of** creating the copy in the UI.
 Without `--confirm` this command only previews the plan.
 
 ```sh
-python -B -m kinet archive storage demo-source --copy-to "demo copy" --confirm
-python -B -m kinet archive storage demo-source --copy-to "demo copy"
-python -B -m kinet archive inspect "demo copy" --deep
+python -I -S -B kinet-0.2.1.pyz archive storage demo-source --copy-to "demo copy" --confirm
+python -I -S -B kinet-0.2.1.pyz archive storage demo-source --copy-to "demo copy"
+python -I -S -B kinet-0.2.1.pyz archive inspect "demo copy" --deep
 ```
 
 ## Safety and limits / 边界
