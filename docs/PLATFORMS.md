@@ -60,3 +60,15 @@ and give startup 45 seconds while keeping the normal 15-second command timeout.
 ARM64 云端 Linux 仅验证 CPU 版便携入口。未验证 ARM 桌面、Windows ARM、板卡或外设。
 Linux 可用 KINET_DISPLAY=x11 或 wayland 选择已有图形会话运行 tools/ui-smoke.mjs。
 虚拟 X11 与原生桌面分别验收。WSL 的显示变量存在，但未找到本地 Chromium 或桌面启动器。
+
+[Second run](https://github.com/Zeruik/Kinet/actions/runs/52197352482) at 77afdcb
+passed all three jobs with 141 tests each. Both x64 runners completed the full
+and archive workflows in headless Chromium. Ubuntu x64 also ran the archive
+workflow in headed Chrome under Xvfb with 24 local requests, no off-origin
+requests and no script errors. Browser handshakes on Linux x64 took 7562, 237
+and 560 ms respectively. The first failure remains unexplained. This verifies
+a virtual display only. Native X11, Wayland and ARM graphics remain open.
+
+本地 Windows 与非 root WSL Linux 独立执行[固定分块示例](LAYOUT.md)，
+各写入 1490 条事件、15 个块。块文件、索引、回执三个文件的 SHA-256 全部相同。
+该结果仅涵盖此次输入及软件环境。
