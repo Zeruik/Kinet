@@ -96,3 +96,5 @@ flowchart LR
 - [历史问题与实测证据](docs/VALIDATION.md) · [安全说明](SECURITY.md) · [软件物料清单](SBOM.md) · [版本记录](CHANGELOG.md)
 
 **© 2026 TechABJ** · [zeruik@qq.com](mailto:zeruik@qq.com)。独立开源样例和合成演示包采用 [MIT 许可](examples/LICENSE)，其余原创内容适用[项目条款](LICENSE)。[第三方声明](NOTICE)单独保留。
+
+开发预览 · [SenML JSON 温度与加速度交换](docs/SENML.md)。仅本源码分支提供，0.4.0 下载包不含相关命令。

@@ -1,7 +1,7 @@
 name: Kinet cross-platform verification
 on:
   push:
-    branches: [main, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream, development/inbox-candidate]
+    branches: [main, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream, development/inbox-candidate, development/senml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,6 +24,22 @@ jobs:
           git fetch --quiet --depth=1 --no-tags https://github.com/Zeruik/Kinet.git "$GITHUB_SHA"
           git checkout --quiet --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Check installed SenML conversion against the public 0.4.0 reader
+        if: github.ref == 'refs/heads/development/senml'
+        shell: bash
+        run: |
+          set -euo pipefail
+          interpreter=python3
+          if [ "$RUNNER_OS" = Windows ]; then interpreter=python; fi
+          "$interpreter" -B -m unittest tests.test_senml tests.test_core tests.test_cli tests.test_archive tests.test_packaging
+          "$interpreter" -I -S -B tools/build.py
+          "$interpreter" -I -S -B dist/install.py --target ".work/installed package"
+          old=.work/reader.pyz
+          pin=a184aee23295af542541ec2988645b9e0e0c67615c7ae88be884eed87753b7d2
+          curl --proto '=https' --proto-redir '=https' -fsSL --max-time 60 https://github.com/Zeruik/Kinet/releases/download/v0.4.0/kinet-0.4.0.pyz -o "$old"
+          echo "$pin  $old" | sha256sum -c -
+          "$interpreter" -I -S -B tools/senml_trial.py ".work/installed package/kinet.pyz" "$old"
+          "$interpreter" -I -S -B dist/install.py --uninstall --target ".work/installed package"
       - name: Test installed inbox and competing writers
         if: github.ref == 'refs/heads/development/inbox-stream'
         shell: bash
@@ -37,7 +53,7 @@ jobs:
           "$interpreter" -I -S -B tools/inbox_stream_trial.py ".work/installed package/kinet.pyz"
           "$interpreter" -I -S -B dist/install.py --target ".work/installed package" --uninstall
       - name: Linux CLI and installation, Chromium on x64
-        if: runner.os == 'Linux' && github.ref != 'refs/heads/development/inbox-stream'
+        if: runner.os == 'Linux' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml'
         shell: bash
         run: |
           set -euo pipefail
@@ -92,7 +108,7 @@ jobs:
           python3 -I -S -B dist/install.py --uninstall --target ".work/installed package"
           test -f .work/demo/recording.json
       - name: Windows CLI, install and real Chromium session
-        if: runner.os == 'Windows' && github.ref != 'refs/heads/development/inbox-stream'
+        if: runner.os == 'Windows' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'

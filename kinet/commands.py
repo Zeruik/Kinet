@@ -13,6 +13,23 @@ from .workspace import Workspace, decode, encode
 
 
 def register(sub):
+    sensor = sub.add_parser("senml", help="read bounded SenML JSON packs (Cel and m/s2)")
+    actions = sensor.add_subparsers(dest="operation", required=True)
+    for name in ("inspect", "export", "replay", "imu"):
+        cmd = actions.add_parser(name)
+        cmd.add_argument("file", type=Path)
+        if name != "export":
+            cmd.add_argument("--timing", type=Path, required=name != "inspect")
+        if name != "inspect":
+            cmd.add_argument("-o", "--out", type=Path, required=True, help="new file only")
+        if name in ("replay", "imu"):
+            cmd.add_argument("--as-of-ns", required=True, type=int, help="inclusive POSIX ns")
+        if name == "replay":
+            cmd.add_argument("--after-ns", type=int, help="exclusive POSIX ns")
+        if name == "imu":
+            for key in ("x", "y", "device", "frame"):
+                cmd.add_argument("--"+key, required=True)
+
     logs = sub.add_parser("journal", help="audit edits and restore local annotation history")
     actions = logs.add_subparsers(dest="operation", required=True)
     for name in ("init", "show", "apply", "undo", "redo", "recover"):
@@ -306,5 +323,38 @@ def _inbox(a):
         emit(inbox.status(a.path, expected_head=a.expected_head))
 
 
+def _senml(a):
+    from . import archive_store, senml
+    from .cli import emit, write, write_lines
+
+    def source(path):
+        file = archive_store.directory(path.parent) / path.name
+        archive_store.regular(file)
+        with file.open("rb") as f:
+            return f.read(senml.LIMIT + 1)
+
+    evidence = source(a.timing) if getattr(a, "timing", None) else None
+    pack = senml.loads(source(a.file), timing=evidence)
+    if a.operation == "inspect":
+        emit(dict(schema="kinet.senml-inspection/1", source_sha256=pack.source_sha256,
+                  timing_sha256=pack.timing_sha256, predictor=pack.predictor, clock="posix",
+                  origin_ns=str(pack.origin_ns) if pack.origin_ns is not None else None,
+                  sensors={r.name: r.unit for r in pack.readings}, records=len(pack.readings),
+                  ignored_fields=pack.ignored,
+                  unknown=sum(r.visible_ns is None for r in pack.readings)))
+        return
+    archive_store.directory(a.out.parent)
+    if a.operation == "export":
+        write(a.out, senml.export(pack).decode("ascii"))
+    elif a.operation == "replay":
+        write_lines(a.out, senml.replay(pack, as_of_ns=a.as_of_ns, after_ns=a.after_ns))
+    else:
+        projection = senml.imu(pack, x=a.x, y=a.y, frame=a.frame, device=a.device,
+                               as_of_ns=a.as_of_ns)
+        write(a.out, core.dumps(projection))
+
+
 def dispatch(a):
+    if a.command == "senml":
+        return _senml(a)
     return {"inbox": _inbox, "journal": _journal, "archive": _archive, "clock": _clock}[a.command](a)

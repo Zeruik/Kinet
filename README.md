@@ -124,3 +124,5 @@ produced a worse result than constant velocity. See [method and counterexamples]
 The independent examples and synthetic demo archive use the [MIT License](examples/LICENSE).
 Other original materials have [separate terms](LICENSE).
 [Third-party notices](NOTICE) remain in force.
+
+Development preview · [SenML JSON for temperature and acceleration](docs/SENML.md). Source branch only. The 0.4.0 download has no SenML commands.
