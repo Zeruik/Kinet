@@ -21,7 +21,7 @@ retains the cache. All comparisons include exact event equality checks outside t
 | Inflate and length checks |0.235 / 0.446|0.251 / 2.795|—|0.244 / 0.872|
 | JSON parsing |7.857 / 22.168|9.871 / 19.650|0.046 / 0.056|9.384 / 17.462|
 | Canonical encoding |4.718 / 13.939|4.790 / 14.151|0.138 / 1.699|5.859 / 12.124|
-| Schema validation |3.145 / 6.407|2.082 / 7.349|—|2.493 / 3.572|
+| Schema validation |3.145 / 6.407|2.082 / 7.349|—|2.493 / 5.520|
 | Cache deep copies |—|7.559 / 13.054|7.754 / 16.116|8.517 / 14.355|
 | Total |25.813 / 52.391|35.217 / 59.763|11.124 / 24.023|34.165 / 73.794|
 
@@ -84,3 +84,11 @@ python -I -B -S -c "import sys; sys.path.insert(0,'tools'); from layout_trial im
 KINET_ARCHIVE 为 .work/render-stage。使用 Node 22 或更高版本运行
 `node tools/ui-smoke.mjs .work/stage-build/kinet-0.2.0.pyz render`。
 开发构建沿用当前版本号，单独存放，不覆盖正式下载。
+
+[Regression run](https://github.com/Zeruik/Kinet/actions/runs/52198389834)
+at e784655 passed 142 tests each on Windows Server 2025, Ubuntu 24.04 x64
+and Ubuntu 24.04 ARM64. Both x64 jobs passed installed full and archive
+browser sessions. Ubuntu x64 also passed the archive session under virtual
+X11. No ARM GUI or physical devices were tested. All 36 attribution cells were
+recomputed from raw samples. This corrected a transcription error in rotating
+schema p95 from 3.572 to 5.520 ms.
