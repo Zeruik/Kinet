@@ -1,6 +1,6 @@
 # K11 · 可见时间回放 / Replay what was visible
 
-Development SDK only. The public 0.2.3 package does not include this helper. 开发分支功能，正式版 0.2.3 未提供此入口。
+Kinet 0.3.0 · [Delivery guide / 交付指南](DELIVERY.md) · 0.2.3 does not include these commands or APIs. 旧版不含这些新入口。
 
 From the checkout root with Python 3.11+, use a fresh output directory. This example stops the synthetic vision stream after one second. It does not access hardware.
 
@@ -41,7 +41,7 @@ print("No samples in window", sorted(set(r["streams"]) - seen))
 - 速度为零时不等待，正速度以首条匹配事件为起点。其他线程调用 `stop.set()` 可中断定时等待，正在进行的系统读取要等返回。提前退出请关闭迭代器。回放不写档、不追加确认。恢复档仍可能有未知尾部。
 - The v1 schema is unchanged. Unknown recording versions are rejected. Start a separate run when calibration changes. The window helper uses existing verified index lookup and the same sequential fallback. It does not perform a full archive audit. Use `archive.inspect(path, deep=True)` for that.
 
-## Evidence / 实测
+## K11 pre-release evidence / K11 开发阶段实测
 
 The released pyz reproduced a capture-order exception when connecting default query to default replay on seed 71. A first implementation missed the lower capture bound and included a pre-window telemetry sample. The corrected regression covers drift, dropout, delayed arrivals, exact cutoffs, cancellation, index fallback and a recovered prefix. Each platform passed 56 archive and core tests. Fixed blocks of 64 produced matching old and new archive bytes. Both installed development readers returned 135 rows at one second on the original four-stream fixture and rejected unknown recording versions on import.
 

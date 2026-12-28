@@ -1,4 +1,4 @@
-# Kinet 0.2.3 · 发布检查表 / Release checklist
+# Kinet 0.3.0 · 发布检查表 / Release checklist
 
 **Ownership.** Original work belongs to TechABJ, an individual. The only published
 contact address is zeruik@qq.com. Preserve upstream copyright, license files and
@@ -39,3 +39,5 @@ URL and matching commit history before continuing an existing publication.
 For 0.2.2 match the annotated tag and CI commit, compare every GitHub ZIP and tar.gz member with the tracked tree, scan PNG metadata and nested assets, check notices and CycloneDX, then verify anonymous downloads. Keep 0.2.1 immutable. 禁止将合成格式读回表述为外部客户端验收。
 
 For 0.2.3 preserve 0.2.2, verify both old-reader paths, the receipt trial, interruption, permissions and migration rollback. Keep public downloads unsigned unless separately authorized.
+
+0.3.0 · Preserve the 0.2.3 tag and all eight assets. Check the delivery pipe, queue parity, migration, rollback, public source ZIP and tar.gz, release hashes, notices and anonymous installations.

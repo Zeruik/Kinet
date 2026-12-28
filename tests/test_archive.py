@@ -70,6 +70,58 @@ class ArchiveTests(unittest.TestCase):
         self.path = self.root / "recording \u6863\u6848"
         self.out = self.root / "recovered"
 
+    def test_online_complete_cutoffs_and_unknown(self):
+        r = fixture()
+        gate = archive.DeliveryGate("run", "A", "m", r["streams"])
+        r["streams"].clear()
+        self.assertIsNone(gate.watermark)
+        self.assertEqual(gate.advance(0, [(None, object())]), [])
+        a, b, c, d = r["events"]
+        with self.assertRaisesRegex(ValueError, "predictor_visible_ns"):
+            gate.advance(100*MS, [(100*MS, a), (101*MS, object())])
+        self.assertEqual(gate.watermark, 0)
+        result = gate.advance(100*MS, [(100*MS, b), (100*MS, a), (100*MS, b)])
+        self.assertEqual([p["n"] for p in result], [0, 2])
+        self.assertEqual(result[1]["flags"], ["gap"])
+        result[0]["units"].clear()
+        self.assertEqual(gate.advance(100*MS, [(100*MS, a)]), [])
+        with self.assertRaises(ValueError):
+            gate.advance(200*MS, [(150*MS, c), (99*MS, a)])
+        with self.assertRaises(ValueError):
+            gate.advance(200*MS, [(140*MS, c)])
+        self.assertEqual(gate.watermark, 100*MS)
+        late = gate.advance(150*MS, [(150*MS, c)])[0]
+        self.assertEqual(late["flags"], ["late"])
+        self.assertTrue(late["units"])
+        self.assertEqual(gate.advance(250*MS, []), [])
+        with self.assertRaises(ValueError):
+            gate.advance(300*MS, [(240*MS, d)])
+        with self.assertRaises(ValueError):
+            gate.advance(249*MS, [])
+        self.assertEqual(len(gate.advance(300*MS, [(300*MS, d)])), 1)
+
+    def test_online_clock_cut_and_offline_parity(self):
+        r = fixture()
+        gate = archive.DeliveryGate("run", "A", "m", r["streams"])
+        gate.advance(100*MS, [(100*MS, r["events"][1])])
+        for wrong in (pulse(1, 80, 101), pulse(3, 60, 101), pulse(2, 69, 101),
+                      dict(pulse(1, 10, 101), seq="other")):
+            with self.assertRaises(ValueError):
+                gate.advance(200*MS, [(110*MS, wrong)])
+        self.assertEqual(gate.watermark, 100*MS)
+        r = synthetic.generate(seed=198, seconds=2, sequences=1)
+        gate = archive.DeliveryGate("run", "S001", "m", r["streams"])
+        archive.create(self.path, [("run", r)])
+        rows = [(p["received_ns"] + (p["n"] % 3)*50*MS, p) for p in r["events"]]
+        log = [dict(stream=p["stream"], n=p["n"], predictor_visible_ns=t) for t, p in rows]
+        q = archive.visibility_queue(self.path, "run", "S001", "m", log)
+        for t in (500*MS, 1000*MS, 1300*MS, 3000*MS):
+            prior = gate.watermark
+            online = gate.advance(t, [(ts, p) for ts, p in rows if ts <= t])
+            offline = list(archive.replay_predictor(self.path, "run", "S001", 0, END,
+                                                    predictor="m", queue=q, as_of_ns=t, after_ns=prior))
+            self.assertEqual(online, offline)
+
     def test_predictor_watermark_retry_and_hidden_gap(self):
         r = fixture()
         r["events"] = [pulse(0, 980, 983), pulse(1, 990, 992), pulse(2, 995, 996), pulse(3, 997, 998)]

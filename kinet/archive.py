@@ -409,6 +409,103 @@ def replay_window(path: Path, run_id: str, seq: str, start_ns: int, end_ns: int,
         yield from core.replay(selected(), speed, timeline="received", cancel=cancel)
 
 
+class DeliveryGate:
+    """Single-consumer, in-memory sequence of complete visibility cutoffs.
+
+    The producer supplies (visibility_ns, raw Kinet/1 packet) pairs. Unknown
+    timestamps carry no evidence. This interface never opens an archive.
+    """
+
+    def __init__(self, run_id, seq, predictor, streams):
+        self._run = core._identifier(run_id, "run_id")
+        self._seq = core._identifier(seq, "seq")
+        self._predictor = core._identifier(predictor, "predictor")
+        core._check_metadata(streams)
+        self._streams = store.decode(store.encode(streams))
+        self._seen = {}
+        self._order = {s: [] for s in streams}
+        self._high = {}
+        self._cut = -1
+
+    @property
+    def watermark(self):
+        return None if self._cut < 0 else self._cut
+
+    def advance(self, as_of_ns, deliveries):
+        """Validate then commit one complete cutoff. Return fresh events only."""
+        from bisect import bisect_left
+
+        core._integer(as_of_ns, "as_of_ns", max(0, self._cut), core._SAFE_INT)
+        require(type(deliveries) is list and len(deliveries) <= core.MAX_EVENTS,
+                "Expected a bounded list of deliveries")
+        staged = {}
+        ready = []
+        for visible, packet in deliveries:
+            if visible is None:
+                continue
+            core._integer(visible, "predictor_visible_ns", 0, as_of_ns)
+            core.validate(dict(schema=core.SCHEMA, source="import",
+                               streams=self._streams, events=[packet]))
+            require(packet["seq"] == self._seq, "Wrong sequence")
+            require(visible >= packet["received_ns"], "Delivery before reception")
+            s, n = key = packet["stream"], packet["n"]
+            identity = visible, store.checksum(store.encode(packet))
+            previous = self._seen.get(key, staged.get(key))
+            if previous is not None:
+                require(previous == identity, "Conflicting delivery retry")
+                continue
+            require(visible > self._cut, "New delivery behind a completed cutoff")
+            require(len(self._seen) + len(staged) < core.MAX_EVENTS, "Start a new sequence")
+            staged[key] = identity
+            meta = self._streams[s]
+            ready.append({**meta, **packet, "run_id": self._run, "predictor": self._predictor,
+                          "predictor_visible_ns": visible, "t_ns": core._tick(packet, meta),
+                          "flags": packet["flags"].copy(), "units": meta["units"].copy(),
+                          "values": packet["values"].copy()})
+
+        # Keep only counters, capture ticks and retry digests between batches.
+        # Validate neighbours in both directions even if the stream was reordered.
+        additions = {}
+        for p in ready:
+            additions.setdefault(p["stream"], []).append((p["n"], p["t_ns"]))
+        updates = {}
+        for s, incoming in additions.items():
+            history = self._order[s]
+            incoming.sort()
+            prior = -1
+            for n, tick in incoming:
+                pos = bisect_left(history, (n,))
+                require(tick > prior and (not pos or history[pos-1][1] < tick)
+                        and (pos == len(history) or tick < history[pos][1]),
+                        "Clock reset or duplicate capture. Start a new sequence")
+                prior = tick
+            if history and incoming[0] < history[-1]:
+                updates[s] = sorted(history + incoming)
+        high = self._high.copy()
+        _delivery_order(ready, high)
+        for s, incoming in additions.items():
+            if s in updates:
+                self._order[s] = updates[s]
+            else:
+                self._order[s].extend(incoming)
+        self._seen.update(staged)
+        self._high = high
+        self._cut = as_of_ns
+        return ready
+
+
+def _delivery_order(ready, high):
+    ready.sort(key=lambda p: (p["predictor_visible_ns"], p["received_ns"], p["stream"], p["n"]))
+    for packet in ready:
+        s, n = packet["stream"], packet["n"]
+        prev = high.get(s, -1)
+        if n < prev:
+            packet["flags"].append("late")
+        elif n > prev + 1:
+            packet["flags"].append("gap")
+        high[s] = max(prev, n)
+
+
 def _deliveries(queue, run_id, seq, predictor):
     core._fields(queue, {"schema", "source_id", "run_id", "seq", "predictor", "deliveries"},
                  "predictor queue")
@@ -485,20 +582,12 @@ def replay_predictor(path, run_id, seq, start_ns, end_ns, *, predictor, queue, a
             p.update(predictor_visible_ns=visible, predictor=predictor, run_id=run_id)
             ready.append(p)
     require(not pending, "Missing or premature delivery")
-    ready.sort(key=lambda p: (p["predictor_visible_ns"], p["received_ns"], p["stream"], p["n"]))
+    _delivery_order(ready, {})
 
     def selected():
-        high = {}
         for packet in ready:
             if cancel is not None and cancel.is_set():
                 return
-            s, n = packet["stream"], packet["n"]
-            prev = high.get(s, -1)
-            if n < prev:
-                packet["flags"].append("late")
-            elif n > prev + 1:
-                packet["flags"].append("gap")
-            high[s] = max(prev, n)
             if (start_ns <= packet["t_ns"] < end_ns
                     and (after_ns is None or packet["predictor_visible_ns"] > after_ns)):
                 yield packet

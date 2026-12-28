@@ -46,3 +46,5 @@
 25. [Window replay](VISIBLE.md) requires an explicit visibility cutoff. Preserve capture replay defaults and Kinet/1 receipt semantics. Do not infer unseen samples or change stream clocks.
 
 26. [Predictor delivery](PREDICTOR.md) uses a separate, immutable delivery log per sealed sequence and consumer. Missing delivery stays unknown. Only whole completed cutoffs may advance the consumer watermark.
+
+27. [DeliveryGate](DELIVERY.md) receives only complete cutoffs. Unknown visibility is never guessed. Keep full archive verification separate from the incremental API and do not treat user-level process separation as a sandbox.

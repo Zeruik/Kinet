@@ -1,5 +1,7 @@
-# Kinet 0.2.3 · Operator guide / 使用说明
+# Kinet 0.3.0 · Operator guide / 使用说明
 
+
+[SDK and predictor replay / 增量交付与因果回放](DELIVERY.md)
 [Archive, clock trials, journals, groups and rollback / 新版操作](RUNTIME.md)
 
 [Install / 安装](BUILD.md) · [Examples / 样例](../examples/) · [Format / 格式](FORMAT.md) · [Validation / 验收](VALIDATION.md)

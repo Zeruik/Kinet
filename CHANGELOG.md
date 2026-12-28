@@ -1,5 +1,11 @@
 # Kinet · Change history / 版本历史
 
+## 0.3.0
+
+[Incremental delivery, queue binding and cancellable causal replay](docs/DELIVERY.md). Keep the 0.2.3 data producer compatible. The archive and receipt formats stay unchanged.
+
+新增预测器增量交付、独立队列绑定与可取消的因果回放。保留旧档案、回执格式和 0.2.3 数据集兼容性。
+
 ## 0.2.3 · 2026-12-28
 
 [Optional stream receipts and reconciliation](docs/CHECKPOINTS.md). Preserve verified loss reports on repeated recovery. Maintain the archive format and historical dataset producers.

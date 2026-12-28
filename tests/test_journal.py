@@ -287,6 +287,12 @@ class SubjectIsolation(unittest.TestCase):
         ws = self.ws
         predictor = ws.training["model"]
         y = next(dataset.windows(ws.data, "test"))[0]
+        for version in ("0.2.0", "0.2.1", "0.2.2", "0.2.3"):
+            with self.subTest(version=version):
+                historical = dataset.with_producer_for_replay(ws.data, version)
+                model = dataset.with_producer_for_replay(predictor, version)
+                self.assertEqual(learning.evaluate(model, historical)["rmse_m"],
+                                 ws.training["metrics"]["rmse_m"])
         old_model = dataset.with_producer_for_replay(predictor, "0.1.0")
         old_data = dataset.with_producer_for_replay(ws.data, "0.1.0")
         old_bundle = dataset.with_producer_for_replay(runtime.convert(old_model), "0.1.0")

@@ -1,6 +1,6 @@
 # K12 · Predictor delivery / 独立预测队列
 
-Development checkout only. Public 0.2.3 reads the same archives but has no queue commands. 开发分支功能。公开 0.2.3 可读相同档案，不能用新命令。
+Kinet 0.3.0 · [Delivery guide / 交付指南](DELIVERY.md) · 0.2.3 does not include these commands or APIs. 旧版不含这些新入口。
 
 ## Try it / 实操
 
@@ -54,7 +54,7 @@ Each predict invocation prints one NDJSON event in this example. The first retur
 - This is offline causal filtering. Verification scans metadata, and storage can decode overlapping blocks or a full run on index fallback. Only delivered events reach the iterator. Physical isolation of future archive bytes and live queue ingestion are outside this contract. Kinet/1 archive bytes, receipts and [reception replay](VISIBLE.md) are unchanged.
 - 离线可见性约束针对交付给预测器的结果。底层校验会读元数据，交叉分块或索引回退可能解码其他事件。不能视为未来字节的物理隔离。原始接收回放与落盘回执不变。
 
-## Validation / 验收
+## K12 pre-release evidence / K12 开发阶段验收
 
 Windows and Ubuntu WSL, same mounted volume. Both local installed development pyz files matched SHA-256 `8a91c89d083357b60a97af9442aa9ac05490f89d17c275670eaccc08b742aa33`. Run `python -I -S -B tools/queue_trial.py OLD_PYZ DEV_PYZ` with the verified 0.2.3 pyz and a trusted development install under the checkout with .work present. The trial checks fixed-block byte equality, the old deep reader, malformed queues, cancellation, CLI versus unindexed API and independent expected identities. Per host, 401 synthetic events, 367 unique deliveries over four cutoffs, 34 unknown or absent, seven identical retries, zero duplicate emissions. 62 archive, core and CLI tests passed per host.
 

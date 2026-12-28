@@ -1,27 +1,23 @@
-# Kinet 0.2.3 · Stream receipts and recovery verification
+# Kinet 0.3.0 · Causal replay and predictor delivery
 
-[English](https://github.com/Zeruik/Kinet/blob/v0.2.3/README.md) · [简体中文](https://github.com/Zeruik/Kinet/blob/v0.2.3/README.zh-CN.md) · [Checkpoint guide / 采集回执指南](https://github.com/Zeruik/Kinet/blob/v0.2.3/docs/CHECKPOINTS.md)
+[English](https://github.com/Zeruik/Kinet/blob/v0.3.0/README.md) · [简体中文](https://github.com/Zeruik/Kinet/blob/v0.3.0/README.zh-CN.md) · [Python SDK](https://github.com/Zeruik/Kinet/blob/v0.3.0/docs/DELIVERY.md) · [CLI](https://github.com/Zeruik/Kinet/blob/v0.3.0/docs/PREDICTOR.md)
 
-Use archive ingest --receipts for opt-in checkpoints and archive verify-receipt to reconcile after stopping. Repeated recovery now preserves verified loss reports. The on-disk format is unchanged. Old readers remain usable. A receipt confirms a synchronized prefix. It cannot certify physical power loss or deduplicate a separate producer session.
+Replay the readings actually delivered to a predictor by a chosen cutoff. Use `archive bind` and `archive predict` with sealed runs, or the in-memory Python `DeliveryGate` for incremental batches. Unknown deliveries stay out of model inputs. Capture and reception clocks, the archive format and the recorder's opt-in acknowledgement policy are unchanged.
 
-新增可选落盘回执和断线核对，修复重复恢复时丢失截断原因的问题。旧版仍可读档。停流前需主动确认，跨连接去重由发送端负责。使用 0.2.3 的 lifecycle.py 并存安装和回退，不自动迁移原档。
+按预测器实际可见时间回放。已封口档案支持独立交付记录，Python SDK 可增量接收整批事件。交付未知时不把接收时间当作预测器可见时间。保留旧档案、采集时钟和可选落盘回执。
 
-Windows x64 users can extract the entire Windows ZIP and open Kinet-Desktop.exe. With CPython 3.11+ run `python3 -I -S -B kinet-0.2.3.pyz desktop`. Use install.py with the portable ZIP and SHA256SUMS or lifecycle.py for side-by-side versions. The demo ZIP is MIT licensed. Check these unsigned downloads before running.
+Windows x64 users can extract the complete Windows ZIP and open Kinet-Desktop.exe. With CPython 3.11+ run `python3 -I -S -B kinet-0.3.0.pyz desktop`. Use the included installer with the portable ZIP, or lifecycle.py for side-by-side activation and rollback. Keep older releases and data until verified. Check the unsigned downloads against these SHA-256 digests. The standalone demo ZIP uses the MIT License. Third-party terms are preserved.
 
-Windows 独立版请完整解压，打开 Kinet-Desktop.exe。便携版需 Python 3.11 以上。运行前请核对未签名发布物的 SHA-256。仅独立样例和演示数据包采用 MIT，第三方许可保持原样。
-
-Linux portable checks cover WSL and hosted Ubuntu including ARM64 CLI.
-Native Linux desktops, physical power loss, cross-volume copies and real sensors
-remain unverified. 实际跨盘、断电和实体设备尚未验证。
+Windows 独立版完整解压后运行 Kinet-Desktop.exe。便携版需要 CPython 3.11 以上。使用本版 lifecycle.py 并存安装及回退。保留旧版和数据，先核对未签名文件摘要。增量截点不跨重启保存。未验证硬实时、物理断电、攻击者隔离或真实传感器性能。
 
 ```text
-a4b804dbe9d9757c46049568e2d88ebb91b5ccf0c39264cb9de8399da3f2e795  install.py
-919f25a827886b2fae117613108bb48c36920f51f0ddcf4e956f9a88c36d5fc6  kinet-0.2.3-demo.zip
-002176adfd5bf059cf891a6780ac9132a8a4f6ba1ae6efa6ee28da79b883ce9e  kinet-0.2.3-portable.zip
-70fa3e569ba7decc19ff5b186d3312801a760319fd235b00adf7561a78379b2f  kinet-0.2.3-windows-x64.zip
-28a638833a29478ad5d83e272c74c03fdf7e55c6d9ed0f720dfcc769c7c1a7fe  kinet-0.2.3.cdx.json
-77f8241b183740a6f189f6b77a235e95db5a27e968fee5a963a26acfd7bbe575  kinet-0.2.3.pyz
-7a1bc992f85fed8e218245f512b13dbef38514cb866cf3c9a588dfe0f054fb5e  lifecycle.py
+d092326d9f4f8a9f4534afa301b01b039c12ea152d31dc48ee170355b051cf21  install.py
+06ef6b5b89070385b912ca14a10d93053e184d07a56e155adc233957fdc85a69  kinet-0.3.0-demo.zip
+5aac05b894219f40e61a81252943bf8cc5ae16ec6e07b2e211ec18ba7ffcd88e  kinet-0.3.0-portable.zip
+8e7767efc66fbc796fcaed6479c5e475db683564cd0fc7f3a6a07b8d321a6847  kinet-0.3.0-windows-x64.zip
+12c4a77b902e07118a93e6d0208180a94559372c7fc6aa826468a45bb7fde106  kinet-0.3.0.cdx.json
+f98217700c655666668a57874b5f6b22ac5ed2ab51f57bb1a9167aa2def51e72  kinet-0.3.0.pyz
+ef7d91ce30337d73d7ae0bcaa32074f01b57c51c8093021ef966aff545034052  lifecycle.py
 ```
 
 © 2026 TechABJ · zeruik@qq.com

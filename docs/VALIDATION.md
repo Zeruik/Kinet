@@ -187,3 +187,11 @@ Public 0.2.2 reproduced the regression with seed 750, two half-second sequences 
 [Paired measurements](CHECKPOINTS.md) used installed portable builds on Windows and nonroot WSL. The public 0.2.2 PYZ verified both 4,280-event archives, extracted the sealed recording with identical source hash and queried 1,070 events from the last recovered sequence. Both hosts installed and activated the old package and candidate, copied an old synthetic demo, rolled back, ran 0.2.2 and retained identical recording bytes after both removals. The Windows native browser exercise covered timeline navigation, group import, run switching, cancellation and shutdown in 24 local requests with no browser errors.
 
 真实 Windows 临时目录写权限拒绝返回退出码 2、零回执、无新目录，测试目录权限已复原。首次断言误查系统英文错误，按程序实际脱敏错误码 13 修正后复验。WSL 挂载卷未强制执行目录模式。同步中途权限异常使用故障注入。没有修改全局配置，未触碰硬件。
+
+## 0.3.0 · Delivery boundary / 交付边界
+
+On Windows x64 and unprivileged Ubuntu WSL, installed portable builds ran [the pipe trial](DELIVERY.md) and [the queue comparison](PREDICTOR.md) against the previously verified public 0.2.3 pyz. Four cutoff batches delivered 367 unique events out of 401, excluding 34 missing or unknown deliveries. Seven exact retries produced no extra inputs. The public reader verified new fixed-block data. Corresponding archive files matched byte for byte. The portable ZIP, installer and pyz matched across Windows and Linux builds.
+
+The first upgrade failed when 0.2.3 fell off the dataset producer allowlist. Restoring that explicit version fixed migration without relaxing field validation. Both hosts activated 0.2.3 then 0.3.0, copied and verified the older demo, rolled back, ran 0.2.3, removed both slots and retained identical recording bytes. The Windows standalone build verified 8,020 events and 1,210 frames. A fresh headless Edge profile exercised both languages, failed import recovery, labels, playback, training and shutdown in 65 local requests with zero browser errors. The site preview passed 22 local requests.
+
+首轮升级的旧版数据集兼容错误已保留回归用例。两端实测使用同一台主机的合成数据。未验证恶意进程隔离、硬实时、原生 Linux 图形桌面、实体设备或物理断电。独立托管环境以匹配提交的 CI 日志为准。
