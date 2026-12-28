@@ -40,6 +40,8 @@ def register(sub):
         if name in ("pack", "ingest"):
             cmd.add_argument("--codec", choices=("raw", "zlib"), default="zlib")
         if name == "pack":
+            cmd.add_argument("--block-events", type=int,
+                             help="offline cap (1–1024) replacing timed flush for this pack")
             cmd.add_argument("recordings", type=Path, nargs="+")
             cmd.add_argument("--run", action="append",
                              help="repeat once per recording, default run1, run2, ...")
@@ -142,7 +144,7 @@ def _archive(a):
                 sys.stdout.buffer.write(raw)
         return
     if op == "pack":
-        emit(archive.create(a.path, _recordings(a), codec=a.codec))
+        emit(archive.create(a.path, _recordings(a), codec=a.codec, block_events=a.block_events))
     elif op == "ingest":
         if a.input:
             if not a.input.is_file():

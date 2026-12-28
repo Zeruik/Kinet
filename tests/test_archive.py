@@ -70,6 +70,32 @@ class ArchiveTests(unittest.TestCase):
         self.path = self.root / "recording \u6863\u6848"
         self.out = self.root / "recovered"
 
+    def test_fixed_pack_is_independent_of_clock_and_keeps_format(self):
+        sources = [("trial", fixture())]
+        with patch.object(archive, "time") as clock:
+            clock.monotonic.side_effect = AssertionError("Offline flush read wall time")
+            archive.create(self.path, sources, block_events=3)
+            archive.create(self.out, sources, block_events=3)
+        self.assertEqual(tree(self.path), tree(self.out))
+        self.assertEqual([r["events"] for r in records(self.path) if r["type"] == "block"],
+                         [3, 1])
+        self.assertEqual(archive.inspect(self.path, deep=True)["events"], 4)
+        self.assertEqual(list(archive.query(self.path, "trial", "A", 0, END)),
+                         sorted(core.events(fixture()), key=core._arrival))
+
+    def test_invalid_cap_rejected_before_creation(self):
+        for limit in (False, 1.5, 0, 1025):
+            with self.assertRaises(ValueError):
+                archive.create(self.path, [("trial", fixture())], block_events=limit)
+            self.assertFalse(self.path.exists())
+
+    def test_default_flush_boundary(self):
+        with patch.object(archive, "time") as clock:
+            clock.monotonic.side_effect = [0, .249, .250, .250, .251]
+            archive.create(self.path, [("trial", fixture())])
+        self.assertEqual([r["events"] for r in records(self.path) if r["type"] == "block"],
+                         [2, 2])
+
     def test_lazy_multiple_runs_original_order_and_pagination(self):
         recording = synthetic.generate(seed=15, sequences=2, seconds=0.5)
         reverse = copy.deepcopy(recording)

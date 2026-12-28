@@ -42,6 +42,7 @@ class Writer:
         self.path = Path(path)
         self.codec = codec
         self.indexed = indexed
+        self._offline_limit = None
         self.active = False
         self.header = None
         self._names = set()
@@ -116,12 +117,14 @@ class Writer:
             self._sequence = seq
             self._sequences += 1
         if self._rows and (len(self._lines) + len(line) > store.BLOCK_BYTES
-                           or len(self._rows) >= store.BLOCK_EVENTS
-                           or time.monotonic() - self._since >= 0.25):
+                           or len(self._rows) >= (self._offline_limit or store.BLOCK_EVENTS)
+                           or (self._offline_limit is None
+                               and time.monotonic() - self._since >= 0.25)):
             self.flush()
         if not self._rows:
             self._prior = self._keys.high.copy()
-            self._since = time.monotonic()
+            if self._offline_limit is None:
+                self._since = time.monotonic()
         tick = core._tick(packet, self.header["streams"][packet["stream"]])
         if not self._keys.add(packet, tick, hashlib.sha256(raw).digest()):
             self._retries += 1
@@ -189,9 +192,12 @@ class Writer:
         return self._end(source_id)
 
 
-def create(path: Path, recordings, *, codec="zlib", indexed=True) -> dict:
-    """Consume a lazy iterable of (run_id, recording) pairs, one v1 recording at a time."""
+def create(path: Path, recordings, *, codec="zlib", indexed=True, block_events=None) -> dict:
+    """Pack recordings. An explicit event cap replaces timed flush for offline imports only."""
+    if block_events is not None:
+        core._integer(block_events, "offline block events", 1, store.BLOCK_EVENTS)
     with Writer(path, codec=codec, indexed=indexed) as writer:
+        writer._offline_limit = block_events
         for name, recording in recordings:
             writer.add_run(name, recording)
             del recording

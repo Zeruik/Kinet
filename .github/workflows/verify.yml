@@ -1,7 +1,7 @@
 name: Kinet cross-platform verification
 on:
   push:
-    branches: [main]
+    branches: [main, development/k08-layout]
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-24.04, windows-2025]
+        runner: [ubuntu-24.04, windows-2025, ubuntu-24.04-arm]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     steps:
@@ -24,7 +24,7 @@ jobs:
           git fetch --quiet --depth=1 --no-tags https://github.com/Zeruik/Kinet.git "$GITHUB_SHA"
           git checkout --quiet --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-      - name: Linux CLI, install and real Chromium session
+      - name: Linux CLI and installation, Chromium on x64
         if: runner.os == 'Linux'
         shell: bash
         run: |
@@ -35,12 +35,21 @@ jobs:
           python3 -I -S -B dist/install.py --target ".work/installed package"
           sh ".work/installed package/kinet.sh" demo -o .work/demo
           sh ".work/installed package/kinet.sh" verify .work/demo
+          if [ "${{ runner.arch }}" = ARM64 ]; then
+            test "$(uname -m)" = aarch64
+            python3 -I -S -B ".work/installed package/kinet.pyz" archive pack .work/archive .work/demo/recording.json --block-events 128
+            python3 -I -S -B ".work/installed package/kinet.pyz" archive inspect .work/archive --deep
+            python3 -I -S -B dist/install.py --uninstall --target ".work/installed package"
+            test -f .work/demo/recording.json
+            exit 0
+          fi
           export KINET_BROWSER="$(command -v google-chrome)"
           export KINET_PYTHON="$(command -v python3)"
           node tools/ui-smoke.mjs ".work/installed package/kinet.pyz" full
-          python3 -I -S -B ".work/installed package/kinet.pyz" archive pack .work/archive .work/demo/recording.json examples/figure-eight.csv --run demo --run eight
+          python3 -I -S -B ".work/installed package/kinet.pyz" archive pack .work/archive .work/demo/recording.json examples/figure-eight.csv --block-events 128 --run demo --run eight
           export KINET_ARCHIVE=".work/archive"
           node tools/ui-smoke.mjs ".work/installed package/kinet.pyz" archive
+          KINET_DISPLAY=x11 xvfb-run -a -s "-screen 0 1600x1000x24 -nolisten tcp" node tools/ui-smoke.mjs ".work/installed package/kinet.pyz" archive
           python3 -I -S -B dist/install.py --uninstall --target ".work/installed package"
           test -f .work/demo/recording.json
       - name: Windows CLI, install and real Chromium session

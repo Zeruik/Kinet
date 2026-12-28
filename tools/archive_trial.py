@@ -14,6 +14,20 @@ sys.path.insert(0, str(ROOT))
 from kinet import archive, archive_store as store, cli, core, synthetic
 
 
+def decoder():
+    original = archive._events
+
+    @lru_cache(maxsize=2)
+    def decode(block, stored, header):
+        return tuple(original(store.decode(block), stored, store.decode(header)))
+
+    def cached(block, stored, header):
+        for event in decode(store.encode(block), stored, store.encode(header)):
+            yield deepcopy(event)
+
+    return cached, decode
+
+
 def trial(count, sources):
     cases = [(f"run{i}", sources[i % 2]) for i in range(count)]
     rng = Random(42)
@@ -30,14 +44,7 @@ def trial(count, sources):
         queries.append(((name, seq, start, end), expected))
 
     original = archive._events
-
-    @lru_cache(maxsize=2)
-    def decode(block, stored, header):
-        return tuple(original(store.decode(block), stored, store.decode(header)))
-
-    def cached(block, stored, header):
-        for event in decode(store.encode(block), stored, store.encode(header)):
-            yield deepcopy(event)
+    cached, decode = decoder()
 
     with TemporaryDirectory(dir=ROOT) as tmp:
         path = Path(tmp) / "archive"

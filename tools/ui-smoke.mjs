@@ -73,7 +73,14 @@ async function launch(){
   };
   await wait(()=>fetch(origin+"/mark.svg").then(r=>r.ok,()=>false),"loopback connectivity",15000);
   startup.service_ms=+(performance.now()-launched).toFixed(2);
-  const args=["--headless=new","--no-first-run","--no-default-browser-check",
+  const display=env.KINET_DISPLAY || "headless";
+  if(!["headless","x11","wayland"].includes(display))throw Error("Unknown display backend");
+  if(display!=="headless"){
+    assert.equal(process.platform,"linux");
+    assert(env[display==="x11"?"DISPLAY":"WAYLAND_DISPLAY"],"Missing display session");
+  }
+  out("Requested Chromium backend: "+display);
+  const args=[display==="headless"?"--headless=new":"--ozone-platform="+display,"--no-first-run","--no-default-browser-check",
     "--disable-background-networking","--disable-sync","--disable-extensions",
     "--disable-component-update","--disable-default-apps","--disable-breakpad","--disable-gpu",
 
