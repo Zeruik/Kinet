@@ -382,6 +382,33 @@ def query(path: Path, run_id: str, seq: str, start_ns: int, end_ns: int, *,
             yield from selected
 
 
+def replay_window(path: Path, run_id: str, seq: str, start_ns: int, end_ns: int, *,
+                  as_of_ns: int, stream=None, speed=0, cancel=None, indexed=True):
+    """Replay [start, end) captures visible by as_of_ns, in received order.
+
+    Kinet/1 assumes reception is predictor visibility. No data is imputed.
+    The first matching arrival plays immediately. Set a threading.Event to
+    interrupt positive-speed waits. Close the iterator when leaving early.
+    """
+    core._integer(start_ns, "start_ns", 0, 2**63 - 1)
+    core._integer(end_ns, "end_ns", start_ns, 2**63 - 1)
+    core._integer(as_of_ns, "as_of_ns", 0, 2**63 - 1)
+    # Kinet/1 validation guarantees capture <= arrival <= capture + MAX_LATENCY_NS.
+    stop = min(as_of_ns + 1, end_ns + core.MAX_LATENCY_NS, 2**63 - 1)
+    rows = query(path, run_id, seq, start_ns, max(start_ns, stop),
+                 stream=stream, clock="received", indexed=indexed)
+
+    def selected():
+        for packet in rows:
+            if cancel is not None and cancel.is_set():
+                return
+            if start_ns <= packet["t_ns"] < end_ns:
+                yield packet
+
+    with closing(rows):
+        yield from core.replay(selected(), speed, timeline="received", cancel=cancel)
+
+
 def verify_receipt(path: Path, ack: dict) -> dict:
     """Match a saved block prefix, then finish validating the entire archive.
 

@@ -9,6 +9,7 @@ import json
 import math
 import re
 import time
+from threading import Event
 from collections.abc import Iterable, Iterator
 from typing import Callable
 
@@ -239,17 +240,27 @@ def replay(
     *,
     clock: Callable = time.perf_counter,
     sleep: Callable = time.sleep,
+    timeline: str = "capture",
+    cancel: Event | None = None,
 ) -> Iterator[dict]:
     """Yield events on monotonic deadlines anchored to each sequence's start."""
     if type(speed) not in (int, float) or not (speed == 0 or 0.001 <= speed <= 1024):
         raise ValueError("Use speed 0 for immediate playback or a rate in [0.001, 1024]")
+    if timeline not in ("capture", "received"):
+        raise ValueError("Unknown replay timeline")
+    if cancel is not None and cancel.is_set():
+        return
     seen = set()
     current = None
     for event in events:
+        if cancel is not None and cancel.is_set():
+            return
         if not isinstance(event, dict):
             raise ValueError("Expected a replay event")
         seq = _identifier(event.get("seq"), "seq")
         tick = _integer(event.get("t_ns"), "t_ns", 0, MAX_DURATION_NS)
+        if timeline == "received":
+            tick = _integer(event.get("received_ns"), "received_ns", tick, tick + MAX_LATENCY_NS)
         if current != seq:
             if seq in seen:
                 raise ValueError("Replay requires one contiguous block per sequence")
@@ -261,13 +272,18 @@ def replay(
             if speed:
                 started = clock()
         elif tick < previous:
-            raise ValueError("Replay events must be in capture order")
+            raise ValueError(f"Replay events must be in {timeline} order")
         elif speed:
             delay = (tick - start_tick) / NS / speed - (clock() - started)
             if delay > 0:
-                sleep(delay)
+                if cancel is None:
+                    sleep(delay)
+                elif cancel.wait(delay):
+                    return
         previous = tick
         yield event
+        if cancel is not None and cancel.is_set():
+            return
 
 
 def _check_size(text: str) -> None:

@@ -42,3 +42,5 @@
 23. Repeat only the last checkpoint on an unchanged live prefix. After reconnect, verify saved receipts against a complete deep scan. Never implicitly append or replay uncertain packets.
 
 24. [Batch experiments](SOAK.md) retain opt-in markers. Fewer syncs lowered logical bytes but raised oldest-event p99 on both systems. Keep the producer in charge of its latency budget. No default or release change.
+
+25. [Window replay](VISIBLE.md) requires an explicit visibility cutoff. Preserve capture replay defaults and Kinet/1 receipt semantics. Do not infer unseen samples or change stream clocks.

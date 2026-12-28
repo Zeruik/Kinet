@@ -70,6 +70,66 @@ class ArchiveTests(unittest.TestCase):
         self.path = self.root / "recording \u6863\u6848"
         self.out = self.root / "recovered"
 
+    def test_visible_late_boundary_and_fallback(self):
+        pulses(self.path)
+        for indexed in (True, False):
+            def window(start, end, cutoff):
+                return list(archive.replay_window(self.path, "trial", "A", start*MS, end*MS,
+                                                  as_of_ns=cutoff*MS, indexed=indexed))
+            self.assertEqual([p["n"] for p in window(30, 71, 144)], [2])
+            rows = window(30, 71, 145)
+            self.assertEqual([p["n"] for p in rows], [2, 1])
+            self.assertEqual([p["flags"] for p in rows], [["gap"], ["late"]])
+            self.assertEqual([p["n"] for p in window(30, 70, 145)], [1])
+            self.assertEqual(window(30, 71, 29), [])
+            self.assertEqual(window(30, 30, 145), [])
+            delays = []
+            self.assertEqual(list(core.replay(rows, timeline="received", speed=2,
+                                               clock=lambda: 0, sleep=delays.append)), rows)
+            self.assertEqual(delays, [0.0375])
+            with self.assertRaises(ValueError):
+                list(core.replay(rows, 0))
+            with self.assertRaises(ValueError):
+                list(core.replay(reversed(rows), 0, timeline="received"))
+
+    def test_visible_cancel_and_recovered_prefix(self):
+        from threading import Event
+        r = fixture()
+        with self.assertRaises(InterruptedError), archive.Writer(self.path) as w:
+            w.begin("trial", r["source"], r["streams"])
+            for packet in r["events"][:3]:
+                w.append(packet)
+            receipt = w.flush()
+            w.append(r["events"][3])
+            raise InterruptedError()
+        self.assertTrue(archive.recover(self.path, self.out)["recovery"]["unknown_tail"])
+        before = tree(self.out)
+        args = self.out, "trial", "A", 0, END
+        self.assertEqual(len(list(archive.replay_window(*args, as_of_ns=END))), receipt["events"])
+        cancel = Event()
+        player = archive.replay_window(*args, as_of_ns=END, cancel=cancel, speed=0.001)
+        self.assertEqual(next(player)["n"], 0)
+        cancel.set()
+        self.assertEqual(list(player), [])
+        self.assertEqual(list(archive.replay_window(*args, as_of_ns=END, cancel=cancel)), [])
+        self.assertEqual(tree(self.out), before)
+
+    def test_visible_drift_and_source_dropout(self):
+        r = synthetic.generate(seed=71, seconds=4, sequences=2)
+        r["events"] = [p for p in r["events"] if p["stream"] != "vision" or p["received_ns"] < core.NS]
+        archive.create(self.path, [("run", r)], block_events=23)
+        expected = sorted(core.events(r), key=core._arrival)
+        for cutoff in (0, core.NS, 3*core.NS, END):
+            result = list(archive.replay_window(self.path, "run", "S002", core.NS, 3*core.NS,
+                                                as_of_ns=cutoff))
+            self.assertEqual(result, [p for p in expected if p["seq"] == "S002"
+                                      and core.NS <= p["t_ns"] < 3*core.NS and p["received_ns"] <= cutoff])
+            self.assertFalse(any(p["stream"] == "vision" for p in result))
+        with self.assertRaises(ValueError):
+            list(archive.replay_window(self.path, "run", "S001", 0, END, as_of_ns=True))
+        with self.assertRaises(ValueError):
+            list(archive.replay_window(self.path, "run", "unknown", 0, END, as_of_ns=END))
+
     def test_recover_again_keeps_original_truncation_evidence(self):
         rec = synthetic.generate(seed=750, sequences=2, seconds=.5)
         archive.create(self.path, [("motion", rec)], block_events=17)

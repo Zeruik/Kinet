@@ -83,3 +83,5 @@ python3 -I -S -B lifecycle.py --root apps migrate first --name trial
 Activation runs a real software demo. Install the old 0.2.2, 0.2.1, 0.2.0 or 0.1.0 release first in the same root to exercise `rollback` after activating 0.2.3. Check `status` or run `recover` after interruption. Close active sessions before using `uninstall 0.2.3` on the inactive slot. Explicitly add `--deactivate` for the active one. Keep user projects under data or elsewhere outside program slots. No desktop shortcuts, service, autostart or associations are registered.
 
 先核对各版本清单。选择可写空目录，plan 可预览，安装时可取消。激活会实跑小型演示。先装旧版再激活新版可用 rollback 回退。异常时检查 status 与 recover。关闭所有会话后卸载，移除活动版本需显式指定 --deactivate。程序与数据分离，默认保留用户数据。快捷方式、关联和自启仍未注册。
+
+Development SDK · [Replay visible windows / 可见时间回放](VISIBLE.md)
