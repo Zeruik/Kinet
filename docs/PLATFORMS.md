@@ -72,3 +72,5 @@ a virtual display only. Native X11, Wayland and ARM graphics remain open.
 本地 Windows 与非 root WSL Linux 独立执行[固定分块示例](LAYOUT.md)，
 各写入 1490 条事件、15 个块。块文件、索引、回执三个文件的 SHA-256 全部相同。
 该结果仅涵盖此次输入及软件环境。
+
+[Linux storage probes / 文件系统对照](STORAGE.md) · Ubuntu 24.04 x64 hosted ext-family storage and WSL v9fs, Python 3.12.3. Hosted runner results do not predict desktop latency. WSL 挂载卷不保证 50 ms 查询。

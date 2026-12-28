@@ -15,3 +15,5 @@
 开发分支 K08 增加离线固定分块。见[配对实测](LAYOUT.md)。未发布。[分支 CI](https://github.com/Zeruik/Kinet/actions/runs/52197352482) 三端各 141 项通过，含 Linux ARM64 便携命令行与 x64 虚拟 X11 归档交互。实际桌面和 ARM 图形待验。见[证据边界](PLATFORMS.md)。
 
 K08 已完成[分项测量](STAGES.md)。Windows 有改善，WSL 仍超出目标。下一轮在可控负载上对照原生 Linux 存储和挂载目录，复测长尾，暂不定版。
+
+K08 [挂载卷诊断](STORAGE.md)完成。三组各 80 次查询无结果差异。WSL 挂载文件调用长尾明显，保留现有完整校验。尚无同主机独立 Linux 持久卷对照，不发布新版本。
