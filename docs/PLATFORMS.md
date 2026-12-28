@@ -45,3 +45,18 @@ Use separate path, IPC and locking adapters. Test a second writer, read-only fal
 2. **版本与迁移 / Migrate.** 应用、插件 ABI、IPC 协议、录制、标注、数据集及模型格式分别版本化。未知主版本拒写。迁移前给出预览并校验备份，只迁移副本。 / Version app, plugin ABI, IPC and file schemas independently. Block incompatible plugins and writes to unknown major formats. Preview changes, verify a backup and migrate a copy.
 3. **切换与回退 / Activate and revert.** 在同一文件系统暂存，核验回放、标注数量和推理后切换。模拟断电、取消、占用与损坏。失败时恢复旧程序和兼容快照，保护升级后新增文件。 / Stage on the same filesystem. Check replay, labels and inference before activation. Test interruption, cancellation, busy files and corruption. Recover the previous trusted build and compatible snapshot without overwriting newer work. Test data recovery separately from [installer rollback](https://learn.microsoft.com/en-us/windows/win32/msi/rollback-installation).
 4. **卸载与重装 / Remove and reinstall.** 按清单移除程序及仍归它所有的注册项。默认保留配置、录制、标注、模型和备份。单独确认清理选项。重装后比对文件摘要并重新打开项目。 / Remove only owned files and registrations. Preserve settings, captures, labels, models and backups by default. Require separate consent for cleanup. Reinstall, compare digests and reopen the project.
+
+## Development · K08
+
+[First branch run](https://github.com/Zeruik/Kinet/actions/runs/52197081139) at a23fbcd.
+Ubuntu 24.04 ARM64 checked aarch64, ran 141 tests as a non-root user, built and
+installed the portable package, verified nine demo files, packed at 128, deep-checked
+the archive and uninstalled while retaining the demo. Windows Server 2025 passed
+141 tests and both headless browser sessions. On Ubuntu x64 all 141 tests passed
+but the browser version handshake timed out before X11. No root cause established.
+Record handshake duration, report early browser exits without printing raw stderr,
+and give startup 45 seconds while keeping the normal 15-second command timeout.
+
+ARM64 云端 Linux 仅验证 CPU 版便携入口。未验证 ARM 桌面、Windows ARM、板卡或外设。
+Linux 可用 KINET_DISPLAY=x11 或 wayland 选择已有图形会话运行 tools/ui-smoke.mjs。
+虚拟 X11 与原生桌面分别验收。WSL 的显示变量存在，但未找到本地 Chromium 或桌面启动器。

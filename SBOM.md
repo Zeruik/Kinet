@@ -25,3 +25,8 @@ The [builder](tools/windows.py) checks both official input files byte for byte a
 
 The 0.2.0 archive writer uses Python's sqlite3 and zlib standard library modules. The separate lifecycle.py manager also uses only standard library modules. The embedded runtime inventory covers its shipped libraries.
 归档写入需要 Python 标准库中的 sqlite3 和 zlib。独立版本管理器仅使用标准库。
+
+Development branch validation uses host-provided Xvfb and xvfb-run for a virtual
+X11 display. These test tools are not distributed with Kinet. The optional offline
+layout and measurement code introduce no third-party runtime packages.
+开发分支使用运行器预装的虚拟 X11 测试工具，不随包分发。本次未改变现有发布资产。

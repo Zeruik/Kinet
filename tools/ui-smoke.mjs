@@ -30,7 +30,8 @@ const pending=new Map();
 function send(method,params={},target=sessionId) {
   const id=++seq;
   return new Promise((resolve,reject)=>{
-    const timer=setTimeout(()=>{pending.delete(id);reject(Error(method+" timed out"))},15000);
+    const timeout=method==="Browser.getVersion"?45000:15000;
+    const timer=setTimeout(()=>{pending.delete(id);reject(Error(method+" timed out"))},timeout);
     pending.set(id,msg=>{
       clearTimeout(timer);
       if(msg.error)reject(Error(method+" · "+msg.error.message));
@@ -87,7 +88,20 @@ async function launch(){
     "--user-data-dir="+profile,"--remote-debugging-pipe","--window-size=1440,900","about:blank"];
   browser=spawn(env.KINET_BROWSER,args,{windowsHide:true,cwd:root,stdio:["ignore","ignore","pipe","pipe","pipe"]});
   browser.on("error",()=>problems.push("Could not start the isolated browser."));
-  browser.stderr.resume();
+  // Report known categories only. Browser diagnostics may contain local paths.
+  const hints=new Set();
+  browser.stderr.on("data",chunk=>{
+    for(const pattern of ["No usable sandbox","Missing X server","Failed to connect to Wayland","Permission denied"]){
+      if(chunk.includes(pattern))hints.add(pattern);
+    }
+  });
+  function disconnected(reason){
+    for(const rejectCall of pending.values())rejectCall({error:{message:reason}});
+    pending.clear();
+  }
+  browser.once("exit",(code,signal)=>disconnected("Browser exited "+(signal??code)+" "+[...hints].join(", ")));
+  browser.stdio[3].on("error",()=>disconnected("Browser command pipe closed"));
+  browser.stdio[4].on("error",()=>disconnected("Browser event pipe closed"));
   let buffer=Buffer.alloc(0);
   browser.stdio[4].on("data",d=>{
     buffer=Buffer.concat([buffer,d]);
@@ -106,7 +120,9 @@ async function launch(){
       listeners.get(msg.method)?.(msg.params);
     }
   });
+  const handshake=performance.now();
   const version=await send("Browser.getVersion");
+  out("Browser handshake ms: "+Math.round(performance.now()-handshake));
   out("Browser: "+version.product);
   startup.browser=version.product;
   const {targetId}=await send("Target.createTarget",{url:"about:blank"});
