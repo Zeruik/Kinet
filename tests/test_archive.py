@@ -70,6 +70,35 @@ class ArchiveTests(unittest.TestCase):
         self.path = self.root / "recording \u6863\u6848"
         self.out = self.root / "recovered"
 
+    def test_strict_codec_survives_errors_and_concurrent_reads(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+
+        gate = Barrier(3)
+
+        def run(index):
+            reader = store._codec.reader
+            writer = store._codec.writer
+            gate.wait(timeout=15)
+            original = {"sequence": index, "v": [0.01, None, -3], "text": "时钟"}
+            payload = json.dumps(original, sort_keys=True, separators=(",", ":")).encode("ascii")
+            for bad in (b'{"n":1,"n":2}', b'{"v":NaN}', b'{"v":1e-9999}',
+                        b'{"n":1}x', b'{"n":' + b"1" * 33 + b"}", bytes([255])):
+                with self.assertRaises(ValueError):
+                    store.decode(bad)
+                with self.assertRaises(ValueError):
+                    store.encode({"v": float("inf")})
+                self.assertEqual(store.encode(original), payload)
+                self.assertEqual(store.decode(payload), original)
+            self.assertIs(reader, store._codec.reader)
+            self.assertIs(writer, store._codec.writer)
+            return reader, writer
+
+        with ThreadPoolExecutor(max_workers=3) as workers:
+            instances = list(workers.map(run, range(3)))
+        for group in zip(*instances):
+            self.assertEqual(len({id(x) for x in group}), 3)
+
     def test_fixed_pack_is_independent_of_clock_and_keeps_format(self):
         sources = [("trial", fixture())]
         with patch.object(archive, "time") as clock:

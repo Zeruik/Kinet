@@ -11,6 +11,7 @@ import sqlite3
 import stat
 import struct
 import tempfile
+import threading
 import zlib
 
 from . import core
@@ -64,9 +65,22 @@ def regular(file: Path):
     return info
 
 
+class _Codec(threading.local):
+    """Keep the strict JSON scanner and canonical encoder private to each thread."""
+
+    def __init__(self):
+        self.reader = json.JSONDecoder(object_pairs_hook=core._unique,
+                                       parse_constant=core._number, parse_float=core._number,
+                                       parse_int=core._number)
+        self.writer = json.JSONEncoder(sort_keys=True, allow_nan=False, separators=(",", ":"))
+
+
+_codec = _Codec()
+
+
 def encode(obj) -> bytes:
     try:
-        return json.dumps(obj, sort_keys=True, allow_nan=False, separators=(",", ":")).encode("ascii")
+        return _codec.writer.encode(obj).encode("ascii")
     except (TypeError, RecursionError, UnicodeError, ValueError):
         raise ValueError("Unsupported JSON in archive") from None
 
@@ -74,9 +88,7 @@ def encode(obj) -> bytes:
 def decode(raw: bytes) -> dict:
     require(0 < len(raw) <= ROW_BYTES, "Archive row exceeds 8 KiB or is empty")
     try:
-        obj = json.loads(raw.decode("utf-8"), object_pairs_hook=core._unique,
-                         parse_constant=core._number, parse_float=core._number,
-                         parse_int=core._number)
+        obj = _codec.reader.decode(raw.decode("utf-8"))
     except (RecursionError, ValueError):
         raise ValueError("Malformed archive JSON row") from None
     require(type(obj) is dict, "Archive rows must be objects")

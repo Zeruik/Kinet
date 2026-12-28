@@ -44,7 +44,7 @@ async function launch(){
   const launched=performance.now();
   const opts={windowsHide:true,cwd:root,stdio:["ignore","pipe","pipe"]};
   const python=["-I","-S","-B","-X","utf8"];
-  const extra=mode==="archive"?["--archive",env.KINET_ARCHIVE,"--run","demo"]:[];
+  const extra=mode==="render"?["--archive",env.KINET_ARCHIVE,"--run","trial0"]:mode==="archive"?["--archive",env.KINET_ARCHIVE,"--run","demo"]:[];
   if(archive.toLowerCase().endsWith(".exe")){
     assert.equal(path.basename(archive),"Kinet-Desktop.exe");
     server=spawn(path.resolve(archive),["--no-browser",...extra],opts);
@@ -243,6 +243,30 @@ try{
   await launch();
   if(mode==="brand")await brand();
   else if(mode==="site")await site();
+  else if(mode==="render"){
+    await resize(1280,720,1);
+    await click("#first");
+    const memory=async()=>(await send("Runtime.getHeapUsage")).usedSize;
+    const before=await memory();
+    const result=await send("Runtime.evaluate",{awaitPromise:true,returnByValue:true,expression:`(async()=>{
+      const step=document.getElementById("ahead"),time=document.getElementById("time");
+      const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+      const samples=[];
+      for(let i=0;i<41;i++){
+        await frame();
+        const label=time.textContent,start=performance.now();
+        step.click();
+        const submitted=performance.now();
+        if(label===time.textContent)throw Error("Frame did not advance");
+        await frame();
+        await frame();
+        if(i)samples.push([submitted-start,performance.now()-start]);
+      }
+      return samples;
+    })()`});
+    assert.equal(result.result.value?.length,40);
+    out(JSON.stringify({samples:result.result.value,heap:[before,await memory()]}));
+  }
   else await smoke();
   if(mode==="full")await exercise();
   if(mode==="archive"){
