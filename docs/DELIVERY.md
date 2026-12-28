@@ -57,3 +57,5 @@ From the source root with a verified local build run `python -I -S -B tools/deli
 This tests process separation and withheld bytes for a cooperative consumer. The two processes share the same user account. Python isolated mode is not an OS sandbox. An adversarial consumer would need separate filesystem permissions and containment. Offline archive checks may read other samples in the same compressed block. A synthetic corruption of the final byte in a shared block stopped an earlier query as expected. Integrity checks are unchanged.
 
 子进程只从管道接收筛选后的样本。第一帧确认后才生成第二个合成载荷。四次累计数量为 1、1、2、2。进程共用用户权限，未验证对恶意代码的系统级隔离。离线读取仍需校验整块，合成测试中同块末字节损坏会阻止读取先前窗口。未关闭完整性校验。
+
+Development preview · [Transactional local delivery / 本地批次回执](INBOX.md)

@@ -28,6 +28,18 @@ def register(sub):
             cmd.add_argument("-o", "--out", type=Path, required=name == "recover",
                              help="new snapshot (show) or new valid prefix (recover)")
 
+    boxes = sub.add_parser("inbox", help="commit and verify local delivery batches")
+    actions = boxes.add_subparsers(dest="operation", required=True)
+    for name in ("init", "commit", "read", "status"):
+        cmd = actions.add_parser(name)
+        cmd.add_argument("path", type=Path, help="dedicated inbox directory")
+        if name == "commit":
+            cmd.add_argument("file", type=Path, help="kinet.inbox/1 JSON batch")
+        if name == "read":
+            cmd.add_argument("receipt", help="batch SHA-256")
+        if name == "status":
+            cmd.add_argument("--expected-head", help="require exact saved SHA-256 or fail")
+
     store = sub.add_parser("archive", help="record and seek append-only sensor archives")
     actions = store.add_subparsers(dest="operation", required=True)
     cmd = actions.add_parser("stream", help="write one receipt-ordered NDJSON run")
@@ -264,5 +276,19 @@ def _clock(a):
                     print(encode(row), end="", flush=True)
 
 
+def _inbox(a):
+    from . import inbox
+    from .cli import emit, read
+
+    if a.operation == "init":
+        emit(inbox.create(a.path))
+    elif a.operation == "commit":
+        emit(inbox.commit(a.path, decode(read(a.file))))
+    elif a.operation == "read":
+        emit(inbox.read(a.path, a.receipt))
+    else:
+        emit(inbox.status(a.path, expected_head=a.expected_head))
+
+
 def dispatch(a):
-    return {"journal": _journal, "archive": _archive, "clock": _clock}[a.command](a)
+    return {"inbox": _inbox, "journal": _journal, "archive": _archive, "clock": _clock}[a.command](a)

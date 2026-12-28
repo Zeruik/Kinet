@@ -48,3 +48,5 @@
 26. [Predictor delivery](PREDICTOR.md) uses a separate, immutable delivery log per sealed sequence and consumer. Missing delivery stays unknown. Only whole completed cutoffs may advance the consumer watermark.
 
 27. [DeliveryGate](DELIVERY.md) receives only complete cutoffs. Unknown visibility is never guessed. Keep full archive verification separate from the incremental API and do not treat user-level process separation as a sandbox.
+
+28. [Delivery inbox](INBOX.md) commits canonical batch input and a result digest in one local SQLite transaction. Verify retries by content and predecessor. Retain the latest head independently. No guarantee for an external side effect.

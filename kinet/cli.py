@@ -182,7 +182,7 @@ def filter_events(args):
 
 def run(args):
     action = args.command
-    if action in ("journal", "archive", "clock"):
+    if action in ("journal", "archive", "clock", "inbox"):
         commands.dispatch(args)
     elif action == "demo":
         demo(args)
