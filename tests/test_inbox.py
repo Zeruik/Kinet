@@ -30,6 +30,39 @@ class InboxTests(unittest.TestCase):
         return dict(schema="kinet.inbox/1", run_id="run", seq="S001", predictor="m",
                     streams=self.rec["streams"], previous=prev, as_of_ns=t, deliveries=rows)
 
+    def test_lost_reply_and_external_anchor(self):
+        path = self.box / inbox.FILE
+        original = path.read_bytes()
+        request = self.batch(1, [[None, None]])
+        check = inbox.reconcile(self.box, request)
+        self.assertEqual(check, dict(schema="kinet.inbox-check/1", status="absent",
+                                     head=inbox.START, receipt=None))
+        self.assertEqual(path.read_bytes(), original)
+        with self.assertRaises(ValueError):
+            inbox.reconcile(self.box, dict(request, deliveries=[[2, self.rec["events"][0]]]))
+        first = inbox.commit(self.box, request)
+        second = inbox.commit(self.box, self.batch(2, [], first["receipt"]))
+        before = path.read_bytes()
+        result = inbox.reconcile(self.box, request, anchor=second["receipt"])
+        self.assertEqual(result["status"], "committed")
+        self.assertEqual(result["receipt"], first)
+        self.assertEqual(result["head"], second["receipt"])
+        other = inbox.reconcile(self.box, dict(request, deliveries=[]))
+        self.assertEqual((other["status"], other["receipt"]), ("conflict", None))
+        with self.assertRaisesRegex(ValueError, "predecessor absent"):
+            inbox.reconcile(self.box, self.batch(3, [], "f"*64))
+        self.assertEqual(path.read_bytes(), before)
+        db = sqlite3.connect(path)
+        with db:
+            db.execute("UPDATE batches SET request=? WHERE pos=2", (b"{}",))
+        with self.assertRaises(ValueError):
+            inbox.reconcile(self.box, request)
+        with db:
+            db.execute("DELETE FROM batches WHERE pos=2")
+        db.close()
+        with self.assertRaisesRegex(ValueError, "anchor absent"):
+            inbox.reconcile(self.box, request, anchor=second["receipt"])
+
     def test_four_prefixes_and_legacy_recording(self):
         rec = self.rec
         gate = archive.DeliveryGate("run", "S001", "m", rec["streams"])

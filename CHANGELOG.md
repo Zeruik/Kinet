@@ -1,5 +1,10 @@
 # Kinet · Change history / 版本历史
 
+## 0.4.0
+
+[Local delivery inbox](docs/INBOX.md) with verified retries, incremental commits, cancellation and lost-reply checks. Keep the archive format, SQLite inbox schema and recorder defaults.
+新增本地收件箱、逐批确认、取消和回执核对。旧版档案与采集确认策略保持不变。
+
 ## 0.3.0
 
 [Incremental delivery, queue binding and cancellable causal replay](docs/DELIVERY.md). Keep the 0.2.3 data producer compatible. The archive and receipt formats stay unchanged.

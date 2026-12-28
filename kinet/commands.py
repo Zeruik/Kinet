@@ -30,10 +30,12 @@ def register(sub):
 
     boxes = sub.add_parser("inbox", help="commit and verify local delivery batches")
     actions = boxes.add_subparsers(dest="operation", required=True)
-    for name in ("init", "commit", "read", "status", "stream"):
+    for name in ("init", "commit", "read", "status", "stream", "reconcile"):
         cmd = actions.add_parser(name)
         cmd.add_argument("path", type=Path, help="dedicated inbox directory")
-        if name == "commit":
+        if name == "reconcile":
+            cmd.add_argument("--anchor", help="require a previously saved receipt in the chain")
+        if name in ("commit", "reconcile"):
             cmd.add_argument("file", type=Path, help="kinet.inbox/1 JSON batch")
         if name == "read":
             cmd.add_argument("receipt", help="batch SHA-256")
@@ -294,6 +296,8 @@ def _inbox(a):
 
         for receipt in inbox.commit_stream(a.path, requests()):
             print(encode(receipt), end="", flush=True)
+    elif a.operation == "reconcile":
+        emit(inbox.reconcile(a.path, decode(read(a.file)), anchor=a.anchor))
     elif a.operation == "commit":
         emit(inbox.commit(a.path, decode(read(a.file))))
     elif a.operation == "read":

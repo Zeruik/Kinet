@@ -1,21 +1,21 @@
 # Local delivery inbox / 本地交付收件箱
 
-Development branch only. The public 0.3.0 zipapp has no inbox commands.
-开发分支功能。公开 0.3.0 发行包不含本接口。
+Available from Kinet 0.4.0. The public 0.3.0 zipapp has no inbox commands.
+自 0.4.0 提供。公开 0.3.0 发行包不含本接口。
 
 ## Why / 用途
 
 A [DeliveryGate](DELIVERY.md) advances before a caller has saved its output. In a synthetic 0.3.0 trial one batch produced 15 rows, an identical retry on the same gate produced zero and a new gate produced 15. If the caller disappears between receiving and saving, the gate alone cannot establish what survived.
 
-An inbox stores one complete request and its result digest together in a local SQLite transaction. The CLI emits a receipt only after commit. A missing reply is ambiguous. Retry the exact same request, including its predecessor. Read the saved batch using the returned digest. This also works after newer batches arrive.
+An inbox stores one complete request and its result digest together in a local SQLite transaction. The CLI emits a receipt only after commit. A missing reply is ambiguous. Check the original request with `reconcile`. If retrying, preserve its predecessor and all request fields. Read the saved batch using the returned digest. This also works after newer batches arrive.
 
-采集回执、预测器可见时间与收件箱提交是三个独立事实。收件箱在本地事务成功后返回回执。未收到回执时不要猜测结果，也不要改用新截点或新前序摘要。重发相同请求，按返回的摘要读取该批结果。
+采集回执、预测器可见时间与收件箱提交是三个独立事实。收件箱在本地事务成功后返回回执。未收到回执时不要猜测结果，也不要改用新截点或新前序摘要。先用 reconcile 核对。如需重试，原样重发，按返回的摘要读取该批结果。
 
 ## Walkthrough / 操作
 
-Use a development checkout, CPython 3.11+ with SQLite, a fresh local directory and synthetic samples. Run the Python block once from the checkout root. The next commands use the same files. Do not open untrusted databases.
+Use a verified source checkout, CPython 3.11+ with SQLite, a fresh local directory and synthetic samples. Run the Python block once from the checkout root. The next commands use the same files. Do not open untrusted databases.
 
-在开发源码根目录运行，使用新的本地目录。示例只生成合成输入。数据库仅供可信本地进程使用。
+在已校验的源码根目录运行，使用新的本地目录。示例只生成合成输入。数据库仅供可信本地进程使用。
 
 ```python
 import json
@@ -43,6 +43,7 @@ print(ack["receipt"])
 ```sh
 python -m kinet inbox commit inbox-demo/consumer inbox-demo/batch.json
 python -m kinet inbox status inbox-demo/consumer
+python -m kinet inbox reconcile inbox-demo/consumer inbox-demo/batch.json
 ```
 
 Copy the printed receipt digest into DIGEST below. For a separate empty inbox use `python -m kinet inbox init NEW_DIRECTORY`. The initial head is 64 zeroes. A second init refuses an existing directory.
@@ -50,7 +51,8 @@ Copy the printed receipt digest into DIGEST below. For a separate empty inbox us
 将下方 DIGEST 替换为打印的 64 位摘要。新收件箱使用 init 创建，初始 head 为 64 个零。再次初始化已有目录会被拒绝。
 
 ```sh
-python -m kinet inbox status inbox-demo/consumer --expected-head DIGEST
+python -m kinet inbox status inbox-demo/consumer
+python -m kinet inbox reconcile inbox-demo/consumer inbox-demo/batch.json --expected-head DIGEST
 python -m kinet inbox read inbox-demo/consumer DIGEST
 ```
 
@@ -67,10 +69,36 @@ python -m kinet inbox read inbox-demo/consumer DIGEST
 
 ## Evidence / 验收
 
-Run `python -I -S -B tools/inbox_trial.py PATH_TO_TRUSTED_DEV_PYZ` with an installed development pyz under the project and an existing .work directory. The child exits immediately before and after SQLite commit in two separate cases. Only the trial substitutes the connection class. There is no fault switch in the application.
+Run `python -I -S -B tools/inbox_trial.py PATH_TO_TRUSTED_PYZ` with an installed pyz under the project and an existing .work directory. The child exits immediately before and after SQLite commit in two separate cases. Only the trial substitutes the connection class. There is no fault switch in the application.
 
 Windows and Ubuntu WSL produced the same head `6a52dd45e633c15b66a24a00fd2c3d668d0742166dc158e246cbf51673669f12`. Of 71 generated events, the three cutoffs yielded 11, 25 and 28 fresh rows. Seven had no known delivery. A separate expected ordering used visibility, reception, stream and sequence number. The pre-commit exit left no batch. The post-commit exit left one recoverable batch. Two concurrent CLI retries agreed on the same receipt. Earlier smoke inputs assumed reception equals delivery and produced 15, 27 and 29.
 
 两端均在测试进程中真实退出，未模拟设备断电。单元测试还覆盖未来批损坏、早期前缀独立读取、完整后缀删除、时钟和来源冲突。原 Kinet 档案、队列和回执协议未改。
 
 [Incremental SDK, cancellation and CLI / 增量提交与取消](INBOX-STREAM.md)
+
+## Lost a reply? / 回执丢失后怎么做
+
+Before sending, keep the exact request in a separate trusted file. Save each confirmed receipt digest independently. For the example above, check the original JSON without resubmitting it.
+
+发送前单独保存原请求，成功后另存回执摘要。下例复查原请求，不提交任何批次。把 RECEIPT 换成已独立保存的回执摘要。首批尚无回执时可省略整个 --anchor 选项。
+
+```sh
+python -I -S -B kinet-0.4.0.pyz inbox reconcile inbox-demo/consumer inbox-demo/batch.json --anchor RECEIPT
+```
+
+The SDK equivalent is `inbox.reconcile(box, request, anchor=saved_digest)`. Omit the optional anchor when no receipt exists yet. The command verifies the full local snapshot. Exit zero means the check completed. Read the **status** field in `kinet.inbox-check/1` before acting.
+
+|status|Next step / 操作|
+|---|---|
+|committed|Use the original receipt to read that batch. The current head may be newer. 按原回执读取该批，当前末尾可能已前进。|
+|absent|This snapshot ends at the saved predecessor. After confirming the history is intact, retry only the original request. 当前快照止于前序，核实历史完整后才可原样重试。|
+|conflict|Another request follows the same predecessor. Stop and compare writer records. Do not rebase automatically. 同一前序已有不同请求。停止提交，核对写入记录，不能自动改前序。|
+
+A missing anchor or predecessor, invalid chain or unreadable database raises an error. Preserve the files and investigate. Only committed includes a receipt. A check never reserves the next position. Another writer can still commit after the check. An absent result cannot exclude a deleted tail, an older backup or an external effect. Use the latest independent anchor you trust. SQLite may recover its journal on open. Use a trusted local writable directory.
+
+检查失败与缺席不同。锚点或前序缺失、链损坏、存储不可用时保留原文件，先排查。核对不会占用后续写入位置。旧备份或被删除的尾部可能隐藏曾经成功的提交。使用可独立核实的最新锚点。SQLite 打开时可能恢复日志。
+
+**Upgrade and rollback / 升级和回退** · Use 0.4.0 lifecycle.py for both slots. The 0.3.0 application reads the same archive format and has no inbox interface. Keep the inbox outside installation folders. Stop writers before backup. On rollback keep the entire inbox directory and independent receipts untouched, then verify them with 0.4.0 before resuming. No automatic schema conversion. 旧版无法消费收件箱。备份前停写。回退时保留完整目录、请求与回执，恢复新版后先复查。不要把数据库放入安装目录。
+
+Run `python -I -S -B tools/reconcile_trial.py PATH_TO_INSTALLED_PYZ` in a verified checkout with a project-local installation under .work. It generates synthetic data, binds explicit delivery times, compares three replay windows, discards a child process reply, cancels a request and rejects a future delivery before retry. All times are simulated.

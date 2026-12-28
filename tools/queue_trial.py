@@ -11,7 +11,10 @@ root = Path(__file__).resolve().parents[1]
 old, app = (Path(p).resolve(strict=True) for p in sys.argv[1:])
 if not __debug__ or not all(p.is_relative_to(root) and p.suffix == ".pyz" for p in (old, app)):
     raise SystemExit("Use trusted local builds and enable assertions")
-assert hashlib.sha256(old.read_bytes()).hexdigest() == "77f8241b183740a6f189f6b77a235e95db5a27e968fee5a963a26acfd7bbe575"
+assert hashlib.sha256(old.read_bytes()).hexdigest() in {
+    "77f8241b183740a6f189f6b77a235e95db5a27e968fee5a963a26acfd7bbe575",
+    "f98217700c655666668a57874b5f6b22ac5ed2ab51f57bb1a9167aa2def51e72",
+}
 sys.path.insert(0, str(app))
 from kinet import archive, core, synthetic
 

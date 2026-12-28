@@ -1,4 +1,4 @@
-# Kinet 0.3.0 · Delivery boundaries / 预测器交付边界
+# Kinet 0.4.0 · Delivery boundaries / 预测器交付边界
 
 A sensor acquired a reading at 990 ms. The recorder saw it at 992 ms. A prediction at 1000 ms must exclude it if the predictor only receives it at 1008 ms. Choose the entry point that matches the evidence available.
 
@@ -13,7 +13,7 @@ A sensor acquired a reading at 990 ms. The recorder saw it at 992 ms. A predicti
 
 ## SDK example / Python 示例
 
-From a verified source checkout use Python 3.11+. To use a verified zipapp instead, add its full path to sys.path before importing Kinet, for example `import sys; sys.path.insert(0, "kinet-0.3.0.pyz")` from its folder. Do not import an untrusted archive.
+From a verified source checkout use Python 3.11+. To use a verified zipapp instead, add its full path to sys.path before importing Kinet, for example `import sys; sys.path.insert(0, "kinet-0.4.0.pyz")` from its folder. Do not import an untrusted archive.
 
 请从已核对的源码根目录运行。也可用上面的方式从校验过的 pyz 加载 SDK。时钟必须已经转换到同一时间轴，时间单位为纳秒。
 
@@ -52,7 +52,7 @@ assert gate.advance(1008*ms, [(1008*ms, second)]) == []
 
 ### Isolation experiment / 隔离实验
 
-From the source root with a verified local build run `python -I -S -B tools/delivery_trial.py dist/kinet-0.3.0.pyz`. An isolated-mode child receives only the serialized gated output over stdin. It acknowledges the exact bytes of the first decision before the parent creates the second synthetic payload. Four frames produce cumulative counts 1, 1, 2, 2. No archive or queue path is passed. The producer decides what goes into the pipe.
+From the source root with a verified local build run `python -I -S -B tools/delivery_trial.py dist/kinet-0.4.0.pyz`. An isolated-mode child receives only the serialized gated output over stdin. It acknowledges the exact bytes of the first decision before the parent creates the second synthetic payload. Four frames produce cumulative counts 1, 1, 2, 2. No archive or queue path is passed. The producer decides what goes into the pipe.
 
 This tests process separation and withheld bytes for a cooperative consumer. The two processes share the same user account. Python isolated mode is not an OS sandbox. An adversarial consumer would need separate filesystem permissions and containment. Offline archive checks may read other samples in the same compressed block. A synthetic corruption of the final byte in a shared block stopped an earlier query as expected. Integrity checks are unchanged.
 

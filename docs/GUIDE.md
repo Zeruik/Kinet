@@ -1,4 +1,4 @@
-# Kinet 0.3.0 · Operator guide / 使用说明
+# Kinet 0.4.0 · Operator guide / 使用说明
 
 
 [SDK and predictor replay / 增量交付与因果回放](DELIVERY.md)
@@ -131,3 +131,5 @@ creates a fresh session.
 可按[时间质量练习](QUALITY.md)核验分组和三种导出。 See the [timing exercise](QUALITY.md) for independent readback.
 
 [采集回执与断点核对 / Checkpoints and reconnect](CHECKPOINTS.md) · CLI and SDK only. 仅命令行和开发接口提供。
+
+[Kinet 0.4.0 local inbox / 预测器收件箱、回执丢失与恢复](INBOX.md) · [Streaming / 逐批确认与取消](INBOX-STREAM.md)

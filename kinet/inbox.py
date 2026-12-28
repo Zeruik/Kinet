@@ -133,12 +133,16 @@ def _verify(state, digest, raw):
     return rows
 
 
-def _scan(conn, *, target=None):
-    state = _Prefix()
+def _verified(conn, state):
     for pos, digest, raw in conn.execute("SELECT pos,digest,request FROM batches ORDER BY pos"):
         require(pos == state.count + 1 and type(raw) is bytes, "Missing inbox batch")
-        rows = _verify(state, digest, raw)
-        if target == digest:
+        yield raw, _verify(state, digest, raw)
+
+
+def _scan(conn, *, target=None):
+    state = _Prefix()
+    for _, rows in _verified(conn, state):
+        if target == state.head:
             return state, rows
     require(target is None, "Receipt absent from this inbox")
     return state, None
@@ -232,3 +236,34 @@ def read(path, receipt):
     with _transaction(path) as conn:
         state, rows = _scan(conn, target=receipt)
         return {"receipt": state.receipt, "rows": rows}
+
+
+def reconcile(path, batch, *, anchor=None):
+    """Check a saved request without submitting it. Verify the entire snapshot.
+
+    An independent anchor may name any previously confirmed receipt. Absence
+    from this snapshot alone cannot establish that a write never happened.
+    """
+    _check(batch)
+    request = store.encode(batch)
+    require(len(request) <= core.MAX_TEXT_BYTES, "Batch exceeds 16 MiB")
+    previous = batch["previous"]
+    state = _Prefix()
+    anchored = anchor is None or anchor == START
+    result = receipt = None
+    with _transaction(path) as conn:
+        for raw, _ in _verified(conn, state):
+            anchored |= state.head == anchor
+            if state.receipt["previous"] == previous:
+                if raw == request:
+                    result, receipt = "committed", state.receipt
+                else:
+                    result = "conflict"
+        require(anchored, "Saved anchor absent from this inbox")
+        head = state.head
+        if result is None:
+            require(head == previous, "Request predecessor absent from this inbox")
+            # Validate a proposed successor on the private in-memory state.
+            state.apply(decode(request.decode("ascii")), request)
+            result = "absent"
+        return dict(schema="kinet.inbox-check/1", status=result, head=head, receipt=receipt)

@@ -195,3 +195,11 @@ On Windows x64 and unprivileged Ubuntu WSL, installed portable builds ran [the p
 The first upgrade failed when 0.2.3 fell off the dataset producer allowlist. Restoring that explicit version fixed migration without relaxing field validation. Both hosts activated 0.2.3 then 0.3.0, copied and verified the older demo, rolled back, ran 0.2.3, removed both slots and retained identical recording bytes. The Windows standalone build verified 8,020 events and 1,210 frames. A fresh headless Edge profile exercised both languages, failed import recovery, labels, playback, training and shutdown in 65 local requests with zero browser errors. The site preview passed 22 local requests.
 
 首轮升级的旧版数据集兼容错误已保留回归用例。两端实测使用同一台主机的合成数据。未验证恶意进程隔离、硬实时、原生 Linux 图形桌面、实体设备或物理断电。独立托管环境以匹配提交的 CI 日志为准。
+
+## 0.4.0 · Local delivery inbox / 本地收件箱
+
+On Windows x64 the installed [reconciliation trial](../tools/reconcile_trial.py) excluded five unknowns from 138 synthetic events, delivered 133 unique events and reconciled three retries. The final receipt was `bda1062a8270487af81ca389fa450b0c9b448e43e43fe602819f1739e8e4367e`. A lost stdout reply, cancellation, a future input and a conflict were checked. No duplicate was counted. The 0.3.0 reader inspected the new fixed-block archive. Both archive trees were byte-identical. A separate queue test delivered 367 of 401 events. Seven repeated records added none.
+
+Windows activated 0.3.0 then 0.4.0, migrated a copy, rolled back and removed both slots with recording bytes intact. The standalone launcher verified nine files with 8,020 events and 1,210 frames. Headless Edge exercised both languages, error recovery, playback, labels, training and shutdown (65 local requests) and the local site (22). No browser errors. The local WSL virtual disk path was unavailable on this attempt. Check the exact commit in hosted CI for independent Ubuntu results. ARM desktop, native Linux desktop, hardware and physical power cuts remain unverified.
+
+预装后以 SDK 和独立 CLI 核对三批，模拟回执丢失、取消及未来数据拒绝，重试无重复。沿用 [K15 原始耗时](INBOX-STREAM.md)，Windows 小样本改善，WSL 无稳定收益。没有重跑大规模耐久实验或推断跨平台加速。

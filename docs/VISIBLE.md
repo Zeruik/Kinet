@@ -1,6 +1,6 @@
 # K11 · 可见时间回放 / Replay what was visible
 
-Kinet 0.3.0 · [Delivery guide / 交付指南](DELIVERY.md) · 0.2.3 does not include these commands or APIs. 旧版不含这些新入口。
+Kinet 0.4.0 · [Delivery guide / 交付指南](DELIVERY.md) · 0.2.3 does not include these commands or APIs. 旧版不含这些新入口。
 
 From the checkout root with Python 3.11+, use a fresh output directory. This example stops the synthetic vision stream after one second. It does not access hardware.
 

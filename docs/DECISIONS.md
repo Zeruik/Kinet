@@ -52,3 +52,5 @@
 28. [Delivery inbox](INBOX.md) commits canonical batch input and a result digest in one local SQLite transaction. Verify retries by content and predecessor. Retain the latest head independently. No guarantee for an external side effect.
 
 29. [Inbox stream](INBOX-STREAM.md) keeps each transaction independent. Rehash the stored prefix, retain only verified session state, surface storage errors and stop at a failed frame.
+
+30. [Receipt reconciliation](INBOX.md) compares a saved request with the successor of its explicit predecessor in one verified snapshot. Require an optional independent anchor to detect a shortened history. Do not auto-rebase or assume failure after a lost reply.

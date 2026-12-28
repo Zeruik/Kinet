@@ -1,8 +1,8 @@
 # Incremental inbox / 增量收件箱
 
-Development branch only. Public 0.3.0 does not contain the inbox. Use the [original inbox schema](INBOX.md), an empty project-local path and a trusted local filesystem. No archive conversion or migration is performed.
+Available from 0.4.0. Public 0.3.0 does not contain the inbox. Use the [original inbox schema](INBOX.md), an empty project-local path and a trusted local filesystem. No archive conversion or migration is performed.
 
-开发分支功能。保留 K14 收件箱格式。每个请求必须携带明确的前序摘要，不能在失败后改填最新摘要来强行提交。
+自 0.4.0 提供。保留 K14 收件箱格式。每个请求必须携带明确的前序摘要，不能在失败后改填最新摘要来强行提交。
 
 ## Python SDK
 
