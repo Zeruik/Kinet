@@ -1,4 +1,4 @@
-# Kinet 0.1.0 · Build, install and measure / 构建、安装与测量
+# Kinet 0.2.0 · Build, install and measure / 构建、安装与测量
 
 Kinet by TechABJ © 2026 · zeruik@qq.com
 
@@ -10,49 +10,49 @@ The portable release runs on CPython 3.11+ with its standard library. The deskto
 
 ### From a release / 从发布包安装
 
-Place `kinet-0.1.0-portable.zip`, `install.py` and `SHA256SUMS` in the same trusted local folder. Keep the original file names. Before executing the installer, review it and compare both digests with the trusted release record. Matching hashes establish integrity relative to the manifest. Authenticity still depends on how you obtained the installer and manifest.
+Place `kinet-0.2.0-portable.zip`, `install.py` and `SHA256SUMS` in the same trusted local folder. Keep the original file names. Before executing the installer, review it and compare both digests with the trusted release record. Matching hashes establish integrity relative to the manifest. Authenticity still depends on how you obtained the installer and manifest.
 
 将上述三个文件放入同一个可信本地目录，保留原名。先检查安装脚本，运行下面第一行，把安装器和压缩包的 SHA-256 分别与可信发布记录比对，确认一致后再运行其余命令。校验和用于确认文件完整性，来源可信度仍需另行核实。
 
 **Windows PowerShell**
 
 ```powershell
-Get-FileHash -Algorithm SHA256 -LiteralPath .\install.py, .\kinet-0.1.0-portable.zip
+Get-FileHash -Algorithm SHA256 -LiteralPath .\install.py, .\kinet-0.2.0-portable.zip
 py -3 -I -S -B -X utf8 .\install.py
-.\install\kinet-0.1.0\kinet.cmd --version
-.\install\kinet-0.1.0\kinet.cmd demo --out "kinet example"
-.\install\kinet-0.1.0\kinet.cmd verify "kinet example"
-.\install\kinet-0.1.0\Kinet-Desktop.cmd
+.\install\kinet-0.2.0\kinet.cmd --version
+.\install\kinet-0.2.0\kinet.cmd demo --out "kinet example"
+.\install\kinet-0.2.0\kinet.cmd verify "kinet example"
+.\install\kinet-0.2.0\Kinet-Desktop.cmd
 ```
 
 **Linux**
 
 ```sh
-sha256sum install.py kinet-0.1.0-portable.zip
+sha256sum install.py kinet-0.2.0-portable.zip
 python3 -I -S -B -X utf8 install.py
-sh install/kinet-0.1.0/kinet.sh --version
-sh install/kinet-0.1.0/kinet.sh demo --out "kinet example"
-sh install/kinet-0.1.0/kinet.sh verify "kinet example"
-sh install/kinet-0.1.0/Kinet-Desktop.sh
+sh install/kinet-0.2.0/kinet.sh --version
+sh install/kinet-0.2.0/kinet.sh demo --out "kinet example"
+sh install/kinet-0.2.0/kinet.sh verify "kinet example"
+sh install/kinet-0.2.0/Kinet-Desktop.sh
 ```
 
-Use a fresh directory for each `demo`. Stop the server with Ctrl+C. The desktop launcher forwards `--no-browser` for manual opening of the local URL. Keep the session URL private. Windows wrappers require `py -3`. You can also run `python -I -S -B -X utf8 install/kinet-0.1.0/kinet.pyz --help` with the intended interpreter.
+Use a fresh directory for each `demo`. Stop the server with Ctrl+C. The desktop launcher forwards `--no-browser` for manual opening of the local URL. Keep the session URL private. Windows wrappers require `py -3`. You can also run `python -I -S -B -X utf8 install/kinet-0.2.0/kinet.pyz --help` with the intended interpreter.
 
 每次运行 `demo` 请选择新目录。按 Ctrl+C 停止本机服务。如需手动打开本地地址，可给桌面启动器加 `--no-browser`。请勿公开会话网址。Windows 启动器使用 `py -3`。也可指定 Python 解释器直接运行 `kinet.pyz`。
 
 ### Destination and recovery / 目标目录与恢复
 
-- The default target is `install/kinet-0.1.0` under the current directory. To choose files explicitly, run `python3 -I -S -B install.py kinet-0.1.0-portable.zip --checksums SHA256SUMS --target "apps/Kinet 0.1.0"`. Use `py -3` on Windows.
+- The default target is `install/kinet-0.2.0` under the current directory. To choose files explicitly, run `python3 -I -S -B install.py kinet-0.2.0-portable.zip --checksums SHA256SUMS --target "apps/Kinet 0.2.0"`. Use `py -3` on Windows.
 - The installer checks the archive checksum before parsing, checks fixed file lists and CRCs at both ZIP levels and verifies the extracted bytes in a private staging directory. It accepts the original uncompressed release format only. It executes no archive code.
 - Use a trusted directory with no concurrent writers. Inputs and destinations cannot traverse links, reparse points or `..`. The installer rejects multiply linked files. The package is bounded at 64 MiB.
 - Repeating installation against identical files succeeds. If a target contains edits, other files or a different build, pick a different target. Keep generated data outside the installation. To uninstall, stop the application and remove only the dedicated version folder after checking its contents. There are no global settings or services to revert.
 
-默认安装到当前目录下的 `install/kinet-0.1.0`。可用 `--target` 指定新目录。安装器先核对压缩包摘要，再检查外层与内层 ZIP 文件清单、CRC 和暂存文件内容，完成后将应用目录放到目标位置。请使用独占、可信、不含链接的本地目录。若已安装且内容完全相同，重复安装会返回成功。若有改动或其他文件，请另选目标保存原有内容。建议将用户数据另存，卸载时停止程序并核对专用安装目录后再移除。无需修改系统配置。
+默认安装到当前目录下的 `install/kinet-0.2.0`。可用 `--target` 指定新目录。安装器先核对压缩包摘要，再检查外层与内层 ZIP 文件清单、CRC 和暂存文件内容，完成后将应用目录放到目标位置。请使用独占、可信、不含链接的本地目录。若已安装且内容完全相同，重复安装会返回成功。若有改动或其他文件，请另选目标保存原有内容。建议将用户数据另存，卸载时停止程序并核对专用安装目录后再移除。无需修改系统配置。
 
 ### Verified portable removal / 按清单卸载便携版
 
 Keep the matching archive, manifest and installer. Stop Kinet and run
-`python3 -I -S -B install.py --uninstall --target "install/kinet-0.1.0"`.
+`python3 -I -S -B install.py --uninstall --target "install/kinet-0.2.0"`.
 Use `py -3` on Windows. The explicit target must be an intact portable copy.
 Modified, missing or linked files stop the operation. Additional project data
 remain in place. This command does not remove the native Windows ZIP edition.
@@ -69,10 +69,10 @@ Run in the source root. On Linux replace `py -3` with `python3`.
 py -3 -B -m unittest -v tests.test_packaging
 py -3 -I -S -B -X utf8 tools/build.py
 py -3 -I -S -B -X utf8 tools/install.py
-py -3 -I -S -B -X utf8 dist/kinet-0.1.0.pyz --version
+py -3 -I -S -B -X utf8 dist/kinet-0.2.0.pyz --version
 ```
 
-The builder replaces only four output names in `dist/`. It writes `kinet-0.1.0.pyz`, `kinet-0.1.0-portable.zip`, `install.py` and finally `SHA256SUMS`. Complete any additional release manifests after this step. Use `--out build/second` for a second independent build and compare the manifests. All archive paths come from a fixed list in `tools/install.py`. Entries have stable order, timestamps, file modes and line endings. Stored bytes avoid compressor-dependent differences. The inner application carries LICENSE and NOTICE, as does the outer portable archive. The release contains no bytecode cache, environment or user input by design.
+The builder replaces only four output names in `dist/`. It writes `kinet-0.2.0.pyz`, `kinet-0.2.0-portable.zip`, `install.py` and finally `SHA256SUMS`. Complete any additional release manifests after this step. Use `--out build/second` for a second independent build and compare the manifests. All archive paths come from a fixed list in `tools/install.py`. Entries have stable order, timestamps, file modes and line endings. Stored bytes avoid compressor-dependent differences. The inner application carries LICENSE and NOTICE, as does the outer portable archive. The release contains no bytecode cache, environment or user input by design.
 
 在源码根目录执行以上命令，Linux 请将 `py -3` 换成 `python3`。构建器只更新上述四个输出名，最后写入摘要清单。在追加其他发布物的摘要之前完成构建。可用 `--out build/second` 再构建一次，比对两个目录中的 `SHA256SUMS`。构建只采用显式文件清单，统一顺序、时间戳、文件模式及换行，不依赖压缩库版本。应用和外层便携包均附带 LICENSE 与 NOTICE。
 
@@ -126,7 +126,7 @@ The [standalone Windows instructions](../tools/windows/START.md) apply to the x6
 
 ```powershell
 py -3 -I -S -B -X utf8 tools/windows.py
-py -3 -I -S -B -X utf8 dist/kinet-0.1.0.pyz demo -o .work/official-demo
+py -3 -I -S -B -X utf8 dist/kinet-0.2.0.pyz demo -o .work/official-demo
 py -3 -I -S -B -X utf8 tools/release_assets.py --demo .work/official-demo
 py -3 -I -S -B -X utf8 tools/windows.py --out .work/second-build
 py -3 -I -S -B -X utf8 tools/release_assets.py --out .work/second-build --demo .work/official-demo
@@ -136,3 +136,6 @@ Compare-Object (Get-Content dist/SHA256SUMS) (Get-Content .work/second-build/SHA
 The native builder regenerates portable artifacts first. Finish the demo and inventory last. The Windows build used GCC 16.2.0, CPython 3.12.10 and zlib 1.3.1. Two native ZIP builds with the same tools matched. Windows and Linux builds of the stored portable payload, installer and zipapp also matched. Different compilers and compressors may produce different native bytes. The x64 bundle includes unmodified CPython 3.14.11, a copy of its SPDX document, its notices and two unsigned Kinet launchers.
 
 原生构建先重建便携包。最后组装演示、物料清单与汇总摘要。用同一套工具重复构建的 Windows 独立包摘要一致。便携应用、安装器和便携压缩包在 Windows 与 Linux 之间逐字节一致。请保留官方运行时许可与上游清单。原生包解压至独立目录，卸载前先停止程序并逐项核实内部清单，用户工程应独立保留。
+
+For 0.2.0, use a fresh demo directory when producing a new release. The final assembly also includes lifecycle.py. See [upgrade and rollback](RUNTIME.md).
+新版最终组装另含 lifecycle.py。请使用空的演示目录生成新版发布物。

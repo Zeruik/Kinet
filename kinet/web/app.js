@@ -1,4 +1,6 @@
 import {lang,t,translate} from "./locale.js";
+import {createReview} from "./review.js";
+import {createTiming} from "./timing.js";
 import {channels,clamp,plane,image,wave,cursor,frameIndex,errorPlot} from "./plots.js";
 
 const $ = id => document.getElementById(id);
@@ -8,6 +10,10 @@ const axes={
   imu:{ax:"aₓ · m/s²",ay:"aᵧ · m/s²"},vision:{cx:"Cₓ · m",cy:"Cᵧ · m"},telemetry:{battery:"%"}
 };
 const icons={
+  timing:"M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 6v6l4 2",
+  archive:"M3 4h18v5H3ZM5 9v11h14V9m-9 4h4",
+  undo:"M8 4L3 9l5 5M3 9h12a6 6 0 0 1 0 12H9",
+  redo:"M16 4l5 5-5 5M21 9H9a6 6 0 0 0 0 12h6",
   replay:"M2 12h4l3-8 5 16 3-8h5",
   data:"M4 6c0-5 16-5 16 0s-16 5-16 0v12c0 5 16 5 16 0V6M4 12c0 5 16 5 16 0",
   learn:"M4 19V5m0 14h16M7 14l4-4 3 2 6-7m-4 0h4v4",
@@ -47,6 +53,9 @@ const S={page:"replay",summary:null,seq:null,frames:[],index:0,shown:[...names],
   labelsView:false,ice:false,loop:false,playing:false,raf:0,split:null,report:null,bundle:null,
   dirty:false,lock:false,loading:false,splitError:"",lastPrediction:null};
 const dialog=$("dialog");
+const review=createReview({S,$,api,task,modal,dialog,button,download,message,onFile,fileText,
+  esc,fmt,num,time,option,kv,renderLabels,redraw,loadSummary,navigate,jump});
+const lab=createTiming({$,api,task,button,fmt,num,time,option,kv,panel,cards,esc});
 let token=location.hash.slice(1);
 try {
   if(token)sessionStorage.setItem("kinet.session",token);
@@ -116,22 +125,23 @@ async function task(work,key="working"){
 }
 function download(item){
   return task(async()=>{
-    const blob=await api("export",{item});
+    const blob=await api("export",{item,revision:S.summary.revision});
     const link=document.createElement("a");
     link.href=URL.createObjectURL(blob);
-    link.download="kinet-"+(item==="csv"?"recording.csv":item+".json");
+    link.download="kinet-"+(item==="csv"?"recording.csv":item==="journal"?"journal.jsonl":item+".json");
     document.body.append(link);link.click();link.remove();
     setTimeout(()=>URL.revokeObjectURL(link.href),30000);
-    if(item==="labels")S.dirty=false;
+    if(item==="labels"||item==="journal")S.dirty=false;
     dialog.close();message(t("exported"));
   });
 }
 function exportDialog(){
   const list=[["recording","recording","JSON"],["csv","recording","CSV"],["labels","labels","JSON"]];
   if(S.summary.sequences.length>=2)list.push(["dataset","data","JSON"]);
+  if(S.summary.revision)list.push(["journal","history","JSONL"]);
   if(S.report)list.push(["model","model","JSON"],["metrics","metrics","JSON"],["bundle","bundle","JSON"]);
   modal("export",list.map(([id,key,kind])=>`<button data-export="${id}" class="choice">${icon("download")}${t(key)}<small>${kind}</small></button>`).join(""));
-  dialog.querySelectorAll("[data-export]").forEach(b=>b.onclick=()=>download(b.dataset.export));
+  dialog.querySelectorAll("[data-export]").forEach(b=>b.onclick=()=>b.dataset.export==="journal"?review.confirmHistory():download(b.dataset.export));
 }
 
 function title(){
@@ -140,7 +150,13 @@ function title(){
   $("source").textContent=t(s.source==="synthetic"?"synthetic":"imported");
   const count=Object.values(current.counts).reduce((a,b)=>a+b,0);
   $("capture-info").textContent=`${num(count)} ${t("events")} · ${num(current.frames)} ${t("frames")}`;
-  $("seq").closest(".switch").hidden=S.page==="learn";
+  $("seq").closest(".switch").hidden=["learn","timing"].includes(S.page);
+  $("archive-open").hidden=!s.archive_run||S.page==="timing";
+  $("export").hidden=S.page==="timing";
+  if(S.page==="timing"){
+    $("source").textContent=t("synthetic");
+    $("capture-info").textContent=t("independentTrial");
+  }
   if(S.page==="learn")$("capture-info").textContent=num(s.sequences.length)+" "+t("sequences")+" · "+num(s.events)+" "+t("events");
   $("seq").value=S.seq;
   $("prev-seq").disabled=$("seq").selectedIndex===0;
@@ -166,6 +182,10 @@ async function loadSummary(s){
   draw();
 }
 function openDialog(){
+  if(S.summary.journal.persistent){
+    modal("load",`<p>${t("journalBound")}</p><div class="actions">${button("cancel","close")}</div>`);
+    return;
+  }
   modal("load",`${S.dirty?`<div class="notice">${t("unsaved")}</div><div class="actions">${button("keep","export","","download")}</div>`:""}
     ${button("choose","choose","file-choice wide","folder")}<p>${t("loadHint")}</p>
     <div class="divider">${t("orNew")}</div>
@@ -277,6 +297,7 @@ function redraw(){
     wave(S.frames,S.shown,S.summary.labels.filter(a=>a.seq===S.seq));
     setFrame(S.index);
   } else if(S.page==="learn" && S.report)errorPlot(S.report.samples);
+  else if(S.page==="timing" && lab.ready())lab.paint();
 }
 function draw(){
   title();
@@ -289,6 +310,7 @@ function draw(){
   document.querySelectorAll(".view").forEach(v=>v.hidden=v.id!==S.page);
   if(S.page==="replay")renderStreams();
   if(S.page==="data")renderData();
+  if(S.page==="timing")lab.render();
   if(S.page==="learn")renderLearning();
   if(S.page==="deploy")renderDeploy();
   redraw();
@@ -301,6 +323,7 @@ async function split(){
 async function navigate(page){
   stop();
   if(page==="learn"||page==="data")await split();
+  if(page==="timing"&&!lab.ready())await lab.load("outage",250);
   S.page=page;draw();
 }
 async function jump(seq,index=0){
@@ -355,6 +378,8 @@ $("plane").onclick=e=>{
 };
 function renderLabels(){
   $("label-count").textContent=S.summary.labels.length;
+  $("undo").disabled=!S.summary.journal.can_undo;
+  $("redo").disabled=!S.summary.journal.can_redo;
   $("streams-tab").classList.toggle("selected",!S.labelsView);
   $("labels-tab").classList.toggle("selected",S.labelsView);
   $("streams").hidden=S.labelsView;$("annotations").hidden=!S.labelsView;
@@ -379,7 +404,7 @@ async function saveLabels(labels,note,imported=false){
   const file={schema:"kinet.labels/1",source_id:S.summary.source_id,labels};
   const update=await api("labels",{file,revision:S.summary.revision});
   Object.assign(S.summary,update);
-  S.dirty=!imported;S.labelsView=true;$("label-query").value="";
+  S.dirty=!imported&&!S.summary.journal.persistent;S.labelsView=true;$("label-query").value="";
   renderLabels();redraw();dialog.close();message(t(note));
 }
 function labelDialog(idx=-1){
@@ -431,7 +456,9 @@ function renderData(){
       ${panel("split",table("seq-rows",["sequence","length","packets","flagged","group"])+
       `<div class="note">${t("detailsHint")}</div>`,input)}
       <section class="pane pad">
-        <h3>${t("sourceId")}</h3><p class="note mono">${s.source_id}</p>
+        <div class="statline"><h3>${t(s.grouped?"subjectSplit":"sequenceSplit")}</h3>
+          ${button("groups","editGroups","tiny")}</div>
+        <h3 class="source-label">${t("sourceId")}</h3><p class="note mono">${s.source_id}</p>
         <div class="statline"><span class="muted">${t("excluded")} · ${counts?.skipped??"—"}</span>
           ${counts?button("export-data","downloadData","","download"):""}</div>
       </section>
@@ -440,6 +467,7 @@ function renderData(){
       ${panel("clocks",table("clock-rows",["streams","device","drift"]))}
     </div></div>`;
   $("clock-rows").innerHTML=clocks;
+  $("groups").onclick=review.groups;
   const showSeq=()=>{
     const query=$("find").value.toLowerCase().trim();
     const html=s.sequences.filter(r=>r.seq.toLowerCase().includes(query)).map(r=>{
@@ -598,6 +626,9 @@ function wire(){
   $("mark").onclick=$("add").onclick=()=>labelDialog();
   $("label-query").oninput=renderLabels;
   $("import-labels").onclick=()=>$("labels-file").click();
+  $("open-history").onclick=()=>task(review.history);
+  for(const action of ["undo","redo"])$(action).onclick=()=>task(()=>review.apply(action));
+  $("archive-open").onclick=()=>task(()=>review.archive(0));
   $("palette").onclick=()=>{
     S.ice=!S.ice;$("palette").textContent=S.ice?"Ice":"Gray8";image(S.frames[S.index],S.ice);
   };
@@ -628,7 +659,7 @@ task(async()=>{
     const s=await api("summary");
     await loadSummary(s);
     // Labels also survive a reload in the same server session.
-    S.dirty=!!s.labels.length;
+    S.dirty=!!s.labels.length&&!s.journal.persistent;
     wire();playButton();
   }catch(err){
     document.querySelector("main").innerHTML=`<section class="pane pad"><h1>Kinet</h1><p>${esc(err.message)}</p></section>`;

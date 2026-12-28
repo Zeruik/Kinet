@@ -1,4 +1,4 @@
-# Kinet 0.1.0 · Synthetic demo / 合成演示
+# Kinet 0.2.0 · Synthetic demo / 合成演示
 
 Keep all nine JSON/CSV artifacts and their SHA256SUMS together. The files
 describe only synthetic motion. The default generator uses seed 42, ten

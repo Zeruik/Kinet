@@ -11,7 +11,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from . import __version__, core, dataset, learning, runtime, synthetic
+from . import __version__, commands, core, dataset, learning, runtime, synthetic
 from .workspace import HZ, MAX_BYTES, STREAMS, Workspace, decode, encode
 
 DEMO_FILES = (
@@ -46,11 +46,21 @@ def write(path: Path, text: str) -> None:
     raw = text.encode("utf-8")
     if len(raw) > MAX_BYTES:
         raise ValueError("Output exceeds 16 MiB. Use a shorter recording.")
+    write_lines(path, (raw,), binary=True)
+
+
+def write_lines(path: Path, records, *, binary=False) -> int:
+    """Publish a new file only after all streaming inputs were accepted."""
     path.parent.mkdir(parents=True, exist_ok=True)
+    count = 0
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as f:
         tmp = Path(f.name)
         try:
-            f.write(raw)
+            for row in records:
+                raw = row if binary else encode(row).encode("utf-8")
+                if f.write(raw) != len(raw):
+                    raise OSError("Incomplete file write.")
+                count += 1
             f.flush()
             os.fsync(f.fileno())
         except BaseException:
@@ -59,11 +69,12 @@ def write(path: Path, text: str) -> None:
             raise
     try:
         if os.name == "nt":
-            tmp.rename(path)  # Refuses replacement on Windows.
+            tmp.rename(path)
         else:
             os.link(tmp, path)
     finally:
         tmp.unlink(missing_ok=True)
+    return count
 
 
 def sample(args):
@@ -125,9 +136,13 @@ def verify(root: Path) -> dict:
     ws.replace_labels(decode(read(root / "labels.json")), 0)
     supplied = decode(read(root / "dataset.json"))
     dataset.validate(supplied)
-    if ws.data != supplied:
+    producer = supplied["version"]
+    if dataset.with_producer_for_replay(ws.data, producer) != supplied:
         raise ValueError("Dataset does not match the recording.")
-    for name, value in ws.training.items():
+    model = dataset.with_producer_for_replay(learning.fit(supplied), producer)
+    bundle = dataset.with_producer_for_replay(runtime.convert(model), producer)
+    expected = {"model": model, "bundle": bundle, "metrics": learning.evaluate(model, supplied)}
+    for name, value in expected.items():
         actual = decode(read(root / (name + ".json")))
         if name == "model":
             learning.validate(actual)
@@ -135,19 +150,19 @@ def verify(root: Path) -> dict:
             runtime.validate(actual)
         if encode(value) != encode(actual):
             raise ValueError("Training artifacts could not be reproduced.")
-    window, target = next(dataset.windows(ws.data, "test"))
+    window, target = next(dataset.windows(supplied, "test"))
     if ws.labels != [{"seq": window[-1]["seq"], "start_ns": window[0]["t_ns"],
                       "end_ns": window[-1]["t_ns"], "text": "Inference window"}]:
         raise ValueError("Demo label does not match the held-out window.")
     stored = decode(read(root / "window.json"))
     if stored != window:
         raise ValueError("Saved input is not the first held-out example.")
-    delta = runtime.predict(ws.training["bundle"], stored)
+    delta = runtime.predict(bundle, stored)
     if (decode(read(root / "prediction.json")) != {"delta_m": delta, "target_m": target}
-            or math.dist(delta, learning.predict(ws.training["model"], window)) > 1e-9):
+            or math.dist(delta, learning.predict(model, window)) > 1e-9):
         raise ValueError("Offline inference or reference comparison failed.")
     return {"verified": len(DEMO_FILES), "version": __version__, "source_id": ws.source_id,
-            "events": len(ws.events), "frames": len(ws.frames), "metrics": ws.training["metrics"]}
+            "events": len(ws.events), "frames": len(ws.frames), "producer": producer, "metrics": expected["metrics"]}
 
 
 def filter_events(args):
@@ -167,7 +182,9 @@ def filter_events(args):
 
 def run(args):
     action = args.command
-    if action == "demo":
+    if action in ("journal", "archive", "clock"):
+        commands.dispatch(args)
+    elif action == "demo":
         demo(args)
     elif action == "verify":
         emit(verify(args.directory))
@@ -207,8 +224,15 @@ def run(args):
                 print(encode({k: v for k, v in row.items() if k != "gray8"}), end="")
     elif action == "dataset":
         ws = Workspace(load(args.file))
-        write(args.out, ws.export("dataset"))
-        emit(ws.split())
+        if args.groups:
+            ws.assign_groups(decode(read(args.groups)))
+        if args.journal:
+            ws.bind_journal(args.journal, expect_head=args.head)
+        elif args.head:
+            raise ValueError("Supply a journal with the expected head.")
+        data = ws.derived_data(pin_journal=args.journal is not None)
+        write(args.out, encode(data))
+        emit({k: data[k] for k in ("schema", "source_id", "split", "counts", "sha256")})
     elif action in ("train", "convert"):
         data = decode(read(args.file))
         result = learning.fit(data) if action == "train" else runtime.convert(data)
@@ -223,8 +247,18 @@ def run(args):
         emit(bench.measure())
     elif action == "desktop":
         from . import server
-        server.serve(load(args.file) if args.file else sample(args),
-                     args.port, not args.no_browser)
+        if args.archive:
+            if args.file or not args.run:
+                raise ValueError("Choose --archive DIRECTORY --run ID without a recording file.")
+            from . import archive
+            recording = archive.read(args.archive, args.run)
+        else:
+            if args.run:
+                raise ValueError("A run ID requires --archive.")
+            recording = load(args.file) if args.file else sample(args)
+        server.serve(recording, args.port, not args.no_browser,
+                     journal=args.new_journal or args.journal, create=bool(args.new_journal),
+                     archive_path=args.archive, run_id=args.run)
 
 
 def parser():
@@ -278,7 +312,11 @@ def parser():
     cmd.add_argument("--text")
     cmd.add_argument("--labels", type=Path)
     cmd.add_argument("--limit", type=int, default=50)
-    output(one("dataset", "derive the 20 Hz dataset and whole-sequence split"))
+    cmd = one("dataset", "derive a 20 Hz dataset with a sequence or subject holdout")
+    cmd.add_argument("--groups", type=Path, help="source-bound pseudonymous group manifest")
+    cmd.add_argument("--journal", type=Path, help="bind a verified annotation history")
+    cmd.add_argument("--head", help="expected journal head")
+    output(cmd)
     output(one("train", "fit a temporal ridge predictor"))
     cmd = sub.add_parser("evaluate", help="score a model against the constant-velocity baseline")
     cmd.add_argument("model", type=Path)
@@ -292,7 +330,13 @@ def parser():
     cmd.add_argument("file", type=Path, nargs="?")
     cmd.add_argument("--port", type=int, default=0)
     cmd.add_argument("--no-browser", action="store_true")
+    journals = cmd.add_mutually_exclusive_group()
+    journals.add_argument("--journal", type=Path, help="resume a verified label journal")
+    journals.add_argument("--new-journal", type=Path, help="create a new persistent journal")
+    cmd.add_argument("--archive", type=Path, help="open an existing archive read-only")
+    cmd.add_argument("--run", help="sealed run to load from --archive")
     source(cmd)
+    commands.register(sub)
     return p
 
 

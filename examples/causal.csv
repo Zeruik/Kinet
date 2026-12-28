@@ -1,0 +1,6 @@
+schema,sequence,clock_domain,epoch,provenance,kind,capture_ms,predictor_visible_ms,angle_deg,quality
+causal.angle/1,turn-01,sim.reference,0,synthetic,observation,980,985,20,valid
+causal.angle/1,turn-01,sim.reference,0,synthetic,observation,990,1008,24,late
+causal.angle/1,turn-01,sim.reference,0,synthetic,observation,995,,,unknown
+causal.angle/1,turn-01,sim.reference,0,synthetic,prediction,1000,1000,,decision
+causal.angle/1,turn-01,sim.reference,0,synthetic,target,1010,1010,24,truth

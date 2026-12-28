@@ -1,4 +1,4 @@
-"""Assemble the audited 0.1.0 asset set from a completed native build."""
+"""Assemble the audited 0.2.0 asset set from a completed native build."""
 
 from __future__ import annotations
 
@@ -86,6 +86,7 @@ def assemble(out: Path, folder: Path):
             if data != install.read_file(out / name):
                 raise ValueError("Rebuild the portable and native assets first")
             files[name] = data
+    files["lifecycle.py"] = install.read_file(ROOT / "tools" / "lifecycle.py")
     files[FILENAME] = install.read_file(out / FILENAME)
     extras = runtime_files()
     extras.update({"kinet.pyz": clean[STEM + ".pyz"], "LICENSE": install.read_file(ROOT / "LICENSE"),
@@ -104,7 +105,7 @@ def assemble(out: Path, folder: Path):
     files[BOM] = (json.dumps(inventory(), indent=2, sort_keys=True) + "\n").encode()
     files["SHA256SUMS"] = "".join(f"{sha(data)}  {name}\n" for name, data in sorted(files.items())).encode()
     with tempfile.TemporaryDirectory(dir=out) as tmp:
-        for name in (DEMO, BOM, "SHA256SUMS"):
+        for name in (DEMO, BOM, "lifecycle.py", "SHA256SUMS"):
             staged = Path(tmp) / name
             staged.write_bytes(files[name])
             staged.replace(install.checked(out / name))

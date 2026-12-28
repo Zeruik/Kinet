@@ -25,3 +25,9 @@ Two IMU packets are deliberately omitted per episode. The fixture SHA-256 is
 The [release demo](DEMO.md) is a second, different fixture. It packages nine
 interoperable files with the default in-app simulation and a checksum manifest.
 [发布演示包](DEMO.md) 使用应用内默认仿真器，是另一套独立样例。
+
+## causal.angle/1 · 可见时间夹具
+
+Run `python3 causal.py` alongside [causal.csv](causal.csv). At 1,000 ms only 20° is available. The 24° sample was captured at 990 ms but becomes visible at 1,008 ms. Persistence against the 1,010 ms target yields 4° error. The deliberately leaky capture-only comparison yields 0°. Keep the unknown row, clock domain, epoch, sequence and synthetic provenance intact. This MIT fixture needs no runtime installation.
+
+运行 `python3 causal.py`。980 毫秒采集的 20° 在 985 毫秒可见。990 毫秒采集的 24° 到 1008 毫秒才可见。1000 毫秒预测、1010 毫秒目标为 24°，持值误差 4°。只按采集时间切分会造成泄漏，得到虚假的 0°。未知行保留，不能补成零。纯合成夹具，可供独立软件离线读入。

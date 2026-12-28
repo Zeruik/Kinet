@@ -11,6 +11,8 @@ from collections.abc import Iterator
 from . import __version__
 
 SCHEMA = "kinet.dataset/1"
+GROUP_SCHEMA = "kinet.dataset/2"
+PRODUCERS = ("0.1.0", __version__)
 HZ = 20
 STEP_NS = 1_000_000_000 // HZ
 WINDOW = 5
@@ -51,8 +53,8 @@ def _is_hash(value) -> bool:
 def _check(artifact: dict, schema: str, keys: set[str]) -> None:
     if (not isinstance(artifact, dict)
             or set(artifact) != keys | {"schema", "version", "sha256"}
-            or artifact["schema"] != schema or artifact["version"] != __version__):
-        raise ValueError(f"Expected {schema} version {__version__} with exact fields")
+            or artifact["schema"] != schema or artifact["version"] not in PRODUCERS):
+        raise ValueError(f"Expected {schema} from a supported version with exact fields")
     if not _is_hash(artifact["sha256"]) or artifact["sha256"] != _digest(
             {k: v for k, v in artifact.items() if k != "sha256"}):
         raise ValueError(f"Invalid {schema} checksum")
@@ -232,32 +234,73 @@ def _summarize(groups: dict, split: dict) -> dict:
     return counts
 
 
-def build(frames: list[dict], source_id: str, *, hz: int = HZ) -> dict:
-    """Build a self-contained training artifact with a whole-sequence holdout."""
+def _partition(groups: dict, subjects: dict | None) -> dict:
+    if subjects is None:
+        return _split(list(groups))
+    if (type(subjects) is not dict or subjects.keys() != groups.keys()
+            or any(not _is_seq(value) for value in subjects.values())):
+        raise ValueError("Assign one pseudonymous group ID to every sequence.")
+    unique = sorted(set(subjects.values()))
+    if len(unique) < 2:
+        raise ValueError("Learning needs at least two independent groups.")
+    split = _split(unique)
+    return {part: sorted(seq for seq, subject in subjects.items() if subject in ids)
+            for part, ids in split.items()}
+
+
+def _provenance(subjects, journal_head):
+    if journal_head is not None and not _is_hash(journal_head):
+        raise ValueError("Expected a verified journal head.")
+    if subjects is None and journal_head is None:
+        return {}
+    return {"subjects": None if subjects is None else subjects.copy(),
+            "journal_head": journal_head}
+
+
+def build(frames: list[dict], source_id: str, *, hz: int = HZ, subjects=None,
+          journal_head=None) -> dict:
+    """Optional grouping keeps every episode of a subject in one partition."""
     if type(hz) is not int or hz != HZ:
         raise ValueError("The v1 predictor requires 20 Hz alignment")
     if not _is_hash(source_id):
         raise ValueError("source_id must be a lowercase SHA-256 digest")
     groups = _group(frames, compact=False)
-    split = _split(list(groups))
-    return _seal(SCHEMA, source_id=source_id, hz=HZ, window=WINDOW, horizon_ms=HORIZON_MS,
-                 split=split, counts=_summarize(groups, split),
-                 frames=[f for group in groups.values() for f in group])
+    split = _partition(groups, subjects)
+    extra = _provenance(subjects, journal_head)
+    return _seal(GROUP_SCHEMA if extra else SCHEMA, source_id=source_id, hz=HZ,
+                 window=WINDOW, horizon_ms=HORIZON_MS, split=split,
+                 counts=_summarize(groups, split),
+                 frames=[f for group in groups.values() for f in group], **extra)
 
 
 def _verified(data: dict) -> dict:
-    _check(data, SCHEMA, {"source_id", "hz", "window", "horizon_ms", "split", "counts", "frames"})
+    grouped = isinstance(data, dict) and data.get("schema") == GROUP_SCHEMA
+    keys = {"source_id", "hz", "window", "horizon_ms", "split", "counts", "frames"}
+    _check(data, GROUP_SCHEMA if grouped else SCHEMA,
+           keys | ({"subjects", "journal_head"} if grouped else set()))
     _check_timing(data)
     if not _is_hash(data["source_id"]):
         raise ValueError("Invalid dataset source digest")
     groups = _group(data["frames"], compact=True)
-    split = _split(list(groups))
+    split = _partition(groups, data.get("subjects"))
+    if grouped and (data["version"] == "0.1.0" or not _provenance(
+            data["subjects"], data["journal_head"])):
+        raise ValueError("Expected group or journal provenance.")
     if data["split"] != split:
         raise ValueError("Expected the canonical, disjoint whole-sequence split")
     if (data["counts"] != _summarize(groups, split)
             or any(type(n) is not int for n in data["counts"].values())):
         raise ValueError("Dataset example counts do not match its frames")
     return groups
+
+
+def with_producer_for_replay(artifact: dict, producer: str) -> dict:
+    """Rebuild an expected historical envelope for verification only."""
+    if producer not in PRODUCERS:
+        raise ValueError("Unknown producer version.")
+    body = {k: v for k, v in artifact.items() if k != "sha256"}
+    body["version"] = producer
+    return {**body, "sha256": _digest(body)}
 
 
 def validate(data: dict) -> None:

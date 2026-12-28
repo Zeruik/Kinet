@@ -1,4 +1,6 @@
-# Kinet 0.1.0 · 施工书 / Build plan
+# Kinet 0.2.0 · 施工书 / Build plan
+
+[0.2.0 additions / 本版新增](RUNTIME.md) · Earlier 0.1.0 evidence is retained below. / 历史结果按原版本保留。
 
 TechABJ（个人） · zeruik@qq.com · 可离线运行的多模态机器人数据与学习工作台。范围为合成轨迹、桌面与软件仿真。首版验收没有设备、摄像头、车辆、串口、执行器和实机结论。D1–D7 是依赖顺序，完成度以 STATUS 与证据为准。
 

@@ -3,30 +3,36 @@
   <img src="assets/kinet-light.svg" width="232" alt="Kinet">
 </picture>
 
-**Kinet 0.1.0** · Offline multimodal robotics data and learning runtime · [简体中文](README.zh-CN.md)
+**Kinet 0.2.0** · Offline multimodal robotics data and learning runtime · [简体中文](README.zh-CN.md)
 
-[Download](https://github.com/Zeruik/Kinet/releases/tag/v0.1.0) · [Walkthrough](docs/GUIDE.md) · [Open examples](examples/) · [Validation](docs/VALIDATION.md) · [Roadmap](docs/MASTER-PLAN.md)
+[Download](https://github.com/Zeruik/Kinet/releases/tag/v0.2.0) · [Walkthrough](docs/GUIDE.md) · [Open examples](examples/) · [Validation](docs/VALIDATION.md) · [Roadmap](docs/MASTER-PLAN.md)
 
 Kinet lets you ask which sensor readings were actually available at a given instant.
 Load a recording, select an encoder, IMU, camera or battery sample, and inspect its
 source clock, corrected timestamp and arrival time. Then train a small model on
 whole trajectories and test its exported form against an independent reference.
 
+[Project site](https://zeruik.github.io/Kinet/) · [0.2 walkthrough](docs/RUNTIME.md) · [Causal fixture](examples/causal.csv)
+
+Use **Timing** to inspect what a clock estimator knew before each event. Compare the error bounds with the withheld fraction. The experiment is synthetic and separate from the open recording. Use **Dataset → Group settings** to prevent related episodes from crossing the train/test boundary.
+
+![Timing trial during an anchor outage](docs/images/timing.png)
+
 ![Kinet playing a synthetic four-stream capture with a labelled interval](docs/images/replay-labeled.png)
 
 ### Get a working session
 
-**Windows x64** — Download [the standalone archive](https://github.com/Zeruik/Kinet/releases/download/v0.1.0/kinet-0.1.0-windows-x64.zip).
-Check it against [SHA256SUMS](https://github.com/Zeruik/Kinet/releases/download/v0.1.0/SHA256SUMS).
+**Windows x64** — Download [the standalone archive](https://github.com/Zeruik/Kinet/releases/download/v0.2.0/kinet-0.2.0-windows-x64.zip).
+Check it against [SHA256SUMS](https://github.com/Zeruik/Kinet/releases/download/v0.2.0/SHA256SUMS).
 Extract the entire folder and open **Kinet-Desktop.exe**. The command line is
 `Kinet.exe`. The archive includes Python. The original launchers are unsigned.
 
 **Linux or Windows with CPython 3.11+** — Download the
-[portable application](https://github.com/Zeruik/Kinet/releases/download/v0.1.0/kinet-0.1.0.pyz)
+[portable application](https://github.com/Zeruik/Kinet/releases/download/v0.2.0/kinet-0.2.0.pyz)
 and verify its checksum. On Windows replace `python3` with `py -3`.
 
 ```sh
-python3 -I -S -B kinet-0.1.0.pyz desktop
+python3 -I -S -B kinet-0.2.0.pyz desktop
 ```
 
 From a source checkout, the same workflow is available with no package install.
@@ -89,7 +95,7 @@ frames predict displacement 200 ms ahead. Scaling and coefficients use the
 
 These numbers describe this fixture only. A two-sequence, one-second test also
 produced a worse result than constant velocity. See [method and counterexamples](docs/LEARNING.md),
-[the exact input contract](docs/LEARNING.md) and [the downloadable demo](https://github.com/Zeruik/Kinet/releases/download/v0.1.0/kinet-0.1.0-demo.zip).
+[the exact input contract](docs/LEARNING.md) and [the downloadable demo](https://github.com/Zeruik/Kinet/releases/download/v0.2.0/kinet-0.2.0-demo.zip).
 
 ### Scope and evidence
 

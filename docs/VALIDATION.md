@@ -1,6 +1,16 @@
-# Kinet 0.1.0 · Validation record / 实测记录
+# Kinet 0.2.0 · Validation record / 实测记录
 
-2026-12-27 · TechABJ · [Release checks](RELEASE.md) · [Reproduction guide](GUIDE.md)
+[0.2.0 additions / 本版新增](RUNTIME.md) · Earlier 0.1.0 evidence is retained below. / 历史结果按原版本保留。
+
+## 0.2.0 · 2026-12-28
+
+On the development host both Windows and unprivileged Ubuntu WSL ran 138 tests. The installed x64 application ran in a new headless Edge profile with GPU disabled. The full flow made 65 local page requests and the archive flow made 24. Both passed with zero off-origin page requests and no uncaught script errors. The [archive query](images/archive.png) and [subject grouping](images/grouping.png) views were captured from this run. A second isolated Windows root used the public 0.1.0 portable download and the new portable build. Install, activate, migrate a copy of the old demo, rollback and removal preserved the original recording bytes. No OS reboot, power-loss or signed-update result is implied.
+
+新时钟图最初继承了绝对定位，挡住顶部导航。简单覆盖样式受选择器优先级影响，复测仍失败。明确排除该画布后，重新点选时钟、切换语言、缩放和返回回放均通过。历史下载检查首次误把转义符当成换行，检查实际文件为四行后修复。标注进程确认写入后直接退出，新进程恢复成功。刷新失败时文件可能已写入，后续冲突会阻止覆盖，需重新打开确认。
+
+The two-run fixture has 8,020 + 1,490 events. In the synthetic clean trial at +250 ppm, 211 of 241 events qualified with 95,757 ns absolute error p95. With no anchors all 241 were unknown. The outage scenario yielded 151 qualified events and p95 of 64,407 ns. Different coverage prevents a direct accuracy ranking. The [offline counterexample](../examples/causal.csv) distinguishes a 4° persistence error from the leaked 0° result. These are fixture checks only. The 32-batch capacity target, hardware clocks, RSS ceiling, GPU and energy remain unverified.
+
+## 0.1.0 · 2026-12-27 · TechABJ · [Release checks](RELEASE.md) · [Reproduction guide](GUIDE.md)
 
 ## What ran / 已验证的路径
 
@@ -71,3 +81,9 @@ The installed Windows x64 client served its first local asset after 814.49 ms. A
 | Import and install can fail halfway. | The working session survives invalid imports. Installation checks the full archive first, stages locally and tests interruptions. Verified removal retains extra project data. Forced power loss and a full system disk remain untested. |
 
 旧问题修复后仍保留记录。当前 16 MiB 输入上限、内存工作集、无自动保存、启动器长路径限制、无自动更新和无项目签名均需用户知悉。退出前请导出标注。暂未验收跨版本系统安装、真实显示会话、系统重启、Windows 10、ARM64、macOS、移动设备或任何实体设备。后续按[平台矩阵](PLATFORMS.md)和[施工书](MASTER-PLAN.md)分别验证。
+
+## Published 0.1.0 / 0.1.0 发布结果
+
+The first tag points at [ff49efc](https://github.com/Zeruik/Kinet/commit/ff49efc27e74335e89ec3ec1015b1d3f5d76050a). The [public verification run](https://github.com/Zeruik/Kinet/actions/runs/52116785586) passed on both hosted runners. Ubuntu 24.04 used Chrome 158.0.8127.88 and Windows Server 2025 used Chrome 159.0.8154.59. Each system ran the 75-test suite, installed a fresh portable copy, regenerated and verified the demo, passed 56 local browser requests without an uncaught error and removed the verified installation while preserving the demo. Chrome ran headless on each OS. X11, Wayland and separate physical monitors require their own checks.
+
+从[发布页](https://github.com/Zeruik/Kinet/releases/tag/v0.1.0)匿名下载 7 份资产，逐份比对本地发布文件与远端 SHA-256。全新中文空格路径安装后，独立 Windows 包、便携安装与单文件入口各复算 9 项演示数据。按清单卸载后额外放入的数据文件仍在。GitHub Pages 的[部署](https://github.com/Zeruik/Kinet/actions/runs/52117094470)完成后检查[公开站点](https://zeruik.github.io/Kinet/)，首页、脚本、样式与 6 张图片逐字节一致。

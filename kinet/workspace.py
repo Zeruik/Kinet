@@ -9,10 +9,10 @@ from collections import Counter, defaultdict
 from functools import cached_property
 
 from . import __version__, core, dataset, learning, runtime
+from .journal import Journal
 
 STREAMS = ("encoder", "imu", "vision", "telemetry")
 HZ = 20
-MAX_LABELS = 1000
 MAX_BYTES = 16 * 1024 * 1024
 
 
@@ -51,37 +51,6 @@ def sha(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def validate_labels(obj, source_id: str, by_seq: dict) -> list[dict]:
-    if (type(obj) is not dict or set(obj) != {"schema", "source_id", "labels"}
-            or obj["schema"] != "kinet.labels/1" or obj["source_id"] != source_id):
-        raise ValueError("Use a Kinet label file from this recording.")
-    rows = obj["labels"]
-    if type(rows) is not list or len(rows) > MAX_LABELS:
-        raise ValueError(f"Expected up to {MAX_LABELS} labels.")
-    keys = {"seq", "start_ns", "end_ns", "text"}
-    result = []
-    seen = set()
-    for row in rows:
-        if type(row) is not dict or set(row) != keys:
-            raise ValueError("Label needs seq, start_ns, end_ns and text.")
-        seq, a, b, text = (row[k] for k in ("seq", "start_ns", "end_ns", "text"))
-        if type(seq) is not str or seq not in by_seq:
-            raise ValueError("Unknown label sequence.")
-        frames = by_seq[seq]
-        if (type(a) is not int or type(b) is not int
-                or not frames[0]["t_ns"] <= a <= b <= frames[-1]["t_ns"]):
-            raise ValueError("The selected interval is outside the sequence or reversed.")
-        if (type(text) is not str or not 1 <= len(text.strip()) <= 100
-                or not text.isprintable()):
-            raise ValueError("Label must contain 1–100 printable characters.")
-        ident = (seq, a, b, text.strip())
-        if ident in seen:
-            raise ValueError("That label already exists.")
-        seen.add(ident)
-        result.append(dict(row, text=text.strip()))
-    return result
-
-
 class Workspace:
     """One in-memory recording. No server-side filenames or implicit persistence."""
 
@@ -105,8 +74,29 @@ class Workspace:
              "flagged": sum(bool(f["flags"]) for f in group)}
             for seq, group in self.by_seq.items()
         ]
-        self.labels: list[dict] = []
-        self.revision = 0
+        self.journal = Journal(self.source_id, self.by_seq)
+        self._subjects = None
+
+    @property
+    def labels(self):
+        return self.journal.labels
+
+    @property
+    def revision(self):
+        return self.journal.revision
+
+    def bind_journal(self, path, *, create=False, expect_head=None):
+        if self.revision or self.journal.path is not None:
+            raise ValueError("Open a fresh session before binding a journal.")
+        self.journal = Journal.open(self.source_id, self.by_seq, path, create=create,
+                                    expect_head=expect_head)
+
+    def restore_journal(self, raw, revision):
+        if (type(raw) is not str or type(revision) is not int or revision != 0
+                or self.revision != 0 or self.journal.path is not None):
+            raise ValueError("Restore a journal in a fresh session with this recording.")
+        self.journal = Journal.parse(self.source_id, self.by_seq, raw.encode("utf-8"))
+        return {"labels": self.labels, "revision": self.revision}
 
     def summary(self) -> dict:
         return {
@@ -115,8 +105,9 @@ class Workspace:
             "frames": len(self.frames), "sequences": self.sequences,
             "streams": self.recording["streams"],
             "flags": dict(Counter(flag for f in self.frames for flag in f["flags"])),
-            "labels": self.labels, "revision": self.revision,
+            "labels": self.labels, "revision": self.revision, "journal": self.journal.summary(),
             "trained": "training" in self.__dict__,
+            "grouped": self._subjects is not None,
         }
 
     def group(self, seq: str) -> list[dict]:
@@ -149,15 +140,33 @@ class Workspace:
         return {"schema": "kinet.labels/1", "source_id": self.source_id, "labels": self.labels}
 
     def replace_labels(self, obj, revision: int) -> dict:
-        if type(revision) is not int or revision != self.revision:
-            raise ValueError("Labels changed. Reload before editing.")
-        self.labels = validate_labels(obj, self.source_id, self.by_seq)
-        self.revision += 1
-        return {"revision": self.revision, "labels": self.labels}
+        return self.journal.apply("edit", revision, obj)
+
+    def group_file(self):
+        return {"schema": "kinet.groups/1", "source_id": self.source_id,
+                "subjects": (dict(self._subjects) if self._subjects is not None else
+                             {s["seq"]: f"G{i:03}" for i, s in enumerate(self.sequences, 1)})}
+
+    def assign_groups(self, manifest):
+        if manifest is not None and (
+                type(manifest) is not dict or set(manifest) != {"schema", "source_id", "subjects"}
+                or manifest["schema"] != "kinet.groups/1"
+                or manifest["source_id"] != self.source_id or type(manifest["subjects"]) is not dict):
+            raise ValueError("Use a group manifest for the current recording.")
+        groups = manifest["subjects"].copy() if manifest is not None else None
+        candidate = dataset.build(self.frames, self.source_id, hz=HZ, subjects=groups)
+        self._subjects = groups
+        self.__dict__.update(data=candidate)
+        self.__dict__.pop("training", None)
+        self.__dict__.pop("report", None)
+
+    def derived_data(self, *, pin_journal=False):
+        return dataset.build(self.frames, self.source_id, hz=HZ, subjects=self._subjects,
+                             journal_head=self.journal.head if pin_journal else None)
 
     @cached_property
     def data(self):
-        return dataset.build(self.frames, self.source_id, hz=HZ)
+        return self.derived_data()
 
     def split(self):
         return {key: self.data[key] for key in ("schema", "split", "counts", "source_id")}
@@ -209,8 +218,14 @@ class Workspace:
             return self.json
         if item == "csv":
             return core.dumps(self.recording, "csv")
+        if item == "journal":
+            return self.journal.export()
         if item == "labels":
             return encode(self.label_file(), pretty=True)
+        if item == "groups":
+            return encode(self.group_file(), pretty=True)
+        if item == "pinned":
+            return encode(self.derived_data(pin_journal=True))
         if item == "dataset":
             return encode(self.data)
         if item in ("model", "metrics", "bundle") and "training" in self.__dict__:

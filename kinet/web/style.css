@@ -86,7 +86,7 @@ select option{background:var(--ink)}
 .plot,#wavebox,.preview,.sensor,.errorplot{position:relative;min-height:0}
 .plot,.preview{flex:1;background:#0c182b}
 .plot{background:radial-gradient(ellipse at center,#122a40,#0c192d 76%)}
-canvas:not(#vision-image),.empty-plot,.cam-grid{width:100%;height:100%;position:absolute;inset:0}
+canvas:not(#vision-image):not(#timing-chart),.empty-plot,.cam-grid{width:100%;height:100%;position:absolute;inset:0}
 .empty-plot{background:#0b172bd9;display:grid;place-content:center;color:var(--muted);font-size:13px}
 #plane,#cursor{touch-action:none;cursor:crosshair}
 .values{border-top:1px solid var(--line2);height:52px;justify-content:space-evenly;gap:6px;padding:0 12px;font-size:12px;color:var(--muted);flex:none}
@@ -277,3 +277,26 @@ td button{font:13px var(--mono);color:var(--cyan);background:none;border:none;pa
   #dialog-content{padding:17px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.spinner{animation:none}}
+
+.history-tools,.archive-picker,.trial-bar,.time-keys,.timing-stamp,.lab-steps{display:flex;align-items:center;gap:10px}
+.history-tools{border-top:1px solid var(--line);justify-content:space-between;gap:2px}
+.history-tools button{font-size:12px;padding:5px;min-width:26px}
+.archive-picker{flex-wrap:wrap;margin:14px 0;align-items:end}
+.archive-picker label,.trial-bar label{display:grid;gap:5px;color:var(--muted);font-size:12px}
+.archive-picker input{max-width:105px}.audit-table{max-height:220px}
+.trial-bar{margin-bottom:var(--g);padding:15px 20px;align-items:end;flex-wrap:wrap}
+.trial-bar label{flex:0 1 auto;width:auto}.trial-bar select{color:var(--text);font-size:14px}
+#save-clock-input{margin-left:auto}
+.lab-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(320px,1fr);gap:var(--g)}
+#timing-chart{position:static;inset:auto;width:100%;height:clamp(245px,36vh,430px);display:block;cursor:crosshair}
+.time-caption,.explanation p{color:var(--muted);font-size:13px}
+.time-caption{padding:0 20px 18px}.explanation p{margin-top:8px}
+.state-key{font:12px var(--mono)}.qualified{color:var(--cyan)}.unknown{color:var(--red)}.provisional{color:var(--amber)}
+.lab-steps button{padding:3px 9px;min-height:28px}
+.timing-stamp{justify-content:space-between}
+#timing-detail,.experiment-baseline{padding:12px 18px}
+#timing-detail .kv{padding:9px 0}
+.source-label{margin-top:18px}
+@media(max-width:1050px){nav{gap:8px}nav button i{display:none}.bar{gap:16px}}
+@media(max-width:890px){.lab-grid{grid-template-columns:minmax(0,1fr)}nav button{padding:0 2px}.bar{gap:6px}}
+@media(max-width:720px){.bar{gap:0}nav{gap:0}nav button{font-size:12px;padding:0 2px}#save-clock-input{margin-left:0}.time-keys{flex-wrap:wrap;gap:5px}.state-key{font-size:11px}#timing .panel-title{height:auto;min-height:48px;flex-wrap:wrap;padding:10px}.select-tools{flex-wrap:wrap}}

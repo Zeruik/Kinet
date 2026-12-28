@@ -1,5 +1,11 @@
 # Kinet · Change history / 版本历史
 
+## 0.2.0 · 2026-12-28
+
+Indexed archives, causal clock estimates, an interactive timing trial, append-only label journals, subject grouping, and an offline version manager. [Guide](docs/RUNTIME.md). The 0.1.0 demo remains verifiable.
+
+新增多批次档案与恢复、时钟不确定度、可审计标注、主体分组、离线并存升级与回退。保留旧版复算能力。
+
 ## 0.1.0 · 2026-12-27
 
 The first end-to-end software release includes timestamped CSV and JSON captures, explicit clock domains, arrival-aware 20 Hz alignment, timed replay, a bilingual browser workbench, interval labels, trajectory-level train/test splits, a velocity baseline and a portable affine model. Offline commands generate and verify a complete synthetic experiment. The independent figure-eight example and demonstration archive carry MIT terms.

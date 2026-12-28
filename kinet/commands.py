@@ -1,0 +1,207 @@
+"""Versioned recording tools, kept separate from the original flat CLI."""
+
+from __future__ import annotations
+
+import itertools
+import math
+from pathlib import Path
+import sys
+import time
+
+from . import core
+from .workspace import Workspace, decode, encode
+
+
+def register(sub):
+    logs = sub.add_parser("journal", help="audit edits and restore local annotation history")
+    actions = logs.add_subparsers(dest="operation", required=True)
+    for name in ("init", "show", "apply", "undo", "redo", "recover"):
+        cmd = actions.add_parser(name)
+        cmd.add_argument("file", type=Path, help="source recording")
+        cmd.add_argument("journal", type=Path, help="append-only .jsonl file")
+        if name == "apply":
+            cmd.add_argument("labels", type=Path, help="replacement Kinet labels snapshot")
+        if name in ("apply", "undo", "redo", "show"):
+            cmd.add_argument("--head", required=name != "show",
+                             help="expected journal head from the previous command")
+        if name in ("show", "recover"):
+            cmd.add_argument("-o", "--out", type=Path, required=name == "recover",
+                             help="new snapshot (show) or new valid prefix (recover)")
+
+    store = sub.add_parser("archive", help="record and seek append-only sensor archives")
+    actions = store.add_subparsers(dest="operation", required=True)
+    cmd = actions.add_parser("stream", help="write one receipt-ordered NDJSON run")
+    cmd.add_argument("file", type=Path)
+    cmd.add_argument("--run", default="run1")
+    cmd.add_argument("-o", "--out", type=Path, help="new file, otherwise stdout")
+    for name in ("pack", "ingest", "inspect", "query", "extract", "recover", "reindex"):
+        cmd = actions.add_parser(name)
+        cmd.add_argument("path", type=Path, help="archive directory")
+        if name in ("pack", "ingest"):
+            cmd.add_argument("--codec", choices=("raw", "zlib"), default="zlib")
+        if name == "pack":
+            cmd.add_argument("recordings", type=Path, nargs="+")
+            cmd.add_argument("--run", action="append",
+                             help="repeat once per recording, default run1, run2, ...")
+        if name == "ingest":
+            cmd.add_argument("--input", type=Path, help="framed NDJSON, default stdin")
+        if name == "inspect":
+            cmd.add_argument("--deep", action="store_true", help="verify every stored block")
+        if name in ("query", "extract"):
+            cmd.add_argument("run")
+        if name == "query":
+            cmd.add_argument("seq")
+            cmd.add_argument("--stream", choices=list(core.UNITS))
+            cmd.add_argument("--clock", choices=("received", "capture"), default="received")
+            cmd.add_argument("--start-ns", type=int, default=0, help="inclusive")
+            cmd.add_argument("--end-ns", type=int, default=2**63-1, help="exclusive")
+            cmd.add_argument("--limit", type=int, default=100)
+            cmd.add_argument("--no-index", action="store_true", help="reference scan")
+            cmd.add_argument("--speed", type=float, default=0, help="0 = immediate, 1 = timed")
+        if name in ("extract", "recover"):
+            cmd.add_argument("-o", "--out", type=Path, required=True)
+
+    clock = sub.add_parser("clock", help="estimate clock uncertainty from prior sync anchors")
+    actions = clock.add_subparsers(dest="operation", required=True)
+    cmd = actions.add_parser("demo", help="generate synthetic inputs without hidden truth")
+    cmd.add_argument("--scenario", default="clean")
+    cmd.add_argument("--drift-ppm", type=int, default=250)
+    cmd.add_argument("--seed", type=int, default=42)
+    cmd.add_argument("-o", "--out", type=Path, required=True)
+    cmd = actions.add_parser("run", help="emit causal decisions as JSON lines")
+    cmd.add_argument("file", type=Path, help="NDJSON events and anchors")
+    cmd.add_argument("-o", "--out", type=Path, help="optional new decision log")
+    actions.add_parser("benchmark", help="measure on synthetic drift and outage scenarios")
+
+
+def _journal(a):
+    from .cli import emit, load, read, write
+    from .journal import Journal
+
+    ws = Workspace(load(a.file))
+    op = a.operation
+    if op == "recover":
+        with a.journal.open("rb") as source:
+            from .journal import MAX_BYTES
+            raw = source.read(MAX_BYTES + 1)
+        log = Journal.parse(ws.source_id, ws.by_seq, raw, prefix=True)
+        write(a.out, log.export())
+        emit({**log.summary(), "discarded_bytes": len(raw) - log.summary()["bytes"],
+              "labels": len(log.labels)})
+        return
+    ws.bind_journal(a.journal, create=op == "init", expect_head=getattr(a, "head", None))
+    if op == "apply":
+        ws.replace_labels(decode(read(a.labels)), ws.revision)
+    elif op in ("undo", "redo"):
+        ws.journal.apply(op, ws.revision)
+    elif op == "show" and a.out:
+        write(a.out, ws.export("labels"))
+    emit({**ws.journal.summary(), "source_id": ws.source_id,
+          "labels": len(ws.labels), "recent": ws.journal.history(10)})
+
+
+def _recordings(a):
+    from .cli import load
+    ids = a.run if a.run is not None else [f"run{i+1}" for i in range(len(a.recordings))]
+    if len(ids) != len(a.recordings) or len(set(ids)) != len(ids):
+        raise ValueError("Choose one distinct run identifier per recording.")
+    for name in ids:
+        core._identifier(name, "run")
+    return ((name, load(file)) for name, file in zip(ids, a.recordings, strict=True))
+
+
+def _play(rows, clock, speed, *, now=time.perf_counter_ns, sleep=time.sleep):
+    """Schedule lazily against one origin. Processing time never adds to the period."""
+    if not math.isfinite(speed) or (speed != 0 and not .01 <= speed <= 1000):
+        raise ValueError("Choose 0 for immediate playback or a rate between 0.01 and 1000.")
+    origin = None
+    for row in rows:
+        stamp = row["received_ns" if clock == "received" else "t_ns"]
+        if origin is None:
+            origin = stamp
+            start = now()
+        if speed:
+            deadline = start + round((stamp - origin) / speed)
+            while (delay := deadline - now()) > 0:
+                sleep(delay / core.NS)
+        yield row
+
+
+def _archive(a):
+    from . import archive
+    from .cli import emit, kind, load, write
+
+    op = a.operation
+    if op == "stream":
+        lines = archive.ndjson(a.run, load(a.file))
+        if a.out:
+            from .cli import write_lines
+            emit({"lines": write_lines(a.out, lines, binary=True)})
+        else:
+            for raw in lines:
+                sys.stdout.buffer.write(raw)
+        return
+    if op == "pack":
+        emit(archive.create(a.path, _recordings(a), codec=a.codec))
+    elif op == "ingest":
+        if a.input:
+            if not a.input.is_file():
+                raise ValueError("Choose a regular NDJSON input file.")
+            with a.input.open("rb") as stream:
+                emit(archive.ingest(a.path, stream, codec=a.codec))
+        else:
+            emit(archive.ingest(a.path, sys.stdin.buffer, codec=a.codec))
+    elif op == "inspect":
+        emit(archive.inspect(a.path, deep=a.deep))
+    elif op == "extract":
+        recording = archive.read(a.path, a.run)
+        write(a.out, core.dumps(recording, kind(a.out)))
+        emit({"events": len(recording["events"]), "run_id": a.run})
+    elif op == "query":
+        if a.limit < 1 or a.start_ns < 0 or not a.start_ns < a.end_ns <= 2**63-1:
+            raise ValueError("Use a positive limit and a nonempty half-open interval.")
+        rows = archive.query(a.path, a.run, a.seq, a.start_ns, a.end_ns,
+                             stream=a.stream, clock=a.clock, indexed=not a.no_index)
+        for row in _play(itertools.islice(rows, a.limit), a.clock, a.speed):
+            print(encode(row), end="", flush=True)
+    elif op == "recover":
+        emit(archive.recover(a.path, a.out))
+    elif op == "reindex":
+        emit(archive.reindex(a.path))
+
+
+def _records(handle):
+    while raw := handle.readline(8193):
+        if len(raw) > 8192:
+            raise ValueError("Clock input line exceeds 8 KiB.")
+        yield decode(raw.decode("utf-8"))
+
+
+def _clock(a):
+    from . import clocks
+    from .cli import emit, write
+    if a.operation == "benchmark":
+        emit(clocks.benchmark())
+    elif a.operation == "demo":
+        if a.scenario not in clocks.SCENARIOS:
+            raise ValueError("Choose a scenario from " + ", ".join(clocks.SCENARIOS))
+        records = clocks.demo(scenario=a.scenario, drift_ppm=a.drift_ppm, seed=a.seed)
+        write(a.out, "".join(encode(r) for r in records))
+        emit({"scenario": a.scenario, "records": len(records)})
+    else:
+        if not a.file.is_file():
+            raise ValueError("Choose a regular input file.")
+        with a.file.open("rb") as source:
+            results = clocks.run(_records(source))
+            if a.out:
+                # Stream through a private staging file. The caller chooses
+                # the output location expressly, never an input data field.
+                from .cli import write_lines
+                emit({"decisions": write_lines(a.out, results)})
+            else:
+                for row in results:
+                    print(encode(row), end="", flush=True)
+
+
+def dispatch(a):
+    return {"journal": _journal, "archive": _archive, "clock": _clock}[a.command](a)

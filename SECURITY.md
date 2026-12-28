@@ -1,4 +1,4 @@
-# Kinet 0.1.0 · Safe use / 安全使用
+# Kinet 0.2.0 · Safe use / 安全使用
 
 For a private report, contact [TechABJ](mailto:zeruik@qq.com). Include the version, operating system, steps using synthetic data, observed behavior and the smallest harmless reproducer. Omit session links, credentials, host paths, unredacted logs, private recordings and personal identifiers. Avoid posting sensitive details in public issues.
 
@@ -12,6 +12,6 @@ For a private report, contact [TechABJ](mailto:zeruik@qq.com). Include the versi
 - Use only reviewed data. The 16 MiB recording limit bounds input bytes. Parsing, images, alignment and training allocate additional memory. JSON model bundles contain numbers and schema fields. A checksum only detects changes relative to a trusted reference.
 - Keep programs, projects and backups separate. Save labels before stopping. Closing a browser tab alone can leave the server running. Choose **Kinet → Stop session** or stop it from the terminal.
 - There is no automatic updater. Verify the release source, manifest and archive digest before executing. Respect OS warnings and local policy. Project launchers and packages are unsigned. Use an isolated folder without concurrent writers for installation and uninstallation.
-- Kinet 0.1.0 performs offline analysis only. It has no device, motor, message broker or camera connection. Do not use these example forecasts as control signals.
+- Kinet 0.2.0 performs offline analysis only. It has no device, motor, message broker or camera connection. Do not use these example forecasts as control signals.
 
 仅在可信本机上运行。桌面版只监听 IPv4 回环，程序每次启动生成会话凭据。不要转发端口或分享网址。浏览器历史、下载和扩展由本机环境管理。上传文件按数据处理，录制文件上限为 16 MiB，实际内存需求更高。程序默认不访问外网，不收集遥测，不自动更新。仅关闭标签页可能留下服务进程，请先导出标注，再在 Kinet 菜单停止会话。发布物未签名，请核对来源与摘要，在独占目录中安装。示例预测仅供离线分析，不可用于控制设备。

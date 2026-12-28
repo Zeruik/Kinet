@@ -13,7 +13,7 @@ import {once} from "node:events";
 
 const env=process.env;
 const startup={};
-const [archive="dist/kinet-0.1.0.pyz",mode="full"]=process.argv.slice(2);
+const [archive="dist/kinet-0.2.0.pyz",mode="full"]=process.argv.slice(2);
 if(!env.KINET_BROWSER)throw Error("Set KINET_BROWSER to an installed Chromium executable");
 const root=process.cwd(), work=path.resolve(".work","ui");
 await fs.mkdir(work,{recursive:true});
@@ -43,18 +43,19 @@ async function launch(){
   const launched=performance.now();
   const opts={windowsHide:true,cwd:root,stdio:["ignore","pipe","pipe"]};
   const python=["-I","-S","-B","-X","utf8"];
+  const extra=mode==="archive"?["--archive",env.KINET_ARCHIVE,"--run","demo"]:[];
   if(archive.toLowerCase().endsWith(".exe")){
     assert.equal(path.basename(archive),"Kinet-Desktop.exe");
-    server=spawn(path.resolve(archive),["--no-browser"],opts);
+    server=spawn(path.resolve(archive),["--no-browser",...extra],opts);
   } else if(env.KINET_WSL_DISTRO){
     const relative=path.relative(root,path.resolve(archive));
     assert.ok(!relative.startsWith("..")&&!path.isAbsolute(relative));
     const account=env.KINET_WSL_USER?["--user",env.KINET_WSL_USER]:[];
     server=spawn("wsl.exe",["-d",env.KINET_WSL_DISTRO,...account,"--cd",root,"--exec",
-      "python3",...python,relative.split(path.sep).join("/"),"desktop","--no-browser"],opts);
+      "python3",...python,relative.split(path.sep).join("/"),"desktop","--no-browser",...extra],opts);
   } else {
     if(!env.KINET_PYTHON)throw Error("Set KINET_PYTHON to the Python interpreter path");
-    server=spawn(env.KINET_PYTHON,[...python,path.resolve(archive),"desktop","--no-browser"],opts);
+    server=spawn(env.KINET_PYTHON,[...python,path.resolve(archive),"desktop","--no-browser",...extra],opts);
   }
   let ready="",failed=false;
   server.on("error",()=>failed=true);
@@ -210,6 +211,10 @@ async function finish(){
     if(server.exitCode===null)await Promise.race([once(server,"exit"),delay(2500)]);
   }
   if(server?.exitCode===null)server.kill();
+  // A descendant can inherit a pipe after the test process has already exited.
+  for(const child of [server,browser]){
+    for(const pipe of child?.stdio||[])pipe?.destroy();
+  }
 }
 try{
   await launch();
@@ -217,6 +222,24 @@ try{
   else if(mode==="site")await site();
   else await smoke();
   if(mode==="full")await exercise();
+  if(mode==="archive"){
+    await click("#archive-open");await click("#run-query");
+    await wait(()=>visible("[data-packet]"),"arrival results");
+    await shot("archive");await click("[data-packet] button");
+    await wait(async()=>!await visible("#dialog"),"jump");
+    await click("[data-nav=data]");await click("#groups");await click("#template");
+    const map=JSON.parse(await output("kinet-groups.json"));
+    map.subjects.S002=map.subjects.S001;
+    const input=path.join(run,"test-groups.json");
+    await fs.writeFile(input,JSON.stringify(map));
+    await click("#groups");await upload("#groups-file",input);
+    await wait(async()=>await dom("document.querySelector('#data').textContent.includes('Holdout by subject')"),"group import");
+    await shot("grouping");
+    await click("#archive-open");await click("#run-list");await key("End","End",35);await key("Enter","Enter",13);
+    await click("#select-run");await wait(async()=>!await visible("#dialog"),"archive switching");
+    assert.equal(await dom(q("#seq")+".options.length"),5);
+    await click("#archive-open");await click("#run-query");await shot("second-run");await click("#close");
+  }
   if(mode==="profile")await profileUI();
   if(mode!=="brand"&&mode!=="site"){
     await click("#brand");await click("#stop-session");await click("#cancel");
@@ -244,7 +267,7 @@ async function site(){
   await wait(()=>dom("document.readyState==='complete' && typeof document.getElementById('lang')?.onclick==='function' && document.getElementById('screen')?.naturalWidth===1440"),"homepage");
   await enterEnglish();
   await noOverflow();await shot("site-desktop");
-  for(const view of ["dataset","learning","deployment","replay"]){
+  for(const view of ["timing","dataset","learning","deployment","replay"]){
     await click("[data-view="+view+"]");
     await wait(()=>dom("document.getElementById('screen').complete && document.getElementById('screen').naturalWidth===1440"),"loaded screenshot");
     assert.ok((await attr("#full","href")).includes(view));
@@ -255,9 +278,9 @@ async function site(){
   const downloads=await dom("Array.from(document.querySelectorAll('#downloads a[href*=\"/releases/download/\"]'), a=>a.href)");
   assert.equal(downloads.length,4);
   for(const link of downloads){
-    assert.ok(link.startsWith("https://github.com/Zeruik/Kinet/releases/download/v0.1.0/"));
+    assert.ok(link.startsWith("https://github.com/Zeruik/Kinet/releases/download/v0.2.0/"));
     const artifact=path.basename(new URL(link).pathname);
-    assert.ok(["SHA256SUMS","kinet-0.1.0.pyz","kinet-0.1.0-windows-x64.zip","kinet-0.1.0-demo.zip"].includes(artifact));
+    assert.ok(["SHA256SUMS","kinet-0.2.0.pyz","kinet-0.2.0-windows-x64.zip","kinet-0.2.0-demo.zip"].includes(artifact));
   }
   await resize(390,844);await noOverflow();await shot("site-narrow");
   await click(".button");await wait(()=>dom("location.hash==='#downloads'"),"download section");
@@ -277,6 +300,17 @@ async function brand(){
   }
 }
 async function exercise(){
+  await click("[data-nav=timing]");await noOverflow();
+  await wait(()=>visible("#timing-chart"),"timing chart");
+  assert.equal(await dom(q("#scenario")+".value"),"outage");
+  await click("#timing-chart",.55,.5);assert.ok(await dom("document.querySelector('#timing-chart').getBoundingClientRect().top>100"));await shot("timing");
+  await click("#save-clock-input");
+  const events=(await output("kinet-clock-outage-records.jsonl")).toString().trim().split("\n").map(JSON.parse);
+  assert.equal(events.length,499);assert.ok(events.every(row=>!("truth_ns" in row)));
+  await click("#lab-next");await click("#lab-prev");
+  await click("#lang");await resize(390,844);await noOverflow();await shot("timing-narrow");
+  await resize(1440,900);await click("#lang");
+  await click("[data-nav=replay]");
   const tab=async name=>{
     await click("[data-nav="+name+"]");
     await wait(()=>visible("#"+name),"open "+name);
@@ -321,6 +355,11 @@ async function exercise(){
   assert.equal(await text("#label-count"),"0");
   await fill("#to","2");await click("#save");
   await wait(async()=>await text("#label-count")==="1","saved label");
+  await click("#undo");assert.equal(await text("#label-count"),"0");
+  await click("#redo");assert.equal(await text("#label-count"),"1");
+  await click("#open-history");await shot("history");await click("#save-history");await click("#get-journal");
+  const audit=await output("kinet-journal.jsonl");
+  assert.equal(audit.toString().trim().split("\n").length,4);
   await fill("#label-query","转向");assert.equal(await visible(".jump"),true);
   await click("[data-edit]");await fill("#label-text","Turn · 转向 A");await click("#save");
   await wait(async()=>!await visible("#dialog"),"edited label");
