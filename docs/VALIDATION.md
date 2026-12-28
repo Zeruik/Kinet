@@ -132,3 +132,20 @@ estimate uses rank 19 of 20 per mode.
 两批次频繁复用时受益，跨批次切换时两组 p95 均退化。仅比较同一行的配对实验。
 样本量小，存在空窗口，32 批次仅检索前 20 批，重复录制不能代表独立真实轨迹。
 未测峰值内存。缓存只存在于实验进程，未进入发布版。
+
+## Development · Archive storage / 档案存储
+
+[25161d6 verification](https://github.com/Zeruik/Kinet/actions/runs/52200560291)
+ran 150 tests each on Windows Server 2025, Ubuntu 24.04 x64 and Ubuntu ARM64.
+Both x64 Chrome storage sessions made 20 local requests each with no external
+requests or script errors. The ARM job exercised the storage tests without a GUI.
+The previous storage benchmark remains reproducible and no longer runs on each push.
+
+本机 Windows 和非 root WSL 分别安装开发包后使用独立 Edge 无头会话，最终各
+22 和 25 个本地请求。预览取消未创建目标。确认后比较三个文件摘要，复查时
+不再提供覆盖按钮。首次 Windows 编写期间发现停止请求分支重复，运行前已修正。
+首次 WSL 界面复制因禁止覆盖重命名不受支持而回滚，兼容路径复测成功。
+正式 0.2.0 PYZ 深检两个副本，均为 1490 条事件、15 块、已封存、索引已验证。
+卸载两个复测安装后副本保留。独立测试注入容量不足、同步失败、写入途中取消、
+目标抢占、回执发布失败、来源变化及副本索引损坏。未操作真实设备。
+未实测真正跨盘、断电恢复或原生 Linux 桌面。

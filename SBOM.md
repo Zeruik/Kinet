@@ -30,3 +30,5 @@ Development branch validation uses host-provided Xvfb and xvfb-run for a virtual
 X11 display. These test tools are not distributed with Kinet. The optional offline
 layout and measurement code introduce no third-party runtime packages.
 开发分支使用运行器预装的虚拟 X11 测试工具，不随包分发。本次未改变现有发布资产。
+
+Development storage diagnostics and copying use Python standard library modules including ctypes for Windows drive hints and Linux no-replace rename. No new bundled libraries or changes to third-party attribution. 开发分支未新增随包分发的第三方依赖。

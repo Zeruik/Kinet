@@ -23,3 +23,7 @@ c4a50b71987899b83ca8a33df0c4d230ea3d76a819b75ae1385bb69e57593a6f  lifecycle.py
 ```
 
 © 2026 TechABJ · zeruik@qq.com
+
+## Unreleased / 开发中
+
+[Archive storage / 档案存储](COPY.md) adds read-only diagnostics and explicit, verified synthetic copies. Existing 0.2.0 readers can open these archives. 尚未发布，原版附件不变。
