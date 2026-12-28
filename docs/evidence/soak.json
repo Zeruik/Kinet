@@ -1,0 +1,554 @@
+{
+  "win": [
+    {
+      "encode_ns": 433377600,
+      "encode_calls": 33063,
+      "write_ns": 2401846000,
+      "write_calls": 263,
+      "logical_bytes": 1540482,
+      "sync_ns": 4966824600,
+      "sync_calls": 186,
+      "decode_ns": 824374900,
+      "decode_calls": 32844,
+      "producer_encode_ns": 475801000,
+      "copy_ns": 60085900,
+      "elapsed_ns": 27845740800,
+      "cpu_ns": 7093750000,
+      "peak_bytes": 28241920,
+      "sent": 32781,
+      "input_sha256": "438926e21517c1055121a37475f2747f16cfae1bc2807b208808a85d8783a036",
+      "recover_ns": 4218714600,
+      "epochs": 16,
+      "batch": 0,
+      "verified_receipts": 0,
+      "confirmed": 0,
+      "recovered": 32576,
+      "unconfirmed": 32781,
+      "missing": 205,
+      "eps": 1177.24,
+      "host": "win32",
+      "python": "3.12.10",
+      "sync_ms": [
+        0.8219,
+        135.0601,
+        530.5862
+      ],
+      "burst_ms": [
+        8.0953,
+        15.3451,
+        245.6509
+      ]
+    },
+    {
+      "encode_ns": 463484800,
+      "encode_calls": 33933,
+      "write_ns": 5335800,
+      "write_calls": 1568,
+      "logical_bytes": 1912344,
+      "sync_ns": 16496941600,
+      "sync_calls": 1056,
+      "decode_ns": 837797300,
+      "decode_calls": 33372,
+      "producer_encode_ns": 487738000,
+      "copy_ns": 63871200,
+      "elapsed_ns": 37857123100,
+      "cpu_ns": 7484375000,
+      "peak_bytes": 28590080,
+      "sent": 32781,
+      "input_sha256": "438926e21517c1055121a37475f2747f16cfae1bc2807b208808a85d8783a036",
+      "recover_ns": 4249465400,
+      "epochs": 16,
+      "batch": 64,
+      "verified_receipts": 512,
+      "confirmed": 32768,
+      "recovered": 32768,
+      "unconfirmed": 13,
+      "missing": 13,
+      "eps": 865.91,
+      "host": "win32",
+      "python": "3.12.10",
+      "sync_ms": [
+        0.7237,
+        115.7738,
+        349.0992
+      ],
+      "marker_ms": [
+        2.0035,
+        228.7,
+        655.5335
+      ],
+      "oldest_ms": [
+        10.5139,
+        235.3088,
+        661.3779
+      ],
+      "burst_ms": [
+        10.5207,
+        235.3181,
+        661.3855
+      ]
+    },
+    {
+      "encode_ns": 497506900,
+      "encode_calls": 33165,
+      "write_ns": 12094000,
+      "write_calls": 416,
+      "logical_bytes": 1596565,
+      "sync_ns": 9319639200,
+      "sync_calls": 288,
+      "decode_ns": 890115600,
+      "decode_calls": 32988,
+      "producer_encode_ns": 536821500,
+      "copy_ns": 69831700,
+      "elapsed_ns": 31305029900,
+      "cpu_ns": 7906250000,
+      "peak_bytes": 28155904,
+      "sent": 32781,
+      "input_sha256": "438926e21517c1055121a37475f2747f16cfae1bc2807b208808a85d8783a036",
+      "recover_ns": 8003633600,
+      "epochs": 16,
+      "batch": 256,
+      "verified_receipts": 128,
+      "confirmed": 32768,
+      "recovered": 32768,
+      "unconfirmed": 13,
+      "missing": 13,
+      "eps": 1047.15,
+      "host": "win32",
+      "python": "3.12.10",
+      "sync_ms": [
+        0.6601,
+        149.6666,
+        634.6224
+      ],
+      "burst_ms": [
+        9.4318,
+        59.3575,
+        500.2913
+      ],
+      "marker_ms": [
+        2.9065,
+        292.5164,
+        921.9319
+      ],
+      "oldest_ms": [
+        119.6567,
+        418.8642,
+        1059.9057
+      ]
+    },
+    {
+      "encode_ns": 662645100,
+      "encode_calls": 33171,
+      "write_ns": 15092200,
+      "write_calls": 425,
+      "logical_bytes": 1599140,
+      "sync_ns": 7690798700,
+      "sync_calls": 294,
+      "decode_ns": 1278834700,
+      "decode_calls": 32988,
+      "producer_encode_ns": 762571000,
+      "copy_ns": 79038400,
+      "elapsed_ns": 32246540600,
+      "cpu_ns": 8156250000,
+      "peak_bytes": 28598272,
+      "sent": 32781,
+      "input_sha256": "438926e21517c1055121a37475f2747f16cfae1bc2807b208808a85d8783a036",
+      "recover_ns": 5449498200,
+      "epochs": 16,
+      "batch": 256,
+      "verified_receipts": 128,
+      "confirmed": 32768,
+      "recovered": 32768,
+      "unconfirmed": 13,
+      "missing": 13,
+      "eps": 1016.57,
+      "host": "win32",
+      "python": "3.12.10",
+      "sync_ms": [
+        0.6873,
+        154.0588,
+        538.0992
+      ],
+      "burst_ms": [
+        11.5943,
+        43.2936,
+        298.0831
+      ],
+      "marker_ms": [
+        3.4674,
+        277.1317,
+        898.0181
+      ],
+      "oldest_ms": [
+        133.1419,
+        405.8683,
+        1016.4892
+      ]
+    },
+    {
+      "encode_ns": 759105900,
+      "encode_calls": 33933,
+      "write_ns": 8460600,
+      "write_calls": 1568,
+      "logical_bytes": 1912344,
+      "sync_ns": 6385077000,
+      "sync_calls": 1056,
+      "decode_ns": 1356173100,
+      "decode_calls": 33372,
+      "producer_encode_ns": 757523100,
+      "copy_ns": 97648500,
+      "elapsed_ns": 31502626300,
+      "cpu_ns": 9781250000,
+      "peak_bytes": 28012544,
+      "sent": 32781,
+      "input_sha256": "438926e21517c1055121a37475f2747f16cfae1bc2807b208808a85d8783a036",
+      "recover_ns": 7469396600,
+      "epochs": 16,
+      "batch": 64,
+      "verified_receipts": 512,
+      "confirmed": 32768,
+      "recovered": 32768,
+      "unconfirmed": 13,
+      "missing": 13,
+      "eps": 1040.58,
+      "host": "win32",
+      "python": "3.12.10",
+      "sync_ms": [
+        1.007,
+        9.2814,
+        124.0802
+      ],
+      "marker_ms": [
+        2.9792,
+        23.1015,
+        220.6211
+      ],
+      "oldest_ms": [
+        15.8737,
+        51.7804,
+        229.7986
+      ],
+      "burst_ms": [
+        15.9305,
+        51.8038,
+        229.8087
+      ]
+    },
+    {
+      "encode_ns": 792771900,
+      "encode_calls": 33089,
+      "write_ns": 12225400,
+      "write_calls": 302,
+      "logical_bytes": 1557811,
+      "sync_ns": 2406788400,
+      "sync_calls": 212,
+      "decode_ns": 1487051000,
+      "decode_calls": 32844,
+      "producer_encode_ns": 895563900,
+      "copy_ns": 113368200,
+      "elapsed_ns": 28580772300,
+      "cpu_ns": 10484375000,
+      "peak_bytes": 27881472,
+      "sent": 32781,
+      "input_sha256": "438926e21517c1055121a37475f2747f16cfae1bc2807b208808a85d8783a036",
+      "recover_ns": 12527578300,
+      "epochs": 16,
+      "batch": 0,
+      "verified_receipts": 0,
+      "confirmed": 0,
+      "recovered": 32704,
+      "unconfirmed": 32781,
+      "missing": 77,
+      "eps": 1146.96,
+      "host": "win32",
+      "python": "3.12.10",
+      "sync_ms": [
+        0.8417,
+        100.9233,
+        145.2513
+      ],
+      "burst_ms": [
+        14.9884,
+        33.6261,
+        85.029
+      ]
+    }
+  ],
+  "wsl": [
+    {
+      "encode_ns": 290451198,
+      "encode_calls": 33035,
+      "write_ns": 1385699215,
+      "write_calls": 221,
+      "logical_bytes": 1516272,
+      "sync_ns": 4045701539,
+      "sync_calls": 158,
+      "decode_ns": 518425901,
+      "decode_calls": 32844,
+      "producer_encode_ns": 363378985,
+      "copy_ns": 73107156,
+      "elapsed_ns": 24602136033,
+      "cpu_ns": 5471666283,
+      "peak_bytes": 26886144,
+      "sent": 32781,
+      "input_sha256": "438926e21517c1055121a37475f2747f16cfae1bc2807b208808a85d8783a036",
+      "recover_ns": 6071185696,
+      "epochs": 16,
+      "batch": 0,
+      "verified_receipts": 0,
+      "confirmed": 0,
+      "recovered": 32320,
+      "unconfirmed": 32781,
+      "missing": 461,
+      "eps": 1332.45,
+      "host": "linux",
+      "python": "3.12.3",
+      "sync_ms": [
+        14.6238,
+        72.6073,
+        207.685
+      ],
+      "burst_ms": [
+        5.6336,
+        56.7578,
+        111.8519
+      ]
+    },
+    {
+      "encode_ns": 342696874,
+      "encode_calls": 33933,
+      "write_ns": 80833961,
+      "write_calls": 1568,
+      "logical_bytes": 1912344,
+      "sync_ns": 9165382093,
+      "sync_calls": 1056,
+      "decode_ns": 572447936,
+      "decode_calls": 33372,
+      "producer_encode_ns": 365263784,
+      "copy_ns": 71391821,
+      "elapsed_ns": 28382702920,
+      "cpu_ns": 6045553332,
+      "peak_bytes": 26857472,
+      "sent": 32781,
+      "input_sha256": "438926e21517c1055121a37475f2747f16cfae1bc2807b208808a85d8783a036",
+      "recover_ns": 8997994507,
+      "epochs": 16,
+      "batch": 64,
+      "verified_receipts": 512,
+      "confirmed": 32768,
+      "recovered": 32768,
+      "unconfirmed": 13,
+      "missing": 13,
+      "eps": 1154.96,
+      "host": "linux",
+      "python": "3.12.3",
+      "sync_ms": [
+        5.3885,
+        21.4872,
+        82.3668
+      ],
+      "marker_ms": [
+        12.5038,
+        43.8213,
+        129.4155
+      ],
+      "oldest_ms": [
+        18.6548,
+        49.8489,
+        134.4191
+      ],
+      "burst_ms": [
+        18.6849,
+        49.866,
+        134.4388
+      ]
+    },
+    {
+      "encode_ns": 287121224,
+      "encode_calls": 33165,
+      "write_ns": 1472810156,
+      "write_calls": 416,
+      "logical_bytes": 1596565,
+      "sync_ns": 3756997266,
+      "sync_calls": 288,
+      "decode_ns": 504698281,
+      "decode_calls": 32988,
+      "producer_encode_ns": 342366238,
+      "copy_ns": 66901668,
+      "elapsed_ns": 23923866282,
+      "cpu_ns": 5316057633,
+      "peak_bytes": 26853376,
+      "sent": 32781,
+      "input_sha256": "438926e21517c1055121a37475f2747f16cfae1bc2807b208808a85d8783a036",
+      "recover_ns": 6828785450,
+      "epochs": 16,
+      "batch": 256,
+      "verified_receipts": 128,
+      "confirmed": 32768,
+      "recovered": 32768,
+      "unconfirmed": 13,
+      "missing": 13,
+      "eps": 1370.22,
+      "host": "linux",
+      "python": "3.12.3",
+      "sync_ms": [
+        7.9898,
+        32.9575,
+        115.0812
+      ],
+      "burst_ms": [
+        5.7125,
+        54.5263,
+        90.8067
+      ],
+      "marker_ms": [
+        30.5663,
+        70.5416,
+        234.9425
+      ],
+      "oldest_ms": [
+        127.2372,
+        169.2614,
+        333.0809
+      ]
+    },
+    {
+      "encode_ns": 256052281,
+      "encode_calls": 33165,
+      "write_ns": 496615425,
+      "write_calls": 416,
+      "logical_bytes": 1596565,
+      "sync_ns": 2152883046,
+      "sync_calls": 288,
+      "decode_ns": 448438584,
+      "decode_calls": 32988,
+      "producer_encode_ns": 297115428,
+      "copy_ns": 51566133,
+      "elapsed_ns": 20232441109,
+      "cpu_ns": 4675850297,
+      "peak_bytes": 26918912,
+      "sent": 32781,
+      "input_sha256": "438926e21517c1055121a37475f2747f16cfae1bc2807b208808a85d8783a036",
+      "recover_ns": 2252507818,
+      "epochs": 16,
+      "batch": 256,
+      "verified_receipts": 128,
+      "confirmed": 32768,
+      "recovered": 32768,
+      "unconfirmed": 13,
+      "missing": 13,
+      "eps": 1620.22,
+      "host": "linux",
+      "python": "3.12.3",
+      "sync_ms": [
+        1.9727,
+        18.9266,
+        118.2063
+      ],
+      "burst_ms": [
+        5.594,
+        28.9403,
+        62.89
+      ],
+      "marker_ms": [
+        7.639,
+        53.1232,
+        204.8587
+      ],
+      "oldest_ms": [
+        106.1762,
+        152.4308,
+        303.9094
+      ]
+    },
+    {
+      "encode_ns": 221739426,
+      "encode_calls": 33933,
+      "write_ns": 32572550,
+      "write_calls": 1568,
+      "logical_bytes": 1912344,
+      "sync_ns": 6593609892,
+      "sync_calls": 1056,
+      "decode_ns": 374132734,
+      "decode_calls": 33372,
+      "producer_encode_ns": 229971655,
+      "copy_ns": 33485542,
+      "elapsed_ns": 23032891531,
+      "cpu_ns": 3598376993,
+      "peak_bytes": 26669056,
+      "sent": 32781,
+      "input_sha256": "438926e21517c1055121a37475f2747f16cfae1bc2807b208808a85d8783a036",
+      "recover_ns": 12155137257,
+      "epochs": 16,
+      "batch": 64,
+      "verified_receipts": 512,
+      "confirmed": 32768,
+      "recovered": 32768,
+      "unconfirmed": 13,
+      "missing": 13,
+      "eps": 1423.23,
+      "host": "linux",
+      "python": "3.12.3",
+      "sync_ms": [
+        1.5767,
+        15.4792,
+        113.7109
+      ],
+      "marker_ms": [
+        3.5717,
+        27.71,
+        213.2689
+      ],
+      "oldest_ms": [
+        7.1991,
+        32.983,
+        216.1031
+      ],
+      "burst_ms": [
+        7.2117,
+        32.9946,
+        216.1109
+      ]
+    },
+    {
+      "encode_ns": 365739854,
+      "encode_calls": 33041,
+      "write_ns": 244142077,
+      "write_calls": 230,
+      "logical_bytes": 1539178,
+      "sync_ns": 10078490020,
+      "sync_calls": 164,
+      "decode_ns": 629544471,
+      "decode_calls": 32844,
+      "producer_encode_ns": 413293911,
+      "copy_ns": 72987722,
+      "elapsed_ns": 29841531871,
+      "cpu_ns": 6626487367,
+      "peak_bytes": 26902528,
+      "sent": 32781,
+      "input_sha256": "438926e21517c1055121a37475f2747f16cfae1bc2807b208808a85d8783a036",
+      "recover_ns": 4297812336,
+      "epochs": 16,
+      "batch": 0,
+      "verified_receipts": 0,
+      "confirmed": 0,
+      "recovered": 32768,
+      "unconfirmed": 32781,
+      "missing": 13,
+      "eps": 1098.5,
+      "host": "linux",
+      "python": "3.12.3",
+      "sync_ms": [
+        5.5272,
+        247.1414,
+        835.7402
+      ],
+      "burst_ms": [
+        6.7212,
+        54.836,
+        270.8162
+      ]
+    }
+  ]
+}
