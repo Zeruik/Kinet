@@ -44,3 +44,5 @@
 24. [Batch experiments](SOAK.md) retain opt-in markers. Fewer syncs lowered logical bytes but raised oldest-event p99 on both systems. Keep the producer in charge of its latency budget. No default or release change.
 
 25. [Window replay](VISIBLE.md) requires an explicit visibility cutoff. Preserve capture replay defaults and Kinet/1 receipt semantics. Do not infer unseen samples or change stream clocks.
+
+26. [Predictor delivery](PREDICTOR.md) uses a separate, immutable delivery log per sealed sequence and consumer. Missing delivery stays unknown. Only whole completed cutoffs may advance the consumer watermark.

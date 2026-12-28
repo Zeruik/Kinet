@@ -70,6 +70,58 @@ class ArchiveTests(unittest.TestCase):
         self.path = self.root / "recording \u6863\u6848"
         self.out = self.root / "recovered"
 
+    def test_predictor_watermark_retry_and_hidden_gap(self):
+        r = fixture()
+        r["events"] = [pulse(0, 980, 983), pulse(1, 990, 992), pulse(2, 995, 996), pulse(3, 997, 998)]
+        archive.create(self.path, [("trial", r)], block_events=1)
+        events = [dict(stream="encoder", n=i, predictor_visible_ns=t*MS if t else None)
+                  for i, t in enumerate((985, 1008, 1000, None))]
+        args = self.path, "trial", "A"
+        before = tree(self.path)
+        q = archive.visibility_queue(*args, "model", events + [events[0]])
+        self.assertEqual(len(q["deliveries"]), 4)
+
+        def show(t, **kwargs):
+            return list(archive.replay_predictor(*args, 0, END, predictor="model", queue=q,
+                                                as_of_ns=t*MS, **kwargs))
+        self.assertEqual(show(984), [])
+        first = show(1000)
+        self.assertEqual([p["n"] for p in first], [0, 2])
+        self.assertEqual(first[1]["flags"], ["gap"])
+        self.assertEqual(first, show(1000, indexed=False))
+        second = show(1008, after_ns=1000*MS)
+        self.assertEqual([p["n"] for p in second], [1])
+        self.assertEqual(second[0]["flags"], ["late"])
+        self.assertEqual(second[0]["received_ns"], 992*MS)
+        self.assertEqual(second[0]["predictor_visible_ns"], 1008*MS)
+        self.assertEqual(first + second, show(2000))
+        self.assertEqual(show(1000, after_ns=1000*MS), [])
+        delays = []
+        list(core.replay(first + second, timeline="predictor", clock=lambda: 0, sleep=delays.append))
+        self.assertEqual(delays, [0.015, 0.023])
+        q["deliveries"].pop(1)
+        self.assertEqual(first, show(1000))
+        self.assertEqual(tree(self.path), before)
+
+    def test_predictor_fail_closed(self):
+        pulses(self.path)
+        args = self.path, "trial", "A"
+        a = dict(stream="encoder", n=0, predictor_visible_ns=0)
+        b = dict(stream="encoder", n=1, predictor_visible_ns=145*MS)
+        q = archive.visibility_queue(*args, "model", [a, b])
+        for wrong in (dict(b, n=True), dict(b, n=99), dict(b, predictor_visible_ns=144*MS),
+                      dict(b, predictor_visible_ns=False), dict(b, n=0), dict(b, extra=1)):
+            with self.assertRaises(ValueError):
+                archive.visibility_queue(*args, "model", [a, wrong])
+            with self.assertRaises(ValueError):
+                next(archive.replay_predictor(*args, 0, END, predictor="model", as_of_ns=END,
+                                             queue=dict(q, deliveries=[a, wrong])))
+        for patch in (dict(source_id="0"*64), dict(schema="kinet.visibility/2"),
+                      dict(run_id="other"), dict(seq="B"), dict(predictor="other")):
+            with self.assertRaises(ValueError):
+                next(archive.replay_predictor(*args, 0, END, predictor="model",
+                                             as_of_ns=END, queue=dict(q, **patch)))
+
     def test_visible_late_boundary_and_fallback(self):
         pulses(self.path)
         for indexed in (True, False):

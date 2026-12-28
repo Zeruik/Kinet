@@ -246,7 +246,7 @@ def replay(
     """Yield events on monotonic deadlines anchored to each sequence's start."""
     if type(speed) not in (int, float) or not (speed == 0 or 0.001 <= speed <= 1024):
         raise ValueError("Use speed 0 for immediate playback or a rate in [0.001, 1024]")
-    if timeline not in ("capture", "received"):
+    if timeline not in ("capture", "received", "predictor"):
         raise ValueError("Unknown replay timeline")
     if cancel is not None and cancel.is_set():
         return
@@ -259,8 +259,10 @@ def replay(
             raise ValueError("Expected a replay event")
         seq = _identifier(event.get("seq"), "seq")
         tick = _integer(event.get("t_ns"), "t_ns", 0, MAX_DURATION_NS)
-        if timeline == "received":
+        if timeline in ("received", "predictor"):
             tick = _integer(event.get("received_ns"), "received_ns", tick, tick + MAX_LATENCY_NS)
+        if timeline == "predictor":
+            tick = _integer(event.get("predictor_visible_ns"), "predictor_visible_ns", tick, _SAFE_INT)
         if current != seq:
             if seq in seen:
                 raise ValueError("Replay requires one contiguous block per sequence")

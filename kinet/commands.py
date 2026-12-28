@@ -34,7 +34,7 @@ def register(sub):
     cmd.add_argument("file", type=Path)
     cmd.add_argument("--run", default="run1")
     cmd.add_argument("-o", "--out", type=Path, help="new file, otherwise stdout")
-    for name in ("storage", "pack", "ingest", "inspect", "query", "extract", "recover", "reindex", "verify-receipt"):
+    for name in ("storage", "pack", "ingest", "inspect", "query", "extract", "recover", "reindex", "verify-receipt", "bind", "predict"):
         cmd = actions.add_parser(name)
         cmd.add_argument("path", type=Path, help="archive directory")
         if name in ("pack", "ingest"):
@@ -56,8 +56,20 @@ def register(sub):
             cmd.add_argument("--confirm", action="store_true", help="create a verified synthetic copy")
         if name == "inspect":
             cmd.add_argument("--deep", action="store_true", help="verify every stored block")
-        if name in ("query", "extract"):
+        if name in ("query", "extract", "bind", "predict"):
             cmd.add_argument("run")
+        if name in ("bind", "predict"):
+            cmd.add_argument("seq")
+            cmd.add_argument("predictor")
+            cmd.add_argument("file", type=Path, help="delivery list for bind, bound queue for predict")
+            if name == "bind":
+                cmd.add_argument("-o", "--out", type=Path, required=True)
+            else:
+                cmd.add_argument("--as-of-ns", type=int, required=True, help="inclusive delivery cutoff")
+                cmd.add_argument("--after-ns", type=int, help="exclusive previous completed cutoff")
+                cmd.add_argument("--start-ns", type=int, default=0)
+                cmd.add_argument("--end-ns", type=int, default=2**63-1)
+                cmd.add_argument("--speed", type=float, default=0)
         if name == "query":
             cmd.add_argument("seq")
             cmd.add_argument("--stream", choices=list(core.UNITS))
@@ -149,6 +161,20 @@ def _archive(a):
         else:
             for raw in lines:
                 sys.stdout.buffer.write(raw)
+        return
+    if op in ("bind", "predict"):
+        from .cli import read
+        data = decode(read(a.file))
+        if op == "bind":
+            if a.out.resolve().is_relative_to(a.path.resolve()):
+                raise ValueError("Keep predictor queues outside the archive")
+            queue = archive.visibility_queue(a.path, a.run, a.seq, a.predictor, data)
+            write(a.out, encode(queue))
+        else:
+            for packet in archive.replay_predictor(a.path, a.run, a.seq, a.start_ns, a.end_ns,
+                                                   predictor=a.predictor, queue=data,
+                                                   as_of_ns=a.as_of_ns, after_ns=a.after_ns, speed=a.speed):
+                print(encode(packet), end="", flush=True)
         return
     if op == "verify-receipt":
         from . import archive_store as store

@@ -409,6 +409,103 @@ def replay_window(path: Path, run_id: str, seq: str, start_ns: int, end_ns: int,
         yield from core.replay(selected(), speed, timeline="received", cancel=cancel)
 
 
+def _deliveries(queue, run_id, seq, predictor):
+    core._fields(queue, {"schema", "source_id", "run_id", "seq", "predictor", "deliveries"},
+                 "predictor queue")
+    require(queue["schema"] == "kinet.visibility/1" and store._digest(queue["source_id"]),
+            "Expected kinet.visibility/1 and a recording digest")
+    for key, expected in (("run_id", run_id), ("seq", seq), ("predictor", predictor)):
+        require(queue[key] == core._identifier(expected, key), "Wrong queue " + key)
+    rows = queue["deliveries"]
+    require(type(rows) is list and len(rows) <= core.MAX_EVENTS, "Invalid queue size")
+    mapping = {}
+    for row in rows:
+        core._fields(row, {"stream", "n", "predictor_visible_ns"}, "delivery")
+        stream = row["stream"]
+        require(type(stream) is str and stream in core.UNITS, "Unknown delivery stream")
+        key = stream, core._integer(row["n"], "n", 0, 2**32 - 1)
+        visible = row["predictor_visible_ns"]
+        if visible is not None:
+            core._integer(visible, "predictor_visible_ns", 0, core._SAFE_INT)
+        require(key not in mapping or mapping[key] == visible, "Conflicting delivery retry")
+        mapping[key] = visible
+    return mapping
+
+
+def visibility_queue(path, run_id, seq, predictor, deliveries):
+    """Validate a finite delivery log offline against one sealed Kinet/1 recording."""
+    info = run_info(path, run_id)
+    require(info["sealed"], "Queue binding needs a sealed run")
+    queue = dict(schema="kinet.visibility/1", source_id=info["source_id"], run_id=run_id,
+                 seq=seq, predictor=predictor, deliveries=deliveries)
+    mapping = _deliveries(queue, run_id, seq, predictor)
+    pending = mapping.copy()
+    for p in query(path, run_id, seq, 0, 2**63 - 1):
+        visible = pending.pop((p["stream"], p["n"]), None)
+        require(visible is None or visible >= p["received_ns"], "Delivery before reception")
+    require(not pending, "Unknown delivery key")
+    queue["deliveries"] = [dict(stream=s, n=n, predictor_visible_ns=t)
+                           for (s, n), t in sorted(mapping.items())]
+    return queue
+
+
+def replay_predictor(path, run_id, seq, start_ns, end_ns, *, predictor, queue, as_of_ns,
+                     speed=0, cancel=None, indexed=True, after_ns=None):
+    """Emit only explicitly delivered samples. No reception-time fallback or imputation."""
+    core._integer(start_ns, "start_ns", 0, 2**63 - 1)
+    core._integer(end_ns, "end_ns", start_ns, 2**63 - 1)
+    core._integer(as_of_ns, "as_of_ns", 0, 2**63 - 1)
+    if cancel is not None and cancel.is_set():
+        return
+    if after_ns is not None:
+        core._integer(after_ns, "after_ns", 0, as_of_ns)
+    times = _deliveries(queue, run_id, seq, predictor)
+    # Bind against the verified ledger without decoding the whole run for each replay.
+    scan = store.Audit(store.directory(path), limit=0)
+    source = None
+    for rec, _, _, _ in scan.scan():
+        if cancel is not None and cancel.is_set():
+            return
+        if rec["type"] == "end" and rec["run_id"] == run_id:
+            source = rec["source_id"]
+    require(source == queue["source_id"], "Queue does not match a sealed recording")
+    pending = {k: t for k, t in times.items() if t is not None and t <= as_of_ns}
+    ready = []
+    rows = query(path, run_id, seq, 0, min(as_of_ns + 1, 2**63 - 1), indexed=indexed)
+    with closing(rows):
+        for p in rows:
+            if cancel is not None and cancel.is_set():
+                return
+            visible = pending.pop((p["stream"], p["n"]), None)
+            if visible is None:
+                continue
+            require(visible >= p["received_ns"], "Delivery before reception")
+            # Arrival gap/late flags may describe packets still hidden from this consumer.
+            p["flags"] = [f for f in p["flags"] if f not in ("gap", "late")]
+            p.update(predictor_visible_ns=visible, predictor=predictor, run_id=run_id)
+            ready.append(p)
+    require(not pending, "Missing or premature delivery")
+    ready.sort(key=lambda p: (p["predictor_visible_ns"], p["received_ns"], p["stream"], p["n"]))
+
+    def selected():
+        high = {}
+        for packet in ready:
+            if cancel is not None and cancel.is_set():
+                return
+            s, n = packet["stream"], packet["n"]
+            prev = high.get(s, -1)
+            if n < prev:
+                packet["flags"].append("late")
+            elif n > prev + 1:
+                packet["flags"].append("gap")
+            high[s] = max(prev, n)
+            if (start_ns <= packet["t_ns"] < end_ns
+                    and (after_ns is None or packet["predictor_visible_ns"] > after_ns)):
+                yield packet
+
+    yield from core.replay(selected(), speed, timeline="predictor", cancel=cancel)
+
+
 def verify_receipt(path: Path, ack: dict) -> dict:
     """Match a saved block prefix, then finish validating the entire archive.
 
