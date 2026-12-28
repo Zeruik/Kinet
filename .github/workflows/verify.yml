@@ -52,6 +52,13 @@ jobs:
           KINET_DISPLAY=x11 xvfb-run -a -s "-screen 0 1600x1000x24 -nolisten tcp" node tools/ui-smoke.mjs ".work/installed package/kinet.pyz" archive
           python3 -I -S -B dist/install.py --uninstall --target ".work/installed package"
           test -f .work/demo/recording.json
+      - name: Compare Linux storage and anonymous files on the development branch
+        if: runner.os == 'Linux' && runner.arch == 'X64' && github.ref == 'refs/heads/development/k08-layout'
+        shell: bash
+        run: |
+          set -euo pipefail
+          stat -f -c 'trial filesystem %T' .
+          python3 -I -B -S tools/io_trial.py
       - name: Windows CLI, install and real Chromium session
         if: runner.os == 'Windows'
         shell: pwsh
