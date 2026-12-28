@@ -150,7 +150,7 @@ The previous storage benchmark remains reproducible and no longer runs on each p
 目标抢占、回执发布失败、来源变化及副本索引损坏。未操作真实设备。
 未实测真正跨盘、断电恢复或原生 Linux 桌面。
 
-## 0.2.1 · Release checks / 版本验收
+## 0.2.2 · Release checks / 版本验收
 
 Two Windows builds produced identical hashes for all seven files listed in
 SHA256SUMS. The installed x64 launcher ran the English storage preview,
@@ -171,3 +171,9 @@ install.py byte for byte. The local Windows suite passed 150 tests.
 ## Synthetic timing review, development build
 
 Windows installed PYZ and nonroot Ubuntu WSL installed PYZ, both driven by Windows Edge 158 headless, each completed 27 local requests without off-origin requests or reported browser errors. Invalid CSV preserved the active interval and input digest. The edited subject map grouped F01 and F02. The three downloads and original template matched across systems byte for byte. Independent [readback](QUALITY.md) passed including a separate Linux invocation. Stop cancellation and clean shutdown passed. Earlier attempts reached download but asserted a hidden stream after labeling. Returning to replay alone still left Labels selected. The driver now explicitly selects Streams before the cancellation check. Existing WSL configuration warning left unchanged. No external client or hardware validation.
+
+## 0.2.2 · Candidate acceptance / 候选验收
+
+A fresh Windows x64 Desktop ZIP extraction and an installed nonroot Ubuntu WSL portable app both passed the [exercise](QUALITY.md) using Windows Edge 158 headless. Kinet starts with a built-in simulation. Each run used a clean browser profile and imported the CSV without existing labels, group maps or journals. Both recorded 27 local requests, zero external requests and no browser errors. Malformed CSV was rejected without losing the interval. The source digest stayed unchanged. Stop cancellation and clean shutdown passed. Independent readers checked 298 packets and 81 ticks, the probe and the fixed angle example.
+
+Windows 与 WSL 分别从已公开且核验的 0.2.1 便携包升级，激活 0.2.2，显式复制既有合成演示项目，回滚后实际启动 0.2.1。卸载两个版本后仍保留与原录制逐字节一致的项目。此处仅验证软件和离线文件。没有外部客户端、原生 Linux 桌面或实体传感器验收。

@@ -1,5 +1,11 @@
 # Kinet · Change history / 版本历史
 
+## 0.2.2 · 2026-12-28
+
+[Review timing and export](docs/QUALITY.md) for synthetic recordings. Check actual group assignment, visibility and missing ticks. Verify the three files independently. The offline manager pins both historical 0.2.1 ZIPs.
+
+合成数据时间质量报告采用已验证的训练划分，支持标注区间、恒温时序探针和独立因果样例导出。保留旧版生产者和离线回滚支持。
+
 ## 0.2.1 · 2026-12-28
 
 [Storage diagnostics and verified copies](docs/COPY.md), optional fixed offline

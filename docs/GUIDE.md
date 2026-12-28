@@ -1,4 +1,4 @@
-# Kinet 0.2.1 · Operator guide / 使用说明
+# Kinet 0.2.2 · Operator guide / 使用说明
 
 [Archive, clock trials, journals, groups and rollback / 新版操作](RUNTIME.md)
 
@@ -126,4 +126,4 @@ creates a fresh session.
 点击左上角的 Kinet 可查看署名与快捷键，进入「结束会话」后再次确认。浏览器发起
 下载后请核对文件已保存再退出。重新启动服务会建立新会话。
 
-开发版可按[时间质量练习](QUALITY.md)核验分组和三种导出。 See the [development timing exercise](QUALITY.md) for independent readback.
+可按[时间质量练习](QUALITY.md)核验分组和三种导出。 See the [timing exercise](QUALITY.md) for independent readback.

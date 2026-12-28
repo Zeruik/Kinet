@@ -1,7 +1,7 @@
 # 时间质量与导出 / Timing review and export
 
-开发分支功能。截图来自隔离安装的开发构建，沿用基线版本号。公开的 0.2.1 不含此功能。
-Development build with the baseline version string. This feature is absent from the published 0.2.1 binaries.
+Kinet 0.2.2 · 截图来自 Windows x64 独立包的新会话。请从同版本源码解压 examples 目录。
+Screenshots show a fresh session in the Windows x64 package. Extract examples from the matching source archive.
 
 ## 亲自验证 / Try it
 

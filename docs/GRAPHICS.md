@@ -1,6 +1,6 @@
-# Kinet 0.2.1 · Graphics and compute / 图形与计算
+# Kinet 0.2.2 · Graphics and compute / 图形与计算
 
-[0.2.1 additions / 本版新增](RUNTIME.md) · Earlier 0.1.0 evidence is retained below. / 历史结果按原版本保留。
+[0.2.2 additions / 本版新增](QUALITY.md) · Earlier 0.1.0 evidence is retained below. / 历史结果按原版本保留。
 
 TechABJ · Engineering review / 工程调研 · 2026-12-27
 

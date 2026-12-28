@@ -1,4 +1,4 @@
-# Kinet 0.2.1 · 验收记录 / Acceptance history
+# Kinet 0.2.2 · 验收记录 / Acceptance history
 
 **范围与归属。** TechABJ 的个人项目，公开邮箱 zeruik@qq.com。首周工作仅用合成数据。按任务约定恢复时，先核对工作根目录、任务书、本文件、施工书、决策、发布清单及 git status，再检查实际版本，避免重复安装或发布。
 
@@ -26,3 +26,7 @@ K08 [挂载卷诊断](STORAGE.md)完成。三组各 80 次查询无结果差异�
 ## Development after 0.2.1
 
 [时间质量与导出](QUALITY.md)已在独立安装目录验证。仅开发分支。旧发行保持冻结。外部客户端、实体设备、原生 Linux 桌面、签名及新发行整树与下载审计未验。
+
+## 0.2.2 · 时间质量与离线交接
+
+[候选验收](VALIDATION.md)已完成本地合成流程与回退。标签、CI 与公开附件以 [GitHub 发布记录](https://github.com/Zeruik/Kinet/releases/tag/v0.2.2) 为准。下一步是独立授权环境下的外部消费端验证。未触碰真实设备。
