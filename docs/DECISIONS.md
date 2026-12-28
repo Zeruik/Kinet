@@ -38,3 +38,5 @@
 21. Kinet 0.2.2 retains earlier dataset producers and pins the two 0.2.1 archives by their verified public SHA-256. External format readback does not certify either external application.
 
 22. Use opt-in producer checkpoints before idle. Do not imply the arrival-triggered timer runs independently. Preserve verified loss evidence on repeated recovery. Keep the archive format and external fixtures unchanged.
+
+23. Repeat only the last checkpoint on an unchanged live prefix. After reconnect, verify saved receipts against a complete deep scan. Never implicitly append or replay uncertain packets.

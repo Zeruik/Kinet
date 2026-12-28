@@ -1,4 +1,4 @@
-# Kinet 0.2.2 · 平台支持与安装验收 / Platforms and installation
+# Kinet 0.2.3 · 平台支持与安装验收 / Platforms and installation
 
 [0.2.0 additions / 本版新增](RUNTIME.md) · Earlier 0.1.0 evidence is retained below. / 历史结果按原版本保留。
 

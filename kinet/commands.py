@@ -34,7 +34,7 @@ def register(sub):
     cmd.add_argument("file", type=Path)
     cmd.add_argument("--run", default="run1")
     cmd.add_argument("-o", "--out", type=Path, help="new file, otherwise stdout")
-    for name in ("storage", "pack", "ingest", "inspect", "query", "extract", "recover", "reindex"):
+    for name in ("storage", "pack", "ingest", "inspect", "query", "extract", "recover", "reindex", "verify-receipt"):
         cmd = actions.add_parser(name)
         cmd.add_argument("path", type=Path, help="archive directory")
         if name in ("pack", "ingest"):
@@ -49,6 +49,8 @@ def register(sub):
             cmd.add_argument("--input", type=Path, help="framed NDJSON, default stdin")
             cmd.add_argument("--receipts", action="store_true",
                              help="accept kinet.checkpoint/1 and emit NDJSON receipts and final summary")
+        if name == "verify-receipt":
+            cmd.add_argument("receipt", type=Path, help="one saved kinet.receipt/1 JSON object")
         if name == "storage":
             cmd.add_argument("--copy-to", type=Path, help="new archive directory, preview by default")
             cmd.add_argument("--confirm", action="store_true", help="create a verified synthetic copy")
@@ -147,6 +149,13 @@ def _archive(a):
         else:
             for raw in lines:
                 sys.stdout.buffer.write(raw)
+        return
+    if op == "verify-receipt":
+        from . import archive_store as store
+        store.regular(a.receipt)
+        with a.receipt.open("rb") as source:
+            ack = store.decode(source.read(store.ROW_BYTES + 1))
+        emit(archive.verify_receipt(a.path, ack))
         return
     if op == "storage":
         from . import storage

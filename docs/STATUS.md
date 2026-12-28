@@ -1,4 +1,4 @@
-# Kinet 0.2.2 · 验收记录 / Acceptance history
+# Kinet 0.2.3 · 验收记录 / Acceptance history
 
 **范围与归属。** TechABJ 的个人项目，公开邮箱 zeruik@qq.com。首周工作仅用合成数据。按任务约定恢复时，先核对工作根目录、任务书、本文件、施工书、决策、发布清单及 git status，再检查实际版本，避免重复安装或发布。
 
@@ -34,3 +34,7 @@ K08 [挂载卷诊断](STORAGE.md)完成。三组各 80 次查询无结果差异�
 ## K09 development
 
 [双端实测](CHECKPOINTS.md)已核验 Windows 和 WSL 的 12 段 840 条记录及旧版读取。仍为开发分支。未进行物理断电或新发行验收。
+
+## 0.2.3 · 采集回执
+
+[实测](CHECKPOINTS.md)包含旧版读回、安装后开关对照和中断核对。下一步需更长时间的独立存储试验。未验证物理断电。

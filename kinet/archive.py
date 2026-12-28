@@ -221,7 +221,7 @@ def ndjson(run_id: str, recording: dict):
 def ingest(path: Path, source, *, codec="zlib", indexed=True, on_checkpoint=None) -> dict:
     """Ingest framed runs. Opt in to checkpoint controls with a synchronous callback."""
     require(on_checkpoint is None or callable(on_checkpoint), "Expected a checkpoint callback")
-    last_id = 0
+    last_ack = None
     require(callable(getattr(source, "readline", None)), "Expected a binary NDJSON stream")
     with Writer(path, codec=codec, indexed=indexed) as writer:
         while True:
@@ -238,11 +238,17 @@ def ingest(path: Path, source, *, codec="zlib", indexed=True, on_checkpoint=None
                 core._fields(obj, {"kind", "schema", "id"}, "checkpoint")
                 require(on_checkpoint is not None and obj["schema"] == "kinet.checkpoint/1",
                         "Checkpoint requires kinet.checkpoint/1 and a receipt consumer")
-                last_id = core._integer(obj["id"], "checkpoint id", last_id + 1, 2**53 - 1)
+                ident = core._integer(obj["id"], "checkpoint id", 1, 2**53 - 1)
                 require(writer.header and writer._canonical.count, "Checkpoint needs an active nonempty run")
-                ack = writer.flush()
-                on_checkpoint({**ack, "schema": "kinet.receipt/1", "id": last_id,
-                               "run_id": writer.header["run_id"], "run_events": writer._canonical.count})
+                if last_ack and ident <= last_ack["id"]:
+                    require(ident == last_ack["id"] and writer.header["run_id"] == last_ack["run_id"]
+                            and writer._canonical.count == last_ack["run_events"]
+                            and writer.ledger.head == last_ack["receipt"],
+                            "Stale checkpoint or changed prefix. Use a new checkpoint id")
+                else:
+                    last_ack = {**writer.flush(), "schema": "kinet.receipt/1", "id": ident,
+                                "run_id": writer.header["run_id"], "run_events": writer._canonical.count}
+                on_checkpoint(last_ack.copy())
             elif obj.get("kind") == "end":
                 core._fields(obj, {"kind"}, "stream end")
                 writer.end()
@@ -374,6 +380,34 @@ def query(path: Path, run_id: str, seq: str, start_ns: int, end_ns: int, *,
             yield from sorted(selected, key=lambda p: (p[field], p["stream"], p["n"]))
         else:
             yield from selected
+
+
+def verify_receipt(path: Path, ack: dict) -> dict:
+    """Match a saved block prefix, then finish validating the entire archive.
+
+    The caller owns the transport ID. Only ledger data is verified here.
+    """
+    core._fields(ack, {"schema", "id", "run_id", "receipt", "blocks", "events", "run_events"},
+                 "checkpoint receipt")
+    require(ack["schema"] == "kinet.receipt/1" and store._digest(ack["receipt"]),
+            "Expected kinet.receipt/1 with a SHA-256 digest")
+    core._identifier(ack["run_id"], "run_id")
+    core._integer(ack["id"], "checkpoint id", 1, 2**53 - 1)
+    for field in ("blocks", "events", "run_events"):
+        core._integer(ack[field], field, 1, core.MAX_EVENTS * store.RUN_LIMIT)
+    scan = store.Audit(store.directory(path), deep=True, run_id=ack["run_id"], limit=0)
+    matched = False
+    for record, _, _, _ in scan.scan():
+        if record["type"] == "block" and scan.head == ack["receipt"]:
+            matched = (record["run_id"] == ack["run_id"] and scan.blocks == ack["blocks"]
+                       and scan.events == ack["events"] and scan.current["events"] == ack["run_events"])
+    require(matched, "Receipt does not match this verified archive prefix")
+    run = scan.catalog[0]
+    return {"schema": "kinet.reconciliation/1", "run_id": run["run_id"],
+            "receipt": ack["receipt"], "confirmed_run_events": ack["run_events"],
+            "verified_run_events": run["events"], "run_sealed": run["sealed"],
+            "additional_run_events": run["events"] - ack["run_events"],
+            "status": scan.seal["status"], "events": scan.events}
 
 
 def recover(path: Path, output: Path) -> dict:

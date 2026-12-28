@@ -150,7 +150,7 @@ The previous storage benchmark remains reproducible and no longer runs on each p
 目标抢占、回执发布失败、来源变化及副本索引损坏。未操作真实设备。
 未实测真正跨盘、断电恢复或原生 Linux 桌面。
 
-## 0.2.2 · Release checks / 版本验收
+## 0.2.3 · Release checks / 版本验收
 
 Two Windows builds produced identical hashes for all seven files listed in
 SHA256SUMS. The installed x64 launcher ran the English storage preview,
@@ -181,3 +181,9 @@ Windows 与 WSL 分别从已公开且核验的 0.2.1 便携包升级，激活 0.
 ## K09 / Repeated recovery
 
 Public 0.2.2 reproduced the regression with seed 750, two half-second sequences and 17-packet blocks. Removing the last eight bytes left 139 verified events and 316 ignored bytes. A second recovery erased the reason and reset the ignored count to zero. The development reader preserved both on the same recovered copy. The original 0.2.2 reader also deeply verified and queried both new 840-event prefixes. [Procedure and limits](CHECKPOINTS.md).
+
+## 0.2.3 · Adoption checks / 采用验证
+
+[Paired measurements](CHECKPOINTS.md) used installed portable builds on Windows and nonroot WSL. The public 0.2.2 PYZ verified both 4,280-event archives, extracted the sealed recording with identical source hash and queried 1,070 events from the last recovered sequence. Both hosts installed and activated the old package and candidate, copied an old synthetic demo, rolled back, ran 0.2.2 and retained identical recording bytes after both removals. The Windows native browser exercise covered timeline navigation, group import, run switching, cancellation and shutdown in 24 local requests with no browser errors.
+
+真实 Windows 临时目录写权限拒绝返回退出码 2、零回执、无新目录，测试目录权限已复原。首次断言误查系统英文错误，按程序实际脱敏错误码 13 修正后复验。WSL 挂载卷未强制执行目录模式。同步中途权限异常使用故障注入。没有修改全局配置，未触碰硬件。

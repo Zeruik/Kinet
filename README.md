@@ -3,9 +3,11 @@
   <img src="assets/kinet-light.svg" width="232" alt="Kinet">
 </picture>
 
-**Kinet 0.2.2** · Offline multimodal robotics data and learning runtime · [简体中文](README.zh-CN.md)
+**Kinet 0.2.3** · Offline multimodal robotics data and learning runtime · [简体中文](README.zh-CN.md)
 
-[Download](https://github.com/Zeruik/Kinet/releases/tag/v0.2.2) · [Walkthrough](docs/GUIDE.md) · [Open examples](examples/) · [Validation](docs/VALIDATION.md) · [Roadmap](docs/MASTER-PLAN.md)
+[Download](https://github.com/Zeruik/Kinet/releases/tag/v0.2.3) · [Walkthrough](docs/GUIDE.md) · [Open examples](examples/) · [Validation](docs/VALIDATION.md) · [Roadmap](docs/MASTER-PLAN.md)
+
+[Stream checkpoints and reconnect verification](docs/CHECKPOINTS.md) let producers confirm a prefix before idle and reconcile a stopped recording.
 
 [Try the synthetic timing exercise](docs/QUALITY.md) to audit visibility, check grouped labels and verify three offline files.
 
@@ -26,17 +28,17 @@ Use **Timing** to inspect what a clock estimator knew before each event. Compare
 
 ### Get a working session
 
-**Windows x64** — Download [the standalone archive](https://github.com/Zeruik/Kinet/releases/download/v0.2.2/kinet-0.2.2-windows-x64.zip).
-Check it against [SHA256SUMS](https://github.com/Zeruik/Kinet/releases/download/v0.2.2/SHA256SUMS).
+**Windows x64** — Download [the standalone archive](https://github.com/Zeruik/Kinet/releases/download/v0.2.3/kinet-0.2.3-windows-x64.zip).
+Check it against [SHA256SUMS](https://github.com/Zeruik/Kinet/releases/download/v0.2.3/SHA256SUMS).
 Extract the entire folder and open **Kinet-Desktop.exe**. The command line is
 `Kinet.exe`. The archive includes Python. The original launchers are unsigned.
 
 **Linux or Windows with CPython 3.11+** — Download the
-[portable application](https://github.com/Zeruik/Kinet/releases/download/v0.2.2/kinet-0.2.2.pyz)
+[portable application](https://github.com/Zeruik/Kinet/releases/download/v0.2.3/kinet-0.2.3.pyz)
 and verify its checksum. On Windows replace `python3` with `py -3`.
 
 ```sh
-python3 -I -S -B kinet-0.2.2.pyz desktop
+python3 -I -S -B kinet-0.2.3.pyz desktop
 ```
 
 From a source checkout, the same workflow is available with no package install.
@@ -99,7 +101,7 @@ frames predict displacement 200 ms ahead. Scaling and coefficients use the
 
 These numbers describe this fixture only. A two-sequence, one-second test also
 produced a worse result than constant velocity. See [method and counterexamples](docs/LEARNING.md),
-[the exact input contract](docs/LEARNING.md) and [the downloadable demo](https://github.com/Zeruik/Kinet/releases/download/v0.2.2/kinet-0.2.2-demo.zip).
+[the exact input contract](docs/LEARNING.md) and [the downloadable demo](https://github.com/Zeruik/Kinet/releases/download/v0.2.3/kinet-0.2.3-demo.zip).
 
 ### Scope and evidence
 

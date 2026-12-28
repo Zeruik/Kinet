@@ -1,5 +1,11 @@
 # Kinet · Change history / 版本历史
 
+## 0.2.3 · 2026-12-28
+
+[Optional stream receipts and reconciliation](docs/CHECKPOINTS.md). Preserve verified loss reports on repeated recovery. Maintain the archive format and historical dataset producers.
+
+可选采集回执支持同一前缀重试和离线核对。修复重复恢复丢失首次截断证据的问题。新版离线管理器固定两个 0.2.2 旧包摘要。
+
 ## 0.2.2 · 2026-12-28
 
 [Review timing and export](docs/QUALITY.md) for synthetic recordings. Check actual group assignment, visibility and missing ticks. Verify the three files independently. The offline manager pins both historical 0.2.1 ZIPs.

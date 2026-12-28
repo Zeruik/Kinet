@@ -1,4 +1,4 @@
-# Kinet 0.2.2 · Operator guide / 使用说明
+# Kinet 0.2.3 · Operator guide / 使用说明
 
 [Archive, clock trials, journals, groups and rollback / 新版操作](RUNTIME.md)
 
@@ -127,3 +127,5 @@ creates a fresh session.
 下载后请核对文件已保存再退出。重新启动服务会建立新会话。
 
 可按[时间质量练习](QUALITY.md)核验分组和三种导出。 See the [timing exercise](QUALITY.md) for independent readback.
+
+[采集回执与断点核对 / Checkpoints and reconnect](CHECKPOINTS.md) · CLI and SDK only. 仅命令行和开发接口提供。

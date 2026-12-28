@@ -35,6 +35,7 @@ jobs:
           python3 -I -S -B dist/install.py --target ".work/installed package"
           python3 -I -S -B tools/stop_trial.py ".work/installed package/kinet.pyz" .work/forced
           python3 -I -S -B tools/stop_trial.py ".work/installed package/kinet.pyz" .work/forced-confirmed --checkpoint-tail --segments 12
+          python3 -I -S -B tools/receipt_trial.py ".work/installed package/kinet.pyz" .work/receipt-pair
           sh ".work/installed package/kinet.sh" demo -o .work/demo
           sh ".work/installed package/kinet.sh" verify .work/demo
           if [ "${{ runner.arch }}" = ARM64 ]; then
@@ -70,6 +71,7 @@ jobs:
           python -I -S -B dist/install.py --target ".work/installed package"
           python -I -S -B tools/stop_trial.py ".work/installed package/kinet.pyz" .work/forced
           python -I -S -B tools/stop_trial.py ".work/installed package/kinet.pyz" .work/forced-confirmed --checkpoint-tail --segments 12
+          python -I -S -B tools/receipt_trial.py ".work/installed package/kinet.pyz" .work/receipt-pair
           & ".work/installed package/kinet.cmd" demo -o .work/demo
           & ".work/installed package/kinet.cmd" verify .work/demo
           $env:KINET_BROWSER = Join-Path $env:ProgramFiles 'Google/Chrome/Application/chrome.exe'

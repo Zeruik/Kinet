@@ -118,11 +118,60 @@ class ArchiveTests(unittest.TestCase):
             return io.BytesIO(b"".join(lines[:2] + [store.encode(m)+b"\n" for m in messages] + lines[2:]))
         with self.assertRaises(ValueError):
             archive.ingest(self.path, stream([marker]))
-        for i, messages in enumerate(([marker, marker], [dict(marker, id=True)],
+        for i, messages in enumerate(([marker, dict(marker, id=2), marker], [dict(marker, id=True)],
                                       [dict(marker, schema="kinet.checkpoint/2")],
                                       [dict(marker, id=0)], [dict(marker, extra=1)])):
             with self.subTest(i=i), self.assertRaises(ValueError):
                 archive.ingest(self.root / str(i), stream(messages), on_checkpoint=lambda row: None)
+
+    def test_retry_reconciliation_and_no_early_success(self):
+        lines = list(archive.ndjson("trial", fixture()))
+        mark = b'{"kind":"checkpoint","schema":"kinet.checkpoint/1","id":5}\n'
+        acks = []
+        def remember(row):
+            acks.append(row.copy())
+            row.clear()
+        wire = lines[:2] + [mark, lines[1], mark] + lines[2:]
+        archive.ingest(self.path, io.BytesIO(b"".join(wire)), on_checkpoint=remember)
+        self.assertEqual(acks[0], acks[1])
+        ack = acks[0]
+        result = archive.verify_receipt(self.path, ack)
+        self.assertEqual(result["additional_run_events"], 3)
+        for change in (dict(run_id="other"), dict(run_events=True), dict(events=2),
+                       dict(receipt="0" * 64), dict(schema="kinet.receipt/2"), dict(extra=0)):
+            with self.assertRaises(ValueError):
+                archive.verify_receipt(self.path, {**ack, **change})
+        file = self.path / store.DATA
+        file.write_bytes(file.read_bytes()[:-1])
+        with self.assertRaises(ValueError):
+            archive.verify_receipt(self.path, ack)
+        archive.recover(self.path, self.out)
+        self.assertFalse(archive.verify_receipt(self.out, ack)["run_sealed"])
+
+    def test_no_checkpoint_reuse_after_progress_or_run_change(self):
+        lines = list(archive.ndjson("trial", fixture()))
+        mark = b'{"kind":"checkpoint","schema":"kinet.checkpoint/1","id":5}\n'
+        other = list(archive.ndjson("next", fixture()))
+        for i, middle in enumerate(([lines[2]], lines[2:] + other[:2])):
+            acks = []
+            data = lines[:2] + [mark] + middle + [mark]
+            with self.assertRaisesRegex(ValueError, "Stale checkpoint"):
+                archive.ingest(self.root / str(i), io.BytesIO(b"".join(data)), on_checkpoint=acks.append)
+            self.assertEqual(len(acks), 1)
+
+    def test_permission_failure_at_checkpoint_no_false_ack(self):
+        lines = list(archive.ndjson("trial", fixture()))
+        lines.insert(2, b'{"kind":"checkpoint","schema":"kinet.checkpoint/1","id":1}\n')
+        acks = []
+        sync = store.sync
+        def denied(file):
+            if Path(file.name).name == store.DATA:
+                raise PermissionError(errno.EACCES, "simulated permission loss")
+            sync(file)
+        with patch.object(store, "sync", denied), self.assertRaises(PermissionError):
+            archive.ingest(self.path, io.BytesIO(b"".join(lines)), on_checkpoint=acks.append)
+        self.assertEqual(acks, [])
+        self.assertEqual(archive.inspect(self.path)["events"], 0)
 
     def test_checkpoint_consumer_disconnect_leaves_verifiable_prefix(self):
         lines = list(archive.ndjson("first", fixture()))
