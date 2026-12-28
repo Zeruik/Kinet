@@ -1,5 +1,10 @@
 # Kinet · Change history / 版本历史
 
+## 0.5.0
+
+[SenML JSON](docs/SENML.md) adds bounded numeric exchange for Cel, %RH and m/s2. Keep decimal nanoseconds and require separate delivery evidence for predictor outputs. Includes a Kinet/1 IMU projection and an independent Node test.
+新增温湿度与惯性测量交换。按独立交付证据筛选预测输入，拒绝来源错误与摘要替换。保留旧档案和已有收件箱格式。
+
 ## 0.4.0
 
 [Local delivery inbox](docs/INBOX.md) with verified retries, incremental commits, cancellation and lost-reply checks. Keep the archive format, SQLite inbox schema and recorder defaults.

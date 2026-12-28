@@ -3,9 +3,11 @@
   <img src="assets/kinet-light.svg" width="232" alt="Kinet">
 </picture>
 
-**Kinet 0.4.0** · Offline multimodal robotics data and learning runtime · [简体中文](README.zh-CN.md)
+**Kinet 0.5.0** · Offline multimodal robotics data and learning runtime · [简体中文](README.zh-CN.md)
 
-[Download](https://github.com/Zeruik/Kinet/releases/tag/v0.4.0) · [Walkthrough](docs/GUIDE.md) · [Open examples](examples/) · [Validation](docs/VALIDATION.md) · [Roadmap](docs/MASTER-PLAN.md)
+[Download](https://github.com/Zeruik/Kinet/releases/tag/v0.5.0) · [Walkthrough](docs/GUIDE.md) · [Open examples](examples/) · [Validation](docs/VALIDATION.md) · [Roadmap](docs/MASTER-PLAN.md)
+
+[SenML JSON](docs/SENML.md) · Import temperature, relative humidity and acceleration. Export only measurements visible at a cutoff using a separately saved timing digest.
 [Local delivery inbox](docs/INBOX.md) · [Batch streaming and cancellation](docs/INBOX-STREAM.md) · Save requests and reconcile lost replies before retrying.
 
 
@@ -32,17 +34,17 @@ Use **Timing** to inspect what a clock estimator knew before each event. Compare
 
 ### Get a working session
 
-**Windows x64** — Download [the standalone archive](https://github.com/Zeruik/Kinet/releases/download/v0.4.0/kinet-0.4.0-windows-x64.zip).
-Check it against [SHA256SUMS](https://github.com/Zeruik/Kinet/releases/download/v0.4.0/SHA256SUMS).
+**Windows x64** — Download [the standalone archive](https://github.com/Zeruik/Kinet/releases/download/v0.5.0/kinet-0.5.0-windows-x64.zip).
+Check it against [SHA256SUMS](https://github.com/Zeruik/Kinet/releases/download/v0.5.0/SHA256SUMS).
 Extract the entire folder and open **Kinet-Desktop.exe**. The command line is
 `Kinet.exe`. The archive includes Python. The original launchers are unsigned.
 
 **Linux or Windows with CPython 3.11+** — Download the
-[portable application](https://github.com/Zeruik/Kinet/releases/download/v0.4.0/kinet-0.4.0.pyz)
+[portable application](https://github.com/Zeruik/Kinet/releases/download/v0.5.0/kinet-0.5.0.pyz)
 and verify its checksum. On Windows replace `python3` with `py -3`.
 
 ```sh
-python3 -I -S -B kinet-0.4.0.pyz desktop
+python3 -I -S -B kinet-0.5.0.pyz desktop
 ```
 
 From a source checkout, the same workflow is available with no package install.
@@ -105,7 +107,7 @@ frames predict displacement 200 ms ahead. Scaling and coefficients use the
 
 These numbers describe this fixture only. A two-sequence, one-second test also
 produced a worse result than constant velocity. See [method and counterexamples](docs/LEARNING.md),
-[the exact input contract](docs/LEARNING.md) and [the downloadable demo](https://github.com/Zeruik/Kinet/releases/download/v0.4.0/kinet-0.4.0-demo.zip).
+[the exact input contract](docs/LEARNING.md) and [the downloadable demo](https://github.com/Zeruik/Kinet/releases/download/v0.5.0/kinet-0.5.0-demo.zip).
 
 ### Scope and evidence
 
@@ -124,5 +126,3 @@ produced a worse result than constant velocity. See [method and counterexamples]
 The independent examples and synthetic demo archive use the [MIT License](examples/LICENSE).
 Other original materials have [separate terms](LICENSE).
 [Third-party notices](NOTICE) remain in force.
-
-Development preview · [SenML JSON for temperature and acceleration](docs/SENML.md). Source branch only. The 0.4.0 download has no SenML commands.

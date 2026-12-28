@@ -1,4 +1,4 @@
-# Kinet 0.4.0 · 发布检查表 / Release checklist
+# Kinet 0.5.0 · 发布检查表 / Release checklist
 
 **Ownership.** Original work belongs to TechABJ, an individual. The only published
 contact address is zeruik@qq.com. Preserve upstream copyright, license files and
@@ -43,3 +43,5 @@ For 0.2.3 preserve 0.2.2, verify both old-reader paths, the receipt trial, inter
 0.3.0 · Preserve the 0.2.3 tag and all eight assets. Check the delivery pipe, queue parity, migration, rollback, public source ZIP and tar.gz, release hashes, notices and anonymous installations.
 
 0.4.0 · Preserve 0.3.0 and its eight assets. Verify the installed reconcile trial, full desktop and CLI suites, fixed archive compatibility, activation and rollback, identical source trees, notices and unsigned asset hashes. Keep the inbox outside the application slots.
+
+0.5.0 · Check the timing digest on all three predictor paths, the independent Node exchange, older reader, version switch and rollback. Preserve the 0.4.0 release. Verify both automatic source archives, all eight unsigned assets, CycloneDX, notices, and anonymous installations.

@@ -1,4 +1,4 @@
-# Kinet 0.4.0 · Operator guide / 使用说明
+# Kinet 0.5.0 · Operator guide / 使用说明
 
 
 [SDK and predictor replay / 增量交付与因果回放](DELIVERY.md)
@@ -132,4 +132,6 @@ creates a fresh session.
 
 [采集回执与断点核对 / Checkpoints and reconnect](CHECKPOINTS.md) · CLI and SDK only. 仅命令行和开发接口提供。
 
-[Kinet 0.4.0 local inbox / 预测器收件箱、回执丢失与恢复](INBOX.md) · [Streaming / 逐批确认与取消](INBOX-STREAM.md)
+[Kinet 0.5.0 local inbox / 预测器收件箱、回执丢失与恢复](INBOX.md) · [Streaming / 逐批确认与取消](INBOX-STREAM.md)
+
+[SenML JSON · 温湿度和惯性数据 / Measurement exchange and delivery windows](SENML.md)

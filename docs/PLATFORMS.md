@@ -1,6 +1,6 @@
-# Kinet 0.4.0 · 平台支持与安装验收 / Platforms and installation
+# Kinet 0.5.0 · 平台支持与安装验收 / Platforms and installation
 
-[0.4.0 additions / 本版新增](INBOX.md) · Earlier 0.1.0 evidence is retained below. / 历史结果按原版本保留。
+[0.5.0 additions / 本版新增](SENML.md) · Earlier 0.1.0 evidence is retained below. / 历史结果按原版本保留。
 
 Kinet by TechABJ · [便携安装 / Portable setup](BUILD.md) · [Windows x64](../tools/windows/START.md) · [发布检查 / Release checks](RELEASE.md)
 

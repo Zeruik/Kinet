@@ -16,6 +16,7 @@ MAX_TIME = (1 << 63) - 1
 NAME = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9:._/-]{0,127}")
 FIELDS = {"bver", "bn", "bt", "bu", "bv", "n", "t", "u", "v"}
 ZERO = Decimal(0)
+UNITS = ("Cel", "%RH", "m/s2")
 
 
 @dataclass(frozen=True)
@@ -88,14 +89,16 @@ def _resolve(records):
                 name = bn + suffix
                 require(NAME.fullmatch(name), "Invalid resolved name")
                 unit = obj.get("u", bu)
-                require(bu in ("", "Cel", "m/s2") and unit in ("Cel", "m/s2"),
-                        "Expected Cel or m/s2")
+                require(bu in ("", *UNITS) and unit in UNITS,
+                        "Expected Cel, %RH or m/s2")
                 require(units.setdefault(name, unit) == unit, "Sensor changed units")
                 ns = (bt + _number(obj.get("t", ZERO))) * core.NS
                 require(MIN_TIME <= ns <= MAX_TIME and ns == ns.to_integral_value(),
                         "Need absolute POSIX time at whole nanoseconds")
                 value = bv + _number(obj.get("v"))
                 require(abs(value) <= 10**9, "Measurement out of range")
+                if unit == "%RH":
+                    require(0 <= value <= 100, "Humidity must be in [0, 100] %RH")
                 require((name, ns) not in seen, "Duplicate sensor and capture time")
                 seen.add((name, ns))
                 rows.append(Reading(name, unit, int(ns), value))
@@ -173,8 +176,9 @@ def _encode_measurements(pack, readings):
     return data
 
 
-def _window(pack, as_of_ns, after_ns=None):
+def _window(pack, as_of_ns, expected_timing_sha256, after_ns=None):
     require(pack.timing_sha256 is not None, "Predictor replay needs independent timing evidence")
+    _pin(pack.timing_sha256, expected_timing_sha256)
     end = core._integer(as_of_ns, "as_of_ns", MIN_TIME, MAX_TIME)
     start = -1 if after_ns is None else core._integer(after_ns, "after_ns", MIN_TIME, end-1)
     return sorted((r for r in pack.readings if r.visible_ns is not None
@@ -188,24 +192,23 @@ def window(pack, *, as_of_ns, expected_timing_sha256, after_ns=None):
     Pin the evidence separately. Original capture times remain measurement
     times. Neither the full source digest nor the timing log leaves this API.
     """
-    _pin(pack.timing_sha256, expected_timing_sha256)
-    return _encode_measurements(pack, _window(pack, as_of_ns, after_ns))
+    return _encode_measurements(pack, _window(pack, as_of_ns, expected_timing_sha256, after_ns))
 
 
-def replay(pack, *, as_of_ns, after_ns=None):
+def replay(pack, *, as_of_ns, expected_timing_sha256, after_ns=None):
     """Yield only visible scalar readings. Do not send whole-pack metadata downstream."""
-    for r in _window(pack, as_of_ns, after_ns):
+    for r in _window(pack, as_of_ns, expected_timing_sha256, after_ns):
         yield dict(schema="kinet.senml-reading/1", predictor=pack.predictor, clock="posix",
                    name=r.name, unit=r.unit, value=format(r.value, "f"), n=r.n,
                    capture_ns=str(r.capture_ns), received_ns=str(r.received_ns),
                    predictor_visible_ns=str(r.visible_ns))
 
 
-def imu(pack, *, x, y, frame, device, as_of_ns):
+def imu(pack, *, x, y, frame, device, as_of_ns, expected_timing_sha256):
     """Project complete world-frame pairs at one cutoff for Kinet/1 inspection."""
     require(x != y and frame == "world_xy", "Specify distinct axes already in world_xy")
     pairs = {}
-    for r in _window(pack, as_of_ns):
+    for r in _window(pack, as_of_ns, expected_timing_sha256):
         if r.name in (x, y):
             require(r.unit == "m/s2", "IMU requires m/s2")
             pair = pairs.setdefault(r.n, {})

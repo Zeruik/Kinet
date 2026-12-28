@@ -13,6 +13,31 @@ def load(raw=RAW, log=None):
 
 
 class PackTests(unittest.TestCase):
+    def test_relative_humidity_and_unknown_delivery(self):
+        raw = b'[{"bn":"room","bt":1735689600,"bu":"%RH","bv":50,"v":-50},{"t":1,"v":50}]'
+        p = senml.loads(raw)
+        self.assertEqual([r.value for r in senml.loads(senml.export(p)).readings], [0, 100])
+        for bad in [raw.replace(b"-50", b"-50.01"), raw.replace(b":50}", b":51}"),
+                    raw.replace(b"%RH", b"%"), raw.replace(b"%RH", b"RH")]:
+            with self.assertRaises(ValueError):
+                senml.loads(bad)
+        log = evidence()
+        for row in log["records"]:
+            row[2] = None
+        unknown = load(log=log)
+        args = dict(as_of_ns=ORIGIN+10**9, expected_timing_sha256=unknown.timing_sha256)
+        self.assertFalse(list(senml.replay(unknown, **args)))
+        with self.assertRaisesRegex(ValueError, "No visible"):
+            senml.window(unknown, **args)
+        with self.assertRaisesRegex(ValueError, "No complete"):
+            senml.imu(unknown, frame="world_xy", device="desk", x="desk:ax", y="desk:ay", **args)
+        for invalid in (None, "0"*64):
+            args["expected_timing_sha256"] = invalid
+            with self.assertRaisesRegex(ValueError, "SHA-256"):
+                list(senml.replay(load(), **args))
+            with self.assertRaisesRegex(ValueError, "SHA-256"):
+                senml.imu(load(), frame="world_xy", device="desk", x="desk:ax", y="desk:ay", **args)
+
     def test_saved_evidence_and_disclosure(self):
         log = json.dumps(evidence()).encode()
         pin = hashlib.sha256(log).hexdigest()
@@ -30,7 +55,7 @@ class PackTests(unittest.TestCase):
             senml.window(p, as_of_ns=ORIGIN, expected_timing_sha256=pin)
         with self.assertRaisesRegex(ValueError, "Missing"):
             senml.loads(RAW, expected_timing_sha256=pin)
-        with self.assertRaisesRegex(ValueError, "SHA-256"):
+        with self.assertRaisesRegex(ValueError, "timing"):
             senml.window(senml.loads(RAW), as_of_ns=ORIGIN, expected_timing_sha256=None)
         moved = evidence()
         for row in moved["records"][3:5]:
@@ -38,7 +63,7 @@ class PackTests(unittest.TestCase):
         changed = json.dumps(moved).encode()
         other = senml.loads(RAW, timing=changed)
         self.assertEqual(p.source_sha256, other.source_sha256)
-        self.assertEqual(len(list(senml.replay(other, as_of_ns=args["as_of_ns"]))), 7)
+        self.assertEqual(len(list(senml.replay(other, **dict(args, expected_timing_sha256=other.timing_sha256)))), 7)
         with self.assertRaisesRegex(ValueError, "SHA-256"):
             senml.loads(RAW, timing=changed, expected_timing_sha256=pin)
         with self.assertRaisesRegex(ValueError, "SHA-256"):
@@ -57,7 +82,7 @@ class PackTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             senml.loads(full.ljust(1048577))
         log = json.dumps(evidence()).encode()
-        self.assertEqual(len(senml.loads(RAW, timing=log.ljust(1048576)).readings), 10)
+        self.assertEqual(len(senml.loads(RAW, timing=log.ljust(1048576)).readings), 12)
         with self.assertRaises(ValueError):
             senml.loads(RAW, timing=log.ljust(1048577))
         for cut in (1, 3, 16, 128):
@@ -87,7 +112,7 @@ class PackTests(unittest.TestCase):
         self.assertEqual(p.readings[-1].value, Decimal("23.6"))
         self.assertEqual(p.readings[-1].name, "urn:dev:ow:10e2073a01080063")
         with self.assertRaisesRegex(ValueError, "timing"):
-            list(senml.replay(p, as_of_ns=ORIGIN))
+            list(senml.replay(p, expected_timing_sha256=p.timing_sha256, as_of_ns=ORIGIN))
 
     def test_bases_and_nanosecond_boundary(self):
         raw = b'[{"bn":"a","bu":"Cel","bt":268435457,"t":-1,"bv":20.1,"v":2.03},' \
@@ -145,21 +170,21 @@ class PackTests(unittest.TestCase):
     def test_window_has_no_future_metadata(self):
         p = load()
         cutoff = ORIGIN+24_000_000
-        early = list(senml.replay(p, as_of_ns=cutoff))
+        early = list(senml.replay(p, expected_timing_sha256=p.timing_sha256, as_of_ns=cutoff))
         self.assertEqual([row["n"] for row in early], [7, 10, 10, 12, 12])
-        late = list(senml.replay(p, after_ns=cutoff, as_of_ns=ORIGIN+10**9))
-        self.assertEqual([row["n"] for row in late], [11, 11, 14])
+        late = list(senml.replay(p, expected_timing_sha256=p.timing_sha256, after_ns=cutoff, as_of_ns=ORIGIN+10**9))
+        self.assertEqual([row["n"] for row in late], [11, 11, 21, 14, 22])
         altered = RAW.replace(b'0.375', b'999.9').replace(b'21.5', b'-8')
         changed = load(altered, dict(evidence(), source_sha256=hashlib.sha256(altered).hexdigest()))
         self.assertNotEqual(p.source_sha256, changed.source_sha256)
-        self.assertEqual(early, list(senml.replay(changed, as_of_ns=cutoff)))
-        self.assertNotEqual(late, list(senml.replay(changed, after_ns=cutoff, as_of_ns=ORIGIN+10**9)))
+        self.assertEqual(early, list(senml.replay(changed, expected_timing_sha256=changed.timing_sha256, as_of_ns=cutoff)))
+        self.assertNotEqual(late, list(senml.replay(changed, expected_timing_sha256=changed.timing_sha256, after_ns=cutoff, as_of_ns=ORIGIN+10**9)))
         for end in (True, 2**63, -1, 1.2, ORIGIN//10**9, ORIGIN//10**6):
             with self.assertRaises(ValueError):
-                list(senml.replay(p, as_of_ns=end))
+                list(senml.replay(p, expected_timing_sha256=p.timing_sha256, as_of_ns=end))
 
     def test_projection_never_fills_a_missing_axis(self):
-        kw = dict(frame="world_xy", device="imu", x="desk:ax", y="desk:ay", as_of_ns=ORIGIN+10**9)
+        kw = dict(expected_timing_sha256=load().timing_sha256, frame="world_xy", device="imu", x="desk:ax", y="desk:ay", as_of_ns=ORIGIN+10**9)
         self.assertEqual([e["n"] for e in senml.imu(load(), **kw)["events"]], [10, 11, 12])
         for key, value in [("frame", "local"), ("x", "desk:ay"), ("y", "room:air"),
                            ("x", "wrong"), ("as_of_ns", ORIGIN)]:
@@ -168,4 +193,4 @@ class PackTests(unittest.TestCase):
         log = evidence()
         log["records"][2][1] = str(ORIGIN+3_000_000)
         with self.assertRaisesRegex(ValueError, "must agree"):
-            senml.imu(load(log=log), **kw)
+            senml.imu(load(log=log), **dict(kw, expected_timing_sha256=load(log=log).timing_sha256))

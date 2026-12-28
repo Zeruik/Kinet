@@ -1,23 +1,23 @@
-# Kinet 0.4.0 · Local delivery inbox / 本地交付收件箱
+# Kinet 0.5.0 · SenML JSON and verified delivery windows
 
-[English](https://github.com/Zeruik/Kinet/blob/v0.4.0/README.md) · [简体中文](https://github.com/Zeruik/Kinet/blob/v0.4.0/README.zh-CN.md) · [SDK & CLI](https://github.com/Zeruik/Kinet/blob/v0.4.0/docs/INBOX.md) · [Streaming](https://github.com/Zeruik/Kinet/blob/v0.4.0/docs/INBOX-STREAM.md)
+[English](https://github.com/Zeruik/Kinet/blob/v0.5.0/README.md) · [简体中文](https://github.com/Zeruik/Kinet/blob/v0.5.0/README.zh-CN.md) · [CLI, SDK and sample](https://github.com/Zeruik/Kinet/blob/v0.5.0/docs/SENML.md)
 
-Save a complete request, commit one bounded batch at a time and check for missing replies with `inbox reconcile`. Keep independent receipts. A conflict stops automatic retry. Unknown deliveries stay out of predictor inputs. 0.3.0 can still read the archive format. Use this version's lifecycle.py to switch versions and retain the separate inbox for 0.4.0.
+Exchange temperature, relative humidity and acceleration in bounded SenML JSON packs. The new CLI and Python API retain decimal nanosecond precision. Use senml export for all measurements. Use senml window to share only measurements delivered to the specified predictor by a cutoff. Window export, replay and IMU projection require an independently saved SHA-256 of the timing file. Unknown deliveries stay out. Keep the original Pack and timing evidence together.
 
-按批次存储本地交付记录。回执丢失时可先核对原请求，冲突时停止重试。未知交付不进入预测输入。旧档案格式保持不变。回退到 0.3.0 时请保留独立收件箱，旧版没有此接口。
+支持温度、相对湿度和加速度的有界 SenML JSON 数值交换。完整导出保留所有测量。按可见时间导出、回放和 IMU 投影须核对独立保存的时间文件摘要。未知交付不会进入预测输入。旧版可读 Kinet/1 投影，不能直接读 SenML。
 
-Extract the full Windows x64 ZIP or use CPython 3.11+ with SQLite and the portable package. Kinet launchers and packages are unsigned. Check SHA-256 below. Demo data uses MIT. Existing third-party licenses remain in force. Synthetic tests cover local transactions only. No guarantee of distributed exactly-once effects, physical power-loss durability, hard real time or universal performance gains.
+Extract the entire Windows x64 ZIP or run the portable edition with CPython 3.11+ and SQLite. Use the matching lifecycle.py for side-by-side install and rollback. Back up your data and verify the unsigned downloads. Examples use MIT. Original third-party terms remain in effect. The included tests use synthetic inputs and an independent Node reader. No full SenML support, third-party certification or hardware validation is claimed.
 
-Windows x64 完整解压后运行 Kinet.exe 或 Kinet-Desktop.exe。便携包需要含 SQLite 的 CPython 3.11 以上。请核对未签名下载的摘要。合成验证仅覆盖本地事务，不承诺物理掉电、分布式恰好一次、硬实时或全平台加速。
+Windows x64 请完整解压后运行 Kinet.exe 或 Kinet-Desktop.exe。便携包需含 SQLite 的 CPython 3.11 以上。使用本版 lifecycle.py 并存安装与回退。下载未签名，请核对摘要。仅验证合成数据和本文档规定的数值子集。
 
 ```text
-b8d4e001e76722ddfef81027e7e3a4d9b51fc8fdb6e525c56a3fc0b00a5996ed  install.py
-a19d8267e2b6c4add7687fc7e7060f249e9fe590ffed1f0983f2885d1b83d2df  kinet-0.4.0-demo.zip
-b4ec7b18806b7007486983331e0fb77926687433895a3097898d9d211af32521  kinet-0.4.0-portable.zip
-4a8df21e2d06cd558c86f40d2ff1ccb0488e4979953e1467980db5e7ec00da3a  kinet-0.4.0-windows-x64.zip
-07993de9b393a511956f3c7b049bbe56918acf92549e073215a63769f54fb64a  kinet-0.4.0.cdx.json
-a184aee23295af542541ec2988645b9e0e0c67615c7ae88be884eed87753b7d2  kinet-0.4.0.pyz
-4d46940ff5f2d80065581b1a86cb184a402a287bc1b784bcb7b6a7fad22def0f  lifecycle.py
+2a73ca4329d1a82fc81e2fe291d072f7b6931d8464c5edb914fe027c1ee9dbf6  install.py
+4d943afd365a9503d2787305b906bd0b89046b758f2a95c025985e946eb2d53b  kinet-0.5.0-demo.zip
+94a38d37ddc6e4bb69510f3cb76922b8cdede9eb9d020bb7d732d4312d0148ca  kinet-0.5.0-portable.zip
+cd63a9e6ae1dcc764b38702b07c149fd8e7e134a1a28bb5025542e76762fe882  kinet-0.5.0-windows-x64.zip
+4bb4acfb090489aa42ff13ad26578d65b7975f799dcdc0c5f3e1a88327284987  kinet-0.5.0.cdx.json
+a4d551711544b35d832bca146a31f049840d8e925e7fbc6e2e088d241f8a5604  kinet-0.5.0.pyz
+31853e89fc3d64ca69e24e4ca6123ac8e2bc457b8fb0917adf66506dd0e85db5  lifecycle.py
 ```
 
 © 2026 TechABJ · zeruik@qq.com

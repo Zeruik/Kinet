@@ -1,6 +1,6 @@
 # K12 · Predictor delivery / 独立预测队列
 
-Kinet 0.4.0 · [Delivery guide / 交付指南](DELIVERY.md) · 0.2.3 does not include these commands or APIs. 旧版不含这些新入口。
+Kinet 0.5.0 · [Delivery guide / 交付指南](DELIVERY.md) · 0.2.3 does not include these commands or APIs. 旧版不含这些新入口。
 
 ## Try it / 实操
 

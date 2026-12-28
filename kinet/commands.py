@@ -13,14 +13,14 @@ from .workspace import Workspace, decode, encode
 
 
 def register(sub):
-    sensor = sub.add_parser("senml", help="read bounded SenML JSON packs (Cel and m/s2)")
+    sensor = sub.add_parser("senml", help="read bounded SenML JSON packs (Cel, %%RH and m/s2)")
     actions = sensor.add_subparsers(dest="operation", required=True)
     for name in ("inspect", "export", "replay", "imu", "window"):
         cmd = actions.add_parser(name)
         cmd.add_argument("file", type=Path)
         if name != "export":
             cmd.add_argument("--timing", type=Path, required=name != "inspect")
-            cmd.add_argument("--timing-sha256", required=name == "window",
+            cmd.add_argument("--timing-sha256", required=name != "inspect",
                              help="independently saved lowercase timing file digest")
         if name != "inspect":
             cmd.add_argument("-o", "--out", type=Path, required=True, help="new file only")
@@ -354,10 +354,11 @@ def _senml(a):
                             expected_timing_sha256=pin)
         write(a.out, data.decode("ascii"))
     elif a.operation == "replay":
-        write_lines(a.out, senml.replay(pack, as_of_ns=a.as_of_ns, after_ns=a.after_ns))
+        write_lines(a.out, senml.replay(pack, as_of_ns=a.as_of_ns, after_ns=a.after_ns,
+                                         expected_timing_sha256=pin))
     else:
         projection = senml.imu(pack, x=a.x, y=a.y, frame=a.frame, device=a.device,
-                               as_of_ns=a.as_of_ns)
+                               as_of_ns=a.as_of_ns, expected_timing_sha256=pin)
         write(a.out, core.dumps(projection))
 
 

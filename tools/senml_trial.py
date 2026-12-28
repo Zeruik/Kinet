@@ -9,6 +9,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 PYTHON = [sys.executable, "-I", "-S", "-B", "-X", "utf8"]
+TIMING_SHA = "0edc28b27af8c8443f7fdbd812400388f3f64dd3a4f0ab1375814820274e2d54"
 OLD_SHA = "a184aee23295af542541ec2988645b9e0e0c67615c7ae88be884eed87753b7d2"
 
 
@@ -41,12 +42,12 @@ def trial(app, old, d):
     src, log = d/"input/room.json", d/"input/timing.json"
     raw, timing = src.read_bytes(), log.read_bytes()
     expected = oracle(raw)
-    assert len(expected) == 10 and expected[1][2]-expected[0][2] == 1
+    assert len(expected) == 12 and expected[1][2]-expected[0][2] == 1
     run(old, "inspect", src, reject=True)
-    p = senml.loads(raw, timing=timing)
+    p = senml.loads(raw, timing=timing, expected_timing_sha256=TIMING_SHA)
     assert [(r.name, r.unit, r.capture_ns, Fraction(r.value)) for r in p.readings] == expected
     report = json.loads(run(app, "senml", "inspect", src, "--timing", log))
-    assert report["records"] == 10 and report["unknown"] == 2
+    assert report["records"] == 12 and report["unknown"] == 2
     assert report["source_sha256"] == hashlib.sha256(raw).hexdigest()
     full = d/"normalized.json"
     run(app, "senml", "export", src, "-o", full)
@@ -64,20 +65,28 @@ def trial(app, old, d):
         cut = origin + 10**6*offset
         dest = d/f"{offset}.jsonl"
         more = [] if after is None else ["--after-ns", after]
-        run(app, "senml", "replay", src, "--timing", log, "--as-of-ns", cut, *more, "-o", dest)
+        run(app, "senml", "replay", src, "--timing", log, "--timing-sha256", TIMING_SHA, "--as-of-ns", cut, *more, "-o", dest)
         output = list(map(json.loads, dest.read_bytes().splitlines()))
-        assert output == list(senml.replay(p, as_of_ns=cut, after_ns=after))
+        assert output == list(senml.replay(p, as_of_ns=cut, after_ns=after, expected_timing_sha256=TIMING_SHA))
         for row in output:
             assert (after or 0) < int(row["predictor_visible_ns"]) <= cut
         counts.append(len(output))
         rows.extend(output)
         after = cut
-    assert counts == [1, 4, 2, 1]
+    assert counts == [1, 4, 2, 3]
     assert [(r["name"], r["unit"], int(r["capture_ns"]), Fraction(r["value"])) for r in rows] == [
-        expected[i] for i in (0, 1, 2, 5, 6, 4, 3, 8)]
-    assert [r["n"] for r in rows] == [7, 10, 10, 12, 12, 11, 11, 14]
+        expected[i] for i in (0, 1, 2, 5, 6, 4, 3, 10, 8, 11)]
+    assert [r["n"] for r in rows] == [7, 10, 10, 12, 12, 11, 11, 21, 14, 22]
+    assert [r["value"] for r in rows if r["unit"] == "%RH"] == ["47.25", "47.375"]
+    for command in ("replay", "window", "imu"):
+        axes = ["--x", "desk:ax", "--y", "desk:ay", "--device", "desk",
+                "--frame", "world_xy"] if command == "imu" else []
+        for bad in ([], ["--timing-sha256", "0"*64]):
+            run(app, "senml", command, src, "--timing", log, "--as-of-ns", cut,
+                *bad, *axes, "-o", target, reject=True)
+            assert not target.exists()
     trace, archive = d/"imu.json", d/"archive"
-    run(app, "senml", "imu", src, "--timing", log, "--as-of-ns", origin+24_000_000,
+    run(app, "senml", "imu", src, "--timing", log, "--timing-sha256", TIMING_SHA, "--as-of-ns", origin+24_000_000,
         "--frame", "world_xy", "--device", "desk", "--x", "desk:ax", "--y", "desk:ay", "-o", trace)
     events = json.loads(trace.read_bytes())["events"]
     assert [e["n"] for e in events] == [10, 12]

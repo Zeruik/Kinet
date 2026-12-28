@@ -203,3 +203,13 @@ On Windows x64 the installed [reconciliation trial](../tools/reconcile_trial.py)
 Windows activated 0.3.0 then 0.4.0, migrated a copy, rolled back and removed both slots with recording bytes intact. The standalone launcher verified nine files with 8,020 events and 1,210 frames. Headless Edge exercised both languages, error recovery, playback, labels, training and shutdown (65 local requests) and the local site (22). No browser errors. The local WSL virtual disk path was unavailable on this attempt. Check the exact commit in hosted CI for independent Ubuntu results. ARM desktop, native Linux desktop, hardware and physical power cuts remain unverified.
 
 预装后以 SDK 和独立 CLI 核对三批，模拟回执丢失、取消及未来数据拒绝，重试无重复。沿用 [K15 原始耗时](INBOX-STREAM.md)，Windows 小样本改善，WSL 无稳定收益。没有重跑大规模耐久实验或推断跨平台加速。
+
+## 0.5.0 · SenML exchange / 数据交换
+
+The Windows x64 portable installation and standalone CLI ran the [SenML walkthrough](SENML.md). The Python SDK and native executable emitted identical early SenML bytes. Two temperature, two relative humidity and eight acceleration readings round-tripped. Four windows returned 1, 4, 2 and 3 rows, excluding two unknown deliveries. All predictor commands rejected missing and incorrect pins. Changing the delivery evidence for sample 11 without changing the measurements had exposed two extra rows in the earlier unpinned preview. The release now requires an independent pin on replay, IMU and window output.
+
+A separate Node implementation checked five numeric probes and all twelve room records. Changing future and unknown values with updated evidence preserved the early window digest `934ea2461f0344d058628827d2cf7409fa0541cd77b585747cfb4c332ba8b247`. Truncated input, stale source binding and a substituted log failed without output. The public 0.4.0 reader verified both visible IMU pairs in the archive at 24 ms. The standalone demo verified nine files, 8,020 events and 1,210 frames.
+
+Windows installed 0.4.0 then 0.5.0 in separate slots, migrated a copy, rolled back to 0.4.0 and removed both slots. The retained recording matched the original bytes. The local browser launch was initially deferred for low memory. See the matching workflow for independent browser, Ubuntu and ARM64 checks. ARM64 GUI and physical device tests remain open.
+
+Windows 已安装包实测 12 条合成测量，2 条交付未知未进入预测。温湿度和加速度由独立定点读写器复核。旧版可深读 IMU 投影档案。迁移与卸载均保留原始记录。数据为合成，范围限于有界 JSON 数值子集，未作第三方产品认证。

@@ -1,4 +1,4 @@
-"""Kinet 0.4.0 offline release manager. No network, package manager or system registration."""
+"""Kinet 0.5.0 offline release manager. No network, package manager or system registration."""
 
 from __future__ import annotations
 
@@ -19,16 +19,18 @@ import sysconfig
 import tempfile
 from zipfile import BadZipFile, ZIP_DEFLATED, ZIP_STORED, ZipFile
 
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 SCHEMA = "kinet.install/1"
 MIB = 1024 * 1024
 LIMIT = 64 * MIB
 HEX = re.compile(r"[0-9a-f]{64}")
-SLOT = re.compile(r"0\.(?:1\.0|2\.[0123]|[34]\.0)(?:-windows-x64)?")
-ARCHIVE = re.compile(r"kinet-(0\.(?:1\.0|2\.[0123]|[34]\.0))-(portable|windows-x64)\.zip")
+SLOT = re.compile(r"0\.(?:1\.0|2\.[0123]|[345]\.0)(?:-windows-x64)?")
+ARCHIVE = re.compile(r"kinet-(0\.(?:1\.0|2\.[0123]|[345]\.0))-(portable|windows-x64)\.zip")
 # Historical assets and the embedded runtime are immutable. New releases need
 # their own independently reviewed digest, supplied by the operator.
 PINS = {
+    "0.4.0": "b4ec7b18806b7007486983331e0fb77926687433895a3097898d9d211af32521",
+    "0.4.0-windows-x64": "4a8df21e2d06cd558c86f40d2ff1ccb0488e4979953e1467980db5e7ec00da3a",
     "0.3.0": "5aac05b894219f40e61a81252943bf8cc5ae16ec6e07b2e211ec18ba7ffcd88e",
     "0.3.0-windows-x64": "8e7767efc66fbc796fcaed6479c5e475db683564cd0fc7f3a6a07b8d321a6847",
     "0.2.3": "002176adfd5bf059cf891a6780ac9132a8a4f6ba1ae6efa6ee28da79b883ce9e",
@@ -183,7 +185,7 @@ def review(archive: Path, *, checksums: Path | None = None, digest: str | None =
     """Verify one explicitly trusted archive. No code execution or filesystem writes."""
     archive = _path(archive)
     match = ARCHIVE.fullmatch(archive.name)
-    _check(match, "expected a Kinet 0.1.0, 0.2.0, 0.2.1, 0.2.2, 0.2.3, 0.3.0 or 0.4.0 portable or Windows x64 ZIP")
+    _check(match, "expected a Kinet 0.1.0, 0.2.0, 0.2.1, 0.2.2, 0.2.3, 0.3.0, 0.4.0 or 0.5.0 portable or Windows x64 ZIP")
     version, kind = match.groups()
     native = kind == "windows-x64"
     slot = version + ("-windows-x64" if native else "")

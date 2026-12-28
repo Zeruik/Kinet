@@ -34,7 +34,7 @@ function decode(bytes, standalone=false) {
     const time = baseTime + (r.t ?? 0n);
     const u = r.u ?? unit;
     assert.match(name, /^[a-zA-Z0-9][a-zA-Z0-9:._/-]*$/);
-    assert.ok(u === "Cel" || u === "m/s2");
+    assert.ok(u === "Cel" || u === "%RH" || u === "m/s2");
     assert.equal(time % ns, 0n);
     assert.ok(time / ns >= 268435456000000000n && time / ns <= 9223372036854775807n);
     return [name, u, time / ns, baseValue+r.v];
@@ -108,12 +108,16 @@ try {
   const again = normalize("second",save("absolute",encode(expected)),expected);
   assert.deepEqual(decode(canonical),decode(again));
 
-  // Kinet fixture -> Kinet CLI -> Node -> installed Kinet, preserving all ten.
+  // Kinet fixture -> Kinet CLI -> Node -> installed Kinet, preserving all twelve.
   run([join(root,"examples","room.py"),file("room")]);
   const room = file("room/room.json");
   const truth = decode(readFileSync(room));
   const outgoing = normalize("room", room, truth);
-  assert.equal(truth.length, 10);
+  assert.equal(truth.length, 12);
+  assert.deepEqual(truth.slice(-2), [
+    ["room:humidity","%RH",origin+40000000n,4725n*scale/100n],
+    ["room:humidity","%RH",origin+520000000n,47375n*scale/1000n]
+  ]);
   normalize("back", save("returned",encode(decode(outgoing))), truth);
 
   // The receiver only sees the two measurements that arrived by +10 ns.

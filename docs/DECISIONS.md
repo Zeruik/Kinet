@@ -58,3 +58,5 @@
 31. [SenML](SENML.md) uses exact decimal seconds and a separate byte-bound predictor log. Keep temperature outside the fixed Kinet/1 vocabulary. Only explicitly mapped complete IMU pairs enter an older recording. Preserve the full source and timing file.
 
 32. [SenML windows](SENML.md) require independent timing pins. Preserve measurement times in SenML. Keep delivery evidence outside that exchange. Empty selections produce no SenML file. Independent verification uses fixed-point Node built-ins only.
+
+33. [SenML 0.5.0](SENML.md) requires independent timing pins for every predictor path. Humidity uses %RH with a local 0 to 100 inclusive limit. Keep full measurement export separate from predictor output.

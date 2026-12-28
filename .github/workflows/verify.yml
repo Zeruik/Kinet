@@ -1,7 +1,7 @@
 name: Kinet cross-platform verification
 on:
   push:
-    branches: [main, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream, development/inbox-candidate, development/senml]
+    branches: [main, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream, development/inbox-candidate, development/senml, development/senml-candidate]
   workflow_dispatch:
 permissions:
   contents: read
@@ -66,20 +66,22 @@ jobs:
           python3 -I -S -B tools/inbox_trial.py ".work/installed package/kinet.pyz"
           python3 -I -S -B tools/inbox_stream_trial.py ".work/installed package/kinet.pyz"
           python3 -I -S -B tools/reconcile_trial.py ".work/installed package/kinet.pyz"
-          old=.work/kinet-0.3.0-portable.zip
-          pin=5aac05b894219f40e61a81252943bf8cc5ae16ec6e07b2e211ec18ba7ffcd88e
-          curl --proto '=https' --proto-redir '=https' -fsSL --retry 2 --max-time 60 https://github.com/Zeruik/Kinet/releases/download/v0.3.0/kinet-0.3.0-portable.zip -o "$old"
+          old=.work/kinet-0.4.0-portable.zip
+          pin=b4ec7b18806b7007486983331e0fb77926687433895a3097898d9d211af32521
+          curl --proto '=https' --proto-redir '=https' -fsSL --max-time 90 https://github.com/Zeruik/Kinet/releases/download/v0.4.0/kinet-0.4.0-portable.zip -o "$old"
           echo "$pin  $old" | sha256sum -c -
           manager=(python3 -I -S -B tools/lifecycle.py --root .work/slots)
           "${manager[@]}" install "$old" --sha256 "$pin" --activate
           "${manager[@]}" run -- demo -o .work/previous
-          "${manager[@]}" install dist/kinet-0.4.0-portable.zip --checksums dist/SHA256SUMS --activate
+          "${manager[@]}" install dist/kinet-0.5.0-portable.zip --checksums dist/SHA256SUMS --activate
           "${manager[@]}" migrate .work/previous --name retained
-          python3 -I -S -B tools/queue_trial.py .work/slots/programs/0.3.0/kinet.pyz ".work/installed package/kinet.pyz"
+          python3 -I -S -B tools/queue_trial.py .work/slots/programs/0.4.0/kinet.pyz ".work/installed package/kinet.pyz"
+          python3 -I -S -B tools/senml_trial.py ".work/installed package/kinet.pyz" .work/slots/programs/0.4.0/kinet.pyz
+          node tools/senml_peer.mjs python3 ".work/installed package/kinet.pyz"
           "${manager[@]}" rollback
-          test "$("${manager[@]}" run -- --version)" = "Kinet 0.3.0"
-          "${manager[@]}" uninstall 0.4.0
-          "${manager[@]}" uninstall 0.3.0 --deactivate
+          test "$("${manager[@]}" run -- --version)" = "Kinet 0.4.0"
+          "${manager[@]}" uninstall 0.5.0
+          "${manager[@]}" uninstall 0.4.0 --deactivate
           cmp .work/previous/recording.json .work/slots/data/retained/recording.json
           python3 -I -S -B tools/stop_trial.py ".work/installed package/kinet.pyz" .work/forced
           python3 -I -S -B tools/stop_trial.py ".work/installed package/kinet.pyz" .work/forced-confirmed --checkpoint-tail --segments 12
@@ -121,6 +123,11 @@ jobs:
           python -I -S -B tools/inbox_trial.py ".work/installed package/kinet.pyz"
           python -I -S -B tools/inbox_stream_trial.py ".work/installed package/kinet.pyz"
           python -I -S -B tools/reconcile_trial.py ".work/installed package/kinet.pyz"
+          $old = ".work/reader.pyz"
+          curl.exe --proto '=https' --proto-redir '=https' -fsSL --max-time 90 https://github.com/Zeruik/Kinet/releases/download/v0.4.0/kinet-0.4.0.pyz -o $old
+          if ((Get-FileHash -LiteralPath $old -Algorithm SHA256).Hash -ne 'a184aee23295af542541ec2988645b9e0e0c67615c7ae88be884eed87753b7d2') { throw 'Old reader mismatch' }
+          python -I -S -B tools/senml_trial.py ".work/installed package/kinet.pyz" $old
+          node tools/senml_peer.mjs python ".work/installed package/kinet.pyz"
           python -I -S -B tools/stop_trial.py ".work/installed package/kinet.pyz" .work/forced
           python -I -S -B tools/stop_trial.py ".work/installed package/kinet.pyz" .work/forced-confirmed --checkpoint-tail --segments 12
           python -I -S -B tools/receipt_trial.py ".work/installed package/kinet.pyz" .work/receipt-pair
