@@ -85,6 +85,54 @@ export function createReview(ui) {
     await loadSummary(summary);
     dialog.close();
   }
+  async function storage(){
+    const info=await api("storage",{command:"preview"});
+    if(info.state==="copying")return progress();
+    const size=n=>{
+      const scale=Math.min(4,Math.floor(Math.log2(Math.max(1,n))/10));
+      return scale?(n/1024**scale).toFixed(2)+" "+["B","KiB","MiB","GiB","TiB"][scale]:num(n)+" B";
+    };
+    const volume=v=>t(v.kind)+" · "+t("volumeFree")+" "+size(v.free);
+    modal("storageTitle",`${kv("volumeSource",volume(info.volume))}
+      ${info.size?kv("volumeSize",size(info.size)):""}
+      ${info.target?kv("volumeName",info.name)+kv("volumeTarget",volume(info.target)):""}
+      ${info.target&&info.required?kv("volumeNeed",size(info.required)):""}
+      ${info.same_device?"<p>"+t("sameVolume")+"</p>":""}
+      <p class="notice" id="storage-state" data-state="${info.state}">${t(info.state)}</p>
+      ${info.hashes?`<details class="storage-hashes"><summary>${t("copyHashes")}</summary>
+        ${Object.entries(info.hashes).map(([k,v])=>`<p>${esc(k)}<br><code>${esc(v)}</code></p>`).join("")}</details>`:""}
+      <div class="actions">${button("cancel","cancel")}${button("refresh-copy","copyCheck")}
+      ${info.ticket?button("copy-now","copyNow","primary"):""}</div>`);
+    $("refresh-copy").onclick=()=>task(storage);
+    if(info.ticket)$("copy-now").onclick=()=>task(async()=>{
+      await api("storage",{command:"copy",ticket:info.ticket});
+      progress();
+    });
+  }
+
+  function progress(){
+    modal("storageTitle",`<p role="status" id="copy-progress">${t("copying")}</p>
+      <div class="actions">${button("stop-copy","copyStop")}</div>`);
+    const label=$("copy-progress");
+    const cancel=()=>api("storage",{command:"cancel"}).catch(e=>message(e.message,true));
+    $("stop-copy").onclick=cancel;
+    const onClose=()=>{if(label.isConnected)cancel()};
+    dialog.addEventListener("close",onClose,{once:true});
+    const poll=async()=>{
+      if(!dialog.open||!label.isConnected)return;
+      try{
+        const result=await api("storage",{command:"status"});
+        if(!dialog.open||!label.isConnected)return;
+        if(result.state==="copying")return setTimeout(poll,300);
+        dialog.removeEventListener("close",onClose);
+        modal("storageTitle",`<p id="copy-done" role="status" data-state="${result.state}">${t(result.state)}</p>
+          <div class="actions">${button("cancel","close")}${button("refresh-copy","copyCheck","primary")}</div>`);
+        $("refresh-copy").onclick=()=>task(storage);
+      }catch(e){message(e.message,true)}
+    };
+    setTimeout(poll,200);
+  }
+
   async function archive(offset=0){
     const info=await api("catalog",{offset});
     const list=info.catalog.filter(row=>row.sealed).map(row=>
@@ -93,6 +141,7 @@ export function createReview(ui) {
     modal("archive",`<div class="statline"><span class="tag">${t("readOnly")}</span>
         <span class="muted">${num(info.runs)} ${t("runs")} · ${num(info.events)} ${t("events")}</span>
       </div>
+      ${button("storage-open","storageTitle")}
       ${kv("activeRun",S.summary.archive_run)}${kv("indexState",t(info.index))}
       <div class="archive-picker">
         ${offset?button("archive-prev","previous","icon","prev"):""}
@@ -107,6 +156,7 @@ export function createReview(ui) {
         ${button("run-query","seekEvents","primary")}
       </div>
       <div id="archive-results"></div>`);
+    $("storage-open").onclick=()=>task(storage);
     const selector=$("run-list");
     if(info.catalog.some(row=>row.run_id===S.summary.archive_run))selector.value=S.summary.archive_run;
     const disable=()=>$("select-run").disabled=!selector.value||selector.value===S.summary.archive_run||S.summary.journal.persistent;

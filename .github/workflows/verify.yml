@@ -50,15 +50,12 @@ jobs:
           export KINET_ARCHIVE=".work/archive"
           node tools/ui-smoke.mjs ".work/installed package/kinet.pyz" archive
           KINET_DISPLAY=x11 xvfb-run -a -s "-screen 0 1600x1000x24 -nolisten tcp" node tools/ui-smoke.mjs ".work/installed package/kinet.pyz" archive
+          python3 -I -S -B ".work/installed package/kinet.pyz" archive pack .work/storage examples/figure-eight.csv --block-events 128
+          export KINET_ARCHIVE=".work/storage"
+          export KINET_COPY=".work/verified copy"
+          node tools/ui-smoke.mjs ".work/installed package/kinet.pyz" storage
           python3 -I -S -B dist/install.py --uninstall --target ".work/installed package"
           test -f .work/demo/recording.json
-      - name: Compare Linux storage and anonymous files on the development branch
-        if: runner.os == 'Linux' && runner.arch == 'X64' && github.ref == 'refs/heads/development/k08-layout'
-        shell: bash
-        run: |
-          set -euo pipefail
-          stat -f -c 'trial filesystem %T' .
-          python3 -I -B -S tools/io_trial.py
       - name: Windows CLI, install and real Chromium session
         if: runner.os == 'Windows'
         shell: pwsh
@@ -76,5 +73,9 @@ jobs:
           python -I -S -B ".work/installed package/kinet.pyz" archive pack .work/archive .work/demo/recording.json examples/figure-eight.csv --run demo --run eight
           $env:KINET_ARCHIVE = ".work/archive"
           node tools/ui-smoke.mjs ".work/installed package/kinet.pyz" archive
+          python -I -S -B ".work/installed package/kinet.pyz" archive pack .work/storage examples/figure-eight.csv --block-events 128
+          $env:KINET_ARCHIVE=".work/storage"
+          $env:KINET_COPY=".work/verified copy"
+          node tools/ui-smoke.mjs ".work/installed package/kinet.pyz" storage
           python -I -S -B dist/install.py --uninstall --target ".work/installed package"
           if (!(Test-Path -LiteralPath '.work/demo/recording.json')) { throw 'Data missing' }

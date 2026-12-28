@@ -300,3 +300,5 @@ td button{font:13px var(--mono);color:var(--cyan);background:none;border:none;pa
 @media(max-width:1050px){nav{gap:8px}nav button i{display:none}.bar{gap:16px}}
 @media(max-width:890px){.lab-grid{grid-template-columns:minmax(0,1fr)}nav button{padding:0 2px}.bar{gap:6px}}
 @media(max-width:720px){.bar{gap:0}nav{gap:0}nav button{font-size:12px;padding:0 2px}#save-clock-input{margin-left:0}.time-keys{flex-wrap:wrap;gap:5px}.state-key{font-size:11px}#timing .panel-title{height:auto;min-height:48px;flex-wrap:wrap;padding:10px}.select-tools{flex-wrap:wrap}}
+.storage-hashes code,#dialog-content .kv strong{overflow-wrap:anywhere}
+.storage-hashes summary{cursor:pointer}

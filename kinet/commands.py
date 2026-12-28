@@ -34,7 +34,7 @@ def register(sub):
     cmd.add_argument("file", type=Path)
     cmd.add_argument("--run", default="run1")
     cmd.add_argument("-o", "--out", type=Path, help="new file, otherwise stdout")
-    for name in ("pack", "ingest", "inspect", "query", "extract", "recover", "reindex"):
+    for name in ("storage", "pack", "ingest", "inspect", "query", "extract", "recover", "reindex"):
         cmd = actions.add_parser(name)
         cmd.add_argument("path", type=Path, help="archive directory")
         if name in ("pack", "ingest"):
@@ -47,6 +47,9 @@ def register(sub):
                              help="repeat once per recording, default run1, run2, ...")
         if name == "ingest":
             cmd.add_argument("--input", type=Path, help="framed NDJSON, default stdin")
+        if name == "storage":
+            cmd.add_argument("--copy-to", type=Path, help="new archive directory, preview by default")
+            cmd.add_argument("--confirm", action="store_true", help="create a verified synthetic copy")
         if name == "inspect":
             cmd.add_argument("--deep", action="store_true", help="verify every stored block")
         if name in ("query", "extract"):
@@ -143,7 +146,18 @@ def _archive(a):
             for raw in lines:
                 sys.stdout.buffer.write(raw)
         return
-    if op == "pack":
+    if op == "storage":
+        from . import storage
+        plan = storage.preview(a.path, a.copy_to)
+        if a.confirm:
+            if plan["state"] != "copyReady":
+                raise ValueError("Copy unavailable: " + plan["state"])
+            storage.copy_verified(a.path, a.copy_to, plan["hashes"])
+            plan = storage.preview(a.path, a.copy_to)
+            if plan["state"] != "copyVerified":
+                raise ValueError("Recheck both archives before use")
+        emit(plan)
+    elif op == "pack":
         emit(archive.create(a.path, _recordings(a), codec=a.codec, block_events=a.block_events))
     elif op == "ingest":
         if a.input:

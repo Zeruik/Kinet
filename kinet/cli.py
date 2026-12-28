@@ -253,12 +253,12 @@ def run(args):
             from . import archive
             recording = archive.read(args.archive, args.run)
         else:
-            if args.run:
-                raise ValueError("A run ID requires --archive.")
+            if args.run or args.copy_to:
+                raise ValueError("A run ID or copy target requires --archive.")
             recording = load(args.file) if args.file else sample(args)
         server.serve(recording, args.port, not args.no_browser,
                      journal=args.new_journal or args.journal, create=bool(args.new_journal),
-                     archive_path=args.archive, run_id=args.run)
+                     archive_path=args.archive, run_id=args.run, copy_to=args.copy_to)
 
 
 def parser():
@@ -333,6 +333,7 @@ def parser():
     journals = cmd.add_mutually_exclusive_group()
     journals.add_argument("--journal", type=Path, help="resume a verified label journal")
     journals.add_argument("--new-journal", type=Path, help="create a new persistent journal")
+    cmd.add_argument("--copy-to", type=Path, help="optional new archive folder for explicit copies")
     cmd.add_argument("--archive", type=Path, help="open an existing archive read-only")
     cmd.add_argument("--run", help="sealed run to load from --archive")
     source(cmd)

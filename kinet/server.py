@@ -30,9 +30,11 @@ CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self';
 
 
 class Session:
-    def __init__(self, recording, *, journal=None, create=False, archive_path=None, run_id=None):
+    def __init__(self, recording, *, journal=None, create=False, archive_path=None, run_id=None, copy_to=None):
         self.ws = Workspace(recording)
         self.archive_path = archive_path
+        self.copy_to = copy_to
+        self.copy_plan = self.copy_job = None
         self.run_id = run_id
         if journal is not None:
             self.ws.bind_journal(journal, create=create)
@@ -46,6 +48,32 @@ class Session:
         from . import archive
         if self.archive_path is None or self.run_id is None:
             raise ValueError("Open the workbench with --archive and --run.")
+        if action == "storage":
+            from . import storage
+            command = body.get("command")
+            if set(body) - {"generation", "command", "ticket"}:
+                raise ValueError("Use only the target chosen at startup.")
+            if command in ("cancel", "status"):
+                if self.copy_job is None:
+                    raise ValueError("No copy in this session.")
+                if command == "cancel":
+                    self.copy_job.cancel.set()
+                return {"state": self.copy_job.state}
+            if self.copy_job and self.copy_job.state == "copying":
+                return {"state": "copying"}
+            if command == "preview":
+                self.copy_plan = None
+                info = storage.preview(self.archive_path, self.copy_to)
+                if info["state"] == "copyReady":
+                    info["ticket"] = secrets.token_hex(16)
+                    self.copy_plan = (info["ticket"], info["hashes"])
+                return info
+            if command != "copy" or not self.copy_plan or body.get("ticket") != self.copy_plan[0]:
+                raise ValueError("Refresh storage details and confirm again.")
+            _, hashes = self.copy_plan
+            self.copy_plan = None
+            self.copy_job = storage.Job(self.archive_path, self.copy_to, hashes)
+            return {"state": "copying"}
         if action == "catalog":
             offset = body.get("offset", 0)
             if type(offset) is not int or not 0 <= offset <= 2**31:
@@ -87,12 +115,14 @@ class Session:
         if type(body.get("generation")) is not int or body["generation"] != self.generation:
             raise ValueError("The recording changed in another tab. Reload this page.")
         ws = self.ws
+        if self.copy_job and self.copy_job.state == "copying" and action != "storage":
+            raise ValueError("Wait for the archive copy or cancel it first.")
         if action == "stop":
             if (type(body.get("revision")) is not int or body["revision"] != ws.revision
                     or body.get("confirm") is not True):
                 raise ValueError("Confirm the current session before stopping.")
             return {"stopped": True}
-        if action in ("catalog", "archive_query", "select_run"):
+        if action in ("storage", "catalog", "archive_query", "select_run"):
             return self._archive_request(action, body)
         if action == "clock":
             from . import clocks
@@ -181,7 +211,7 @@ class Session:
             # Validate and derive the next view before discarding the previous state.
             candidate = Workspace(recording)
             self.ws = candidate
-            self.archive_path = self.run_id = None
+            self.archive_path = self.run_id = self.copy_plan = None
             self.generation += 1
             return self.summary()
         raise ValueError("Unknown operation.")

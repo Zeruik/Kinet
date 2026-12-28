@@ -45,6 +45,10 @@ async function launch(){
   const opts={windowsHide:true,cwd:root,stdio:["ignore","pipe","pipe"]};
   const python=["-I","-S","-B","-X","utf8"];
   const extra=mode==="render"?["--archive",env.KINET_ARCHIVE,"--run","trial0"]:mode==="archive"?["--archive",env.KINET_ARCHIVE,"--run","demo"]:[];
+  if(mode==="storage"){
+    assert(env.KINET_ARCHIVE&&env.KINET_COPY);
+    extra.push("--archive",env.KINET_ARCHIVE,"--run","run1","--copy-to",env.KINET_COPY);
+  }
   if(archive.toLowerCase().endsWith(".exe")){
     assert.equal(path.basename(archive),"Kinet-Desktop.exe");
     server=spawn(path.resolve(archive),["--no-browser",...extra],opts);
@@ -243,6 +247,30 @@ try{
   await launch();
   if(mode==="brand")await brand();
   else if(mode==="site")await site();
+  else if(mode==="storage"){
+    const open=async()=>{
+      await click("#archive-open");await click("#storage-open");
+      await wait(()=>visible("#storage-state"),"storage preview",30000);
+    };
+    await open();
+    assert.equal(await attr("#storage-state","data-state"),"copyReady");
+    await shot("storage");
+    await click("#cancel");
+    assert.equal(await fs.stat(env.KINET_COPY).then(()=>true,e=>e.code==="ENOENT"?false:Promise.reject(e)),false);
+    await open();await click("#copy-now");
+    await wait(()=>visible("#copy-done"),"archive copy",45000);
+    assert.equal(await attr("#copy-done","data-state"),"copyVerified");
+    await click("#refresh-copy");
+    await wait(()=>visible("#storage-state"),"recheck",30000);
+    assert.equal(await attr("#storage-state","data-state"),"copyVerified");
+    assert.equal(await visible("#copy-now"),false);
+    for(const file of ["blocks.bin","receipts.jsonl","index.kix"]){
+      assert.equal(sha(await fs.readFile(path.join(env.KINET_ARCHIVE,file))),
+                   sha(await fs.readFile(path.join(env.KINET_COPY,file))));
+    }
+    await click("#cancel");
+    out("Archive storage preview, cancel, verified copy and recheck passed");
+  }
   else if(mode==="render"){
     await resize(1280,720,1);
     await click("#first");
