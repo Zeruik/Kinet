@@ -76,7 +76,7 @@ def _resolve(records):
                 require(type(obj) is dict, "Expected a SenML object")
                 extra = obj.keys() - FIELDS
                 require(not any(k.endswith("_") for k in extra), "Unknown critical extension")
-                require(not extra.intersection({"bs", "s", "vs", "vb", "vd", "ut"}),
+                require(not extra.intersection({"bs", "s", "vs", "vb", "vd", "ut", "vlo", "ct", "bct"}),
                         "Only numeric measurements supported")
                 ignored += len(extra)
                 require(_number(obj.get("bver", Decimal(10))) == 10, "Unsupported SenML version")
@@ -110,7 +110,13 @@ def _stamp(x):
     return int(x)
 
 
-def loads(raw: bytes, *, timing: bytes | None = None) -> Pack:
+def _pin(actual, expected):
+    require(type(expected) is str and re.fullmatch("[a-f0-9]{64}", expected)
+            and actual == expected, "Timing file differs from saved SHA-256")
+
+
+def loads(raw: bytes, *, timing: bytes | None = None,
+          expected_timing_sha256: str | None = None) -> Pack:
     """Validate a complete finite pack before exposing any measurement."""
     try:
         records = json.loads(_text(raw), object_pairs_hook=_unique, parse_int=_decimal,
@@ -120,8 +126,13 @@ def loads(raw: bytes, *, timing: bytes | None = None) -> Pack:
     rows, ignored = _resolve(records)
     digest = hashlib.sha256(raw).hexdigest()
     if timing is None:
+        require(expected_timing_sha256 is None, "Missing pinned timing file")
         return Pack(digest, rows, ignored=ignored)
-    log = decode(_text(timing))
+    text = _text(timing)
+    timing_digest = hashlib.sha256(timing).hexdigest()
+    if expected_timing_sha256 is not None:
+        _pin(timing_digest, expected_timing_sha256)
+    log = decode(text)
     core._fields(log, {"schema", "source_sha256", "predictor", "clock", "origin_ns", "records"},
                  "timing evidence")
     require(log["schema"] == "kinet.senml-timing/1" and log["source_sha256"] == digest
@@ -141,14 +152,19 @@ def loads(raw: bytes, *, timing: bytes | None = None) -> Pack:
         require(origin <= r.capture_ns <= received and (visible is None or received <= visible),
                 "Inconsistent capture, receipt or visibility time")
         timed.append(Reading(r.name, r.unit, r.capture_ns, r.value, n, received, visible))
-    return Pack(digest, tuple(timed), origin, predictor, hashlib.sha256(timing).hexdigest(), ignored)
+    return Pack(digest, tuple(timed), origin, predictor, timing_digest, ignored)
 
 
 def export(pack):
     """Emit independent SenML objects in original order, without timing evidence."""
+    return _encode_measurements(pack, pack.readings)
+
+
+def _encode_measurements(pack, readings):
     require(not pack.ignored, "Cannot normalize a pack containing ignored extensions")
+    require(readings, "No visible measurements in this window")
     out = []
-    for r in pack.readings:
+    for r in readings:
         seconds, ns = divmod(r.capture_ns, core.NS)
         out.append(f'{{"n":"{r.name}","u":"{r.unit}","bt":{seconds},'
                    f'"t":0.{ns:09d},"v":{r.value:f}}}')
@@ -164,6 +180,16 @@ def _window(pack, as_of_ns, after_ns=None):
     return sorted((r for r in pack.readings if r.visible_ns is not None
                    and start < r.visible_ns <= end),
                   key=lambda r: (r.visible_ns, r.received_ns, r.name, r.n))
+
+
+def window(pack, *, as_of_ns, expected_timing_sha256, after_ns=None):
+    """Return a nonempty SenML pack of visible measurements in delivery order.
+
+    Pin the evidence separately. Original capture times remain measurement
+    times. Neither the full source digest nor the timing log leaves this API.
+    """
+    _pin(pack.timing_sha256, expected_timing_sha256)
+    return _encode_measurements(pack, _window(pack, as_of_ns, after_ns))
 
 
 def replay(pack, *, as_of_ns, after_ns=None):

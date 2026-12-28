@@ -43,9 +43,40 @@ assert len(senml.loads(senml.export(pack)).readings) == 10
 
 只接收有界的 SenML JSON 数值数组。基准名称、时间、单位、数值按记录顺序继承，单条单位只覆盖本条。仅支持摄氏度 Cel 和加速度 m/s2，拒绝相对“现在”的时间、非整纳秒、重复键、损坏行、冲突单位和未知强制扩展。导出保留全部测量值，不带预测交付记录。归一化后字节改变，需保留原件及其时间文件。
 
-交付文件按原始行序列出序号、接收时间、可见时间。未知可见时间写 null。时间统一为 POSIX 纳秒十进制字符串，命令行截点为整数纳秒。范围检查可拒绝示例中误填的秒和毫秒，无法识别全部单位错误。实际时钟必须已独立校准。摘要仅绑定原始字节，不能证明时间真实。预测器只应收到 replay 输出。左开右闭窗口按可见时间排序，不能把完整检查报告传入预测器。
+交付文件按原始行序列出序号、接收时间、可见时间。未知可见时间写 null。时间统一为 POSIX 纳秒十进制字符串，命令行截点为整数纳秒。范围检查可拒绝示例中误填的秒和毫秒，无法识别全部单位错误。实际时钟必须已独立校准。摘要仅绑定原始字节，不能证明时间真实。需要交付时间的预测器只接收 replay 输出。左开右闭窗口按可见时间排序，不能把完整检查报告传入预测器。
 
 旧格式 IMU 快照必须显式声明已处于 world_xy 坐标系的两个轴，不做坐标转换。只收录同序号、同采集时刻、同接收时刻且均已可见的轴对。时间相对明确原点保存。室温、缺轴和未知交付不填充为其他字段。旧档案不保存预测可见时间，不得用快照回答更早截点。
+
+## Deliver a SenML window / 仅交付可见测量
+
+Use `window` when the receiving application accepts SenML JSON. `export` always emits **all** measurements. With the exact synthetic example above the independently recorded SHA-256 for timing.json is shown below. For other files, obtain the expected digest from a trusted acquisition record kept separate from the two inputs. Recomputing a pin from a candidate file at replay time cannot detect substitution.
+
+接收方只读 SenML 时使用 window。export 始终导出全部测量。下列摘要只适用于上述固定合成示例。实际工作应在采集时独立保存可信时间文件摘要，回放时不能从待核对文件临时计算期望值。
+
+```sh
+python3 -B -m kinet senml window room/room.json --timing room/timing.json --timing-sha256 b203614343f64f0d4dd1af29a61c35a8d422c6f3253e9b3752a9435236a0e66c --as-of-ns 1735689600024000000 -o room/early.senml.json
+```
+
+```python
+pin = "b203614343f64f0d4dd1af29a61c35a8d422c6f3253e9b3752a9435236a0e66c"
+pack = senml.loads(raw, timing=timing, expected_timing_sha256=pin)
+limited = senml.window(pack, as_of_ns=1735689600024000000, expected_timing_sha256=pin)
+assert len(senml.loads(limited).readings) == 5
+```
+
+Both APIs require a pin for window export. The replay, imu and inspect commands accept it optionally. The log binds the original Pack. The trusted pin binds the log including the predictor identity. Neither check authenticates who measured a timestamp. The original API still allows an explicitly trusted unpinned timing file. A changed delivery time that follows receipt may be plausible even if false. For the room example, moving both deliveries of sample 11 from +35 to +13 ms changes the unpinned +24 ms count from five to seven. The original pin rejects the replacement.
+
+A window uses the same exclusive start and inclusive end as replay. It emits independent objects with n, u, bt, t and v only. Time denotes **measurement**, even when a later sample is delivered first. Empty windows fail without publishing a file. Use replay for an empty NDJSON result or for sequence numbers and delivery times. No timing evidence survives SenML normalization. Only feed the selected output to a downstream reader. The full original Pack must pass validation first. Errors, exit status and processing time do not offer process isolation.
+
+window 强制核对时间文件的摘要，replay、imu、inspect 可选。时间文件又绑定原始测量文件。摘要不能证明时间戳真实。在保持测量不变的情况下，把序号 11 的两轴交付时间从 35 毫秒改为 13 毫秒，未固定摘要的 24 毫秒窗口会从 5 条变成 7 条。使用原摘要则拒绝替换。窗口左开右闭，按交付顺序排列，SenML 中仍保存采集时间。空窗口拒绝生成文件。需要空结果、序号或可见时间时使用 replay。全包会先完整验证，不能据此声称进程隔离。
+
+### Independent implementation / 独立核对
+
+Run `node tools/senml_peer.mjs python3 ".work/installed package/kinet.pyz"` with Node 22+ and an installed test build inside .work. On Windows use python or a Python executable path as the first argument. This local test uses only Node built-ins and runs the installed Python CLI as a separate process. It reads the original JSON number tokens with JSON.parse and evaluates the known fixture fields using BigInt at 24 decimal places. It also generates absolute decimal times with no bt. The five-record fixture covers name, value, time and unit inheritance, negative offsets, unit overrides, 1 ns separation and a measurement of 10⁻²⁴. The ten-record room fixture is exported, independently parsed, re-encoded and read back. Future and unknown values are changed together with valid new evidence. The early window stays byte-identical. A stale source binding, a substituted log and truncation fail without output.
+
+This is an independently written fixture reader and encoder for the documented subset. It is not an external product test or a general-purpose standards validator. No third-party SenML package is installed. Registered content-format and object-link fields (ct, bct, vlo) are outside this numeric profile and rejected. See the [IANA field registry](https://www.iana.org/assignments/senml/senml.xhtml).
+
+独立核对脚本使用 Node 22 以上的标准库和定点整数运算。它验证已知数值样例，不能代替第三方产品认证。未安装第三方 SenML 依赖。注册字段 ct、bct、vlo 超出本子集，明确拒绝。
 
 ## Regression / 回归
 

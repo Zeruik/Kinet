@@ -56,3 +56,5 @@
 30. [Receipt reconciliation](INBOX.md) compares a saved request with the successor of its explicit predecessor in one verified snapshot. Require an optional independent anchor to detect a shortened history. Do not auto-rebase or assume failure after a lost reply.
 
 31. [SenML](SENML.md) uses exact decimal seconds and a separate byte-bound predictor log. Keep temperature outside the fixed Kinet/1 vocabulary. Only explicitly mapped complete IMU pairs enter an older recording. Preserve the full source and timing file.
+
+32. [SenML windows](SENML.md) require independent timing pins. Preserve measurement times in SenML. Keep delivery evidence outside that exchange. Empty selections produce no SenML file. Independent verification uses fixed-point Node built-ins only.

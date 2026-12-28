@@ -39,6 +39,7 @@ jobs:
           curl --proto '=https' --proto-redir '=https' -fsSL --max-time 60 https://github.com/Zeruik/Kinet/releases/download/v0.4.0/kinet-0.4.0.pyz -o "$old"
           echo "$pin  $old" | sha256sum -c -
           "$interpreter" -I -S -B tools/senml_trial.py ".work/installed package/kinet.pyz" "$old"
+          node tools/senml_peer.mjs "$interpreter" ".work/installed package/kinet.pyz"
           "$interpreter" -I -S -B dist/install.py --uninstall --target ".work/installed package"
       - name: Test installed inbox and competing writers
         if: github.ref == 'refs/heads/development/inbox-stream'

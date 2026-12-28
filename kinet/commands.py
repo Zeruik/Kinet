@@ -15,16 +15,18 @@ from .workspace import Workspace, decode, encode
 def register(sub):
     sensor = sub.add_parser("senml", help="read bounded SenML JSON packs (Cel and m/s2)")
     actions = sensor.add_subparsers(dest="operation", required=True)
-    for name in ("inspect", "export", "replay", "imu"):
+    for name in ("inspect", "export", "replay", "imu", "window"):
         cmd = actions.add_parser(name)
         cmd.add_argument("file", type=Path)
         if name != "export":
             cmd.add_argument("--timing", type=Path, required=name != "inspect")
+            cmd.add_argument("--timing-sha256", required=name == "window",
+                             help="independently saved lowercase timing file digest")
         if name != "inspect":
             cmd.add_argument("-o", "--out", type=Path, required=True, help="new file only")
-        if name in ("replay", "imu"):
+        if name in ("replay", "imu", "window"):
             cmd.add_argument("--as-of-ns", required=True, type=int, help="inclusive POSIX ns")
-        if name == "replay":
+        if name in ("replay", "window"):
             cmd.add_argument("--after-ns", type=int, help="exclusive POSIX ns")
         if name == "imu":
             for key in ("x", "y", "device", "frame"):
@@ -334,7 +336,8 @@ def _senml(a):
             return f.read(senml.LIMIT + 1)
 
     evidence = source(a.timing) if getattr(a, "timing", None) else None
-    pack = senml.loads(source(a.file), timing=evidence)
+    pin = getattr(a, "timing_sha256", None)
+    pack = senml.loads(source(a.file), timing=evidence, expected_timing_sha256=pin)
     if a.operation == "inspect":
         emit(dict(schema="kinet.senml-inspection/1", source_sha256=pack.source_sha256,
                   timing_sha256=pack.timing_sha256, predictor=pack.predictor, clock="posix",
@@ -346,6 +349,10 @@ def _senml(a):
     archive_store.directory(a.out.parent)
     if a.operation == "export":
         write(a.out, senml.export(pack).decode("ascii"))
+    elif a.operation == "window":
+        data = senml.window(pack, as_of_ns=a.as_of_ns, after_ns=a.after_ns,
+                            expected_timing_sha256=pin)
+        write(a.out, data.decode("ascii"))
     elif a.operation == "replay":
         write_lines(a.out, senml.replay(pack, as_of_ns=a.as_of_ns, after_ns=a.after_ns))
     else:

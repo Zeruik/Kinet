@@ -13,6 +13,71 @@ def load(raw=RAW, log=None):
 
 
 class PackTests(unittest.TestCase):
+    def test_saved_evidence_and_disclosure(self):
+        log = json.dumps(evidence()).encode()
+        pin = hashlib.sha256(log).hexdigest()
+        p = senml.loads(RAW, timing=log, expected_timing_sha256=pin)
+        args = dict(as_of_ns=ORIGIN+24_000_000, expected_timing_sha256=pin)
+        limited = senml.window(p, **args)
+        self.assertNotIn(pin.encode(), limited)
+        self.assertNotIn(p.source_sha256.encode(), limited)
+        self.assertTrue(all(set(row) == {"n", "bt", "t", "u", "v"} for row in json.loads(limited)))
+        self.assertEqual(len(senml.loads(limited).readings), 5)
+        self.assertEqual(len(senml.loads(senml.window(
+            p, after_ns=args["as_of_ns"], as_of_ns=ORIGIN+35_000_000,
+            expected_timing_sha256=pin)).readings), 2)
+        with self.assertRaisesRegex(ValueError, "No visible"):
+            senml.window(p, as_of_ns=ORIGIN, expected_timing_sha256=pin)
+        with self.assertRaisesRegex(ValueError, "Missing"):
+            senml.loads(RAW, expected_timing_sha256=pin)
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            senml.window(senml.loads(RAW), as_of_ns=ORIGIN, expected_timing_sha256=None)
+        moved = evidence()
+        for row in moved["records"][3:5]:
+            row[2] = str(ORIGIN+13_000_000)
+        changed = json.dumps(moved).encode()
+        other = senml.loads(RAW, timing=changed)
+        self.assertEqual(p.source_sha256, other.source_sha256)
+        self.assertEqual(len(list(senml.replay(other, as_of_ns=args["as_of_ns"]))), 7)
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            senml.loads(RAW, timing=changed, expected_timing_sha256=pin)
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            senml.window(other, **args)
+
+    def test_exact_limits_and_expanded_export(self):
+        def records(n, prefix="d"):
+            first = '{"bn":"' + prefix + '","bt":268435456,"bu":"Cel","t":0,"v":1}'
+            return ("[" + first + "".join(',{"v":1,"t":%d}' % k for k in range(1, n)) + "]").encode()
+
+        full = records(4096)
+        self.assertEqual(len(senml.loads(full).readings), 4096)
+        with self.assertRaisesRegex(ValueError, "4096"):
+            senml.loads(records(4097))
+        self.assertEqual(len(senml.loads(full.ljust(1048576)).readings), 4096)
+        with self.assertRaises(ValueError):
+            senml.loads(full.ljust(1048577))
+        log = json.dumps(evidence()).encode()
+        self.assertEqual(len(senml.loads(RAW, timing=log.ljust(1048576)).readings), 10)
+        with self.assertRaises(ValueError):
+            senml.loads(RAW, timing=log.ljust(1048577))
+        for cut in (1, 3, 16, 128):
+            with self.assertRaises(ValueError):
+                senml.loads(RAW, timing=log[:-cut])
+        with self.assertRaisesRegex(ValueError, "128|name"):
+            senml.loads(records(1, "x"*129))
+        self.assertEqual(len(senml.loads(records(1, "x"*128)).readings), 1)
+
+    def test_known_fields_and_epoch_limits(self):
+        for key in (b"ct", b"bct", b"vlo"):
+            with self.assertRaisesRegex(ValueError, "numeric measurements"):
+                senml.loads(RAW.replace(b'"v":21.5', b'"v":21.5,"'+key+b'":"text"'))
+        last = b'[{"n":"t","u":"Cel","t":9223372036.854775807,"v":1}]'
+        self.assertEqual(senml.loads(last).readings[0].capture_ns, 2**63-1)
+        with self.assertRaises(ValueError):
+            senml.loads(last.replace(b"807", b"808"))
+        with self.assertRaises(ValueError):
+            senml.loads(last.replace(b"9223372036.854775807", b"268435455.999999999"))
+
     def test_rfc_temperature(self):
         # RFC 8428 section 2, compact temperature example with inherited base name.
         raw = b'[{"bn":"urn:dev:ow:10e2073a01080063","u":"Cel","t":1.276020076e+09,"v":23.5},' \
