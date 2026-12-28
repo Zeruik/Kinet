@@ -1,7 +1,7 @@
 name: Kinet cross-platform verification
 on:
   push:
-    branches: [main, development/checkpoints, development/online-gate, development/delivery-inbox]
+    branches: [main, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream]
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,8 +24,20 @@ jobs:
           git fetch --quiet --depth=1 --no-tags https://github.com/Zeruik/Kinet.git "$GITHUB_SHA"
           git checkout --quiet --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Test installed inbox and competing writers
+        if: github.ref == 'refs/heads/development/inbox-stream'
+        shell: bash
+        run: |
+          set -euo pipefail
+          interpreter=python3
+          if [ "$RUNNER_OS" = Windows ]; then interpreter=python; fi
+          "$interpreter" -B -m unittest tests.test_inbox tests.test_archive tests.test_core tests.test_cli
+          "$interpreter" -I -S -B tools/build.py
+          "$interpreter" -I -S -B dist/install.py --target ".work/installed package"
+          "$interpreter" -I -S -B tools/inbox_stream_trial.py ".work/installed package/kinet.pyz"
+          "$interpreter" -I -S -B dist/install.py --target ".work/installed package" --uninstall
       - name: Linux CLI and installation, Chromium on x64
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && github.ref != 'refs/heads/development/inbox-stream'
         shell: bash
         run: |
           set -euo pipefail
@@ -35,6 +47,7 @@ jobs:
           python3 -I -S -B dist/install.py --target ".work/installed package"
           python3 -I -S -B tools/delivery_trial.py ".work/installed package/kinet.pyz"
           python3 -I -S -B tools/inbox_trial.py ".work/installed package/kinet.pyz"
+          python3 -I -S -B tools/inbox_stream_trial.py ".work/installed package/kinet.pyz"
           old=.work/kinet-0.2.3-portable.zip
           pin=002176adfd5bf059cf891a6780ac9132a8a4f6ba1ae6efa6ee28da79b883ce9e
           curl --proto '=https' --proto-redir '=https' -fsSL --retry 2 --max-time 60 https://github.com/Zeruik/Kinet/releases/download/v0.2.3/kinet-0.2.3-portable.zip -o "$old"
@@ -78,7 +91,7 @@ jobs:
           python3 -I -S -B dist/install.py --uninstall --target ".work/installed package"
           test -f .work/demo/recording.json
       - name: Windows CLI, install and real Chromium session
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && github.ref != 'refs/heads/development/inbox-stream'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -88,6 +101,7 @@ jobs:
           python -I -S -B dist/install.py --target ".work/installed package"
           python -I -S -B tools/delivery_trial.py ".work/installed package/kinet.pyz"
           python -I -S -B tools/inbox_trial.py ".work/installed package/kinet.pyz"
+          python -I -S -B tools/inbox_stream_trial.py ".work/installed package/kinet.pyz"
           python -I -S -B tools/stop_trial.py ".work/installed package/kinet.pyz" .work/forced
           python -I -S -B tools/stop_trial.py ".work/installed package/kinet.pyz" .work/forced-confirmed --checkpoint-tail --segments 12
           python -I -S -B tools/receipt_trial.py ".work/installed package/kinet.pyz" .work/receipt-pair

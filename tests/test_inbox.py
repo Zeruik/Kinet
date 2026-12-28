@@ -98,6 +98,89 @@ class InboxTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             inbox.read(self.box, last["receipt"])
 
+    def test_stream_interleaved_writer_and_retries(self):
+        first = self.batch(1, [])
+        other = []
+        def feed():
+            yield first
+            second = self.batch(2, [], inbox.status(self.box)["head"])
+            other.append(inbox.commit(self.box, second))
+            yield second
+            yield first
+            yield self.batch(3, [], other[0]["receipt"])
+        stream = inbox.commit_stream(self.box, feed())
+        one = next(stream)
+        original = one.copy()
+        one["receipt"] = "mutated"
+        self.assertEqual(next(stream), other[0])
+        self.assertEqual(next(stream), original)
+        self.assertEqual(next(stream)["index"], 3)
+        stream.close()
+        self.assertEqual(inbox.status(self.box)["batches"], 3)
+
+    def test_stream_does_not_skip_payload_or_tail_verification(self):
+        for mutation in ("DELETE FROM batches", "UPDATE batches SET request=x'7b7d'",
+                         "UPDATE batches SET digest='fake'"):
+            with self.subTest(mutation=mutation):
+                folder = self.box.parent / ("case" + str(len(list(self.box.parent.iterdir()))))
+                inbox.create(folder)
+                def feed():
+                    yield self.batch(1, [])
+                    yield self.batch(2, [], ack["receipt"])
+                stream = inbox.commit_stream(folder, feed())
+                ack = next(stream)
+                with sqlite3.connect(folder / inbox.FILE) as db:
+                    db.execute(mutation)
+                db.close()
+                with self.assertRaises(ValueError):
+                    next(stream)
+                self.assertEqual(list(stream), [])
+
+    def test_cancel_after_insert_rolls_back_and_stops_iteration(self):
+        from threading import Event
+        from unittest.mock import patch
+        cancel = Event()
+        connect = sqlite3.connect
+
+        class Interrupt(sqlite3.Connection):
+            def execute(self, sql, *args):
+                result = super().execute(sql, *args)
+                if sql.startswith("INSERT"):
+                    cancel.set()
+                return result
+        def stop(*a, **kw):
+            return connect(*a, factory=Interrupt, **kw)
+        request = self.batch(10, [])
+        with patch.object(sqlite3, "connect", stop), self.assertRaises(inbox.CancelledError):
+            inbox.commit(self.box, request, cancel=cancel)
+        self.assertEqual(inbox.status(self.box)["head"], inbox.START)
+        cancel.clear()
+        def feed():
+            yield request
+            self.fail("input advanced after cancellation")
+        stream = inbox.commit_stream(self.box, feed(), cancel=cancel)
+        ack = next(stream)
+        cancel.set()
+        with self.assertRaises(inbox.CancelledError):
+            next(stream)
+        self.assertEqual(inbox.read(self.box, ack["receipt"])["receipt"], ack)
+
+    def test_real_sqlite_limits_on_temporary_connection(self):
+        from unittest.mock import patch
+        connect = sqlite3.connect
+        r = self.rec
+        request = self.batch(3*core.NS, [[p["received_ns"], p] for p in r["events"]])
+        for pragma, code in (("max_page_count=1", "full"), ("query_only=ON", "readonly")):
+            def limited(*a, **kw):
+                db = connect(*a, **kw)
+                db.execute("PRAGMA " + pragma)
+                return db
+            with patch.object(sqlite3, "connect", limited), self.assertRaises(inbox.InboxError) as error:
+                inbox.commit(self.box, request)
+            self.assertEqual(error.exception.code, code)
+            self.assertEqual(inbox.status(self.box)["batches"], 0)
+        self.assertEqual(inbox.commit(self.box, request)["events"], len(r["events"]))
+
     def test_no_overwrite_or_implicit_create(self):
         with self.assertRaises(FileExistsError):
             inbox.create(self.box)

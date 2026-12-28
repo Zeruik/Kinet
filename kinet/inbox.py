@@ -3,6 +3,7 @@
 Only open trusted Kinet inbox directories. A receipt covers the local SQLite
 transaction. A separate application must handle its own external effects.
 """
+from concurrent.futures import CancelledError
 from contextlib import contextmanager
 import sqlite3
 
@@ -21,6 +22,20 @@ _CREATE = """CREATE TABLE batches (
     digest TEXT UNIQUE NOT NULL,
     request BLOB NOT NULL
 )"""
+
+
+class InboxError(ValueError):
+    """Sanitized SQLite failure. No successful receipt can be inferred."""
+    def __init__(self, cause):
+        code = getattr(cause, "sqlite_errorcode", 0) & 255
+        self.code, message = {
+            sqlite3.SQLITE_FULL: ("full", "Storage or database quota exhausted"),
+            sqlite3.SQLITE_READONLY: ("readonly", "Database or journal is read-only"),
+            sqlite3.SQLITE_BUSY: ("busy", "Database busy"),
+            sqlite3.SQLITE_LOCKED: ("busy", "Database locked"),
+            sqlite3.SQLITE_IOERR: ("io", "Storage I/O failure"),
+        }.get(code, ("unavailable", "Inbox unavailable or damaged"))
+        super().__init__(f"inbox[{self.code}] {message}. Verify the last receipt before retrying")
 
 
 @contextmanager
@@ -53,7 +68,7 @@ def _transaction(path, *, create=False, writing=False):
         finally:
             conn.close()  # rolls back any unfinished transaction
     except sqlite3.Error as exc:
-        raise ValueError("Inbox unavailable or damaged. Recheck the last receipt before retrying") from exc
+        raise InboxError(exc) from exc
 
 
 def create(path):
@@ -110,35 +125,95 @@ class _Prefix:
         return rows
 
 
-def _scan(conn, *, target=None, request=None):
+def _verify(state, digest, raw):
+    batch = decode(raw.decode("ascii"))
+    require(store.encode(batch) == raw, "Noncanonical inbox entry")
+    rows = state.apply(batch, raw)
+    require(state.head == digest, "Inbox receipt mismatch")
+    return rows
+
+
+def _scan(conn, *, target=None):
     state = _Prefix()
-    retry = None
     for pos, digest, raw in conn.execute("SELECT pos,digest,request FROM batches ORDER BY pos"):
         require(pos == state.count + 1 and type(raw) is bytes, "Missing inbox batch")
-        batch = decode(raw.decode("ascii"))
-        require(store.encode(batch) == raw, "Noncanonical inbox entry")
-        rows = state.apply(batch, raw)
-        require(state.head == digest, "Inbox receipt mismatch")
-        if raw == request:
-            retry = state.receipt
+        rows = _verify(state, digest, raw)
         if target == digest:
             return state, rows
     require(target is None, "Receipt absent from this inbox")
-    return state, retry
+    return state, None
 
 
-def commit(path, batch):
-    """Return a receipt after commit. An exact retry returns the original receipt."""
-    _check(batch)
-    raw = store.encode(batch)
-    require(len(raw) <= core.MAX_TEXT_BYTES, "Batch exceeds 16 MiB")
-    with _transaction(path, writing=True) as conn:
-        state, receipt = _scan(conn, request=raw)
-        if receipt is None:
-            state.apply(decode(raw.decode("ascii")), raw)
-            conn.execute("INSERT INTO batches VALUES (?,?,?)", (state.count, state.head, raw))
-            receipt = state.receipt
-    return receipt
+class _Session:
+    """Private verified state. Discard on any error, including an uncertain commit."""
+    def __init__(self):
+        self.state = _Prefix()
+        self.entries = []
+        self.receipts = {}
+
+    def remember(self, raw):
+        key = store.checksum(raw)
+        self.entries.append((self.state.head, key))
+        self.receipts[key] = self.state.receipt
+
+    def check_prefix(self, conn, cancel):
+        count = 0
+        for pos, digest, raw in conn.execute("SELECT pos,digest,request FROM batches ORDER BY pos"):
+            _running(cancel)
+            require(pos == count + 1 and type(raw) is bytes, "Missing inbox batch")
+            if count < len(self.entries):
+                # Rehash every stored byte. Reuse decoded state only for an identical prefix.
+                require(self.entries[count] == (digest, store.checksum(raw)),
+                        "Inbox prefix changed. Reconcile saved receipts")
+            else:
+                _verify(self.state, digest, raw)
+                self.remember(raw)
+            count += 1
+        require(count == len(self.entries), "Inbox shortened. Reconcile saved receipts")
+
+    def append(self, path, batch, cancel):
+        _running(cancel)
+        _check(batch)
+        raw = store.encode(batch)
+        require(len(raw) <= core.MAX_TEXT_BYTES, "Batch exceeds 16 MiB")
+        with _transaction(path, writing=True) as conn:
+            self.check_prefix(conn, cancel)
+            receipt = self.receipts.get(store.checksum(raw))
+            if receipt is None:
+                self.state.apply(decode(raw.decode("ascii")), raw)
+                conn.execute("INSERT INTO batches VALUES (?,?,?)",
+                             (self.state.count, self.state.head, raw))
+                self.remember(raw)
+                receipt = self.state.receipt
+            _running(cancel)
+        return receipt.copy()
+
+
+def _running(cancel):
+    if cancel is not None and cancel.is_set():
+        raise CancelledError("Inbox cancelled before commit")
+
+
+def commit(path, batch, *, cancel=None):
+    """Commit a single request. An exact retry returns its original receipt."""
+    return _Session().append(path, batch, cancel)
+
+
+def commit_stream(path, batches, *, cancel=None):
+    """Yield one committed receipt at a time. Stop on the first failure.
+
+    Each batch still supplies its explicit predecessor. No connection or
+    transaction remains open while waiting on the input or on the caller.
+    """
+    session = _Session()
+    requests = iter(batches)
+    while True:
+        _running(cancel)
+        try:
+            batch = next(requests)
+        except StopIteration:
+            return
+        yield session.append(path, batch, cancel)
 
 
 def status(path, *, expected_head=None):

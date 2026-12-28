@@ -30,7 +30,7 @@ def register(sub):
 
     boxes = sub.add_parser("inbox", help="commit and verify local delivery batches")
     actions = boxes.add_subparsers(dest="operation", required=True)
-    for name in ("init", "commit", "read", "status"):
+    for name in ("init", "commit", "read", "status", "stream"):
         cmd = actions.add_parser(name)
         cmd.add_argument("path", type=Path, help="dedicated inbox directory")
         if name == "commit":
@@ -282,6 +282,18 @@ def _inbox(a):
 
     if a.operation == "init":
         emit(inbox.create(a.path))
+    elif a.operation == "stream":
+        def requests():
+            while True:
+                raw = sys.stdin.buffer.readline(core.MAX_TEXT_BYTES + 1)
+                if not raw:
+                    return
+                if len(raw) > core.MAX_TEXT_BYTES or not raw.endswith(b"\n"):
+                    raise ValueError("Expected a complete LF-terminated batch of at most 16 MiB")
+                yield decode(raw.decode("utf-8"))
+
+        for receipt in inbox.commit_stream(a.path, requests()):
+            print(encode(receipt), end="", flush=True)
     elif a.operation == "commit":
         emit(inbox.commit(a.path, decode(read(a.file))))
     elif a.operation == "read":

@@ -72,3 +72,5 @@ Run `python -I -S -B tools/inbox_trial.py PATH_TO_TRUSTED_DEV_PYZ` with an insta
 Windows and Ubuntu WSL produced the same head `6a52dd45e633c15b66a24a00fd2c3d668d0742166dc158e246cbf51673669f12`. Of 71 generated events, the three cutoffs yielded 11, 25 and 28 fresh rows. Seven had no known delivery. A separate expected ordering used visibility, reception, stream and sequence number. The pre-commit exit left no batch. The post-commit exit left one recoverable batch. Two concurrent CLI retries agreed on the same receipt. Earlier smoke inputs assumed reception equals delivery and produced 15, 27 and 29.
 
 两端均在测试进程中真实退出，未模拟设备断电。单元测试还覆盖未来批损坏、早期前缀独立读取、完整后缀删除、时钟和来源冲突。原 Kinet 档案、队列和回执协议未改。
+
+[Incremental SDK, cancellation and CLI / 增量提交与取消](INBOX-STREAM.md)

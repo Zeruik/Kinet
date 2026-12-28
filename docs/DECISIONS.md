@@ -50,3 +50,5 @@
 27. [DeliveryGate](DELIVERY.md) receives only complete cutoffs. Unknown visibility is never guessed. Keep full archive verification separate from the incremental API and do not treat user-level process separation as a sandbox.
 
 28. [Delivery inbox](INBOX.md) commits canonical batch input and a result digest in one local SQLite transaction. Verify retries by content and predecessor. Retain the latest head independently. No guarantee for an external side effect.
+
+29. [Inbox stream](INBOX-STREAM.md) keeps each transaction independent. Rehash the stored prefix, retain only verified session state, surface storage errors and stop at a failed frame.
