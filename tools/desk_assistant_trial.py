@@ -16,9 +16,14 @@ files = ["LICENSE","NOTICE","docs/DESK-ASSISTANT.md"]+["tools/"+f for f in (
     "desk_signal.mjs","desk_assistant.py","desk_assistant.mjs","desk_assistant_view.py")]
 with ZipFile(bundle,"x") as z:
     for f in files:
-        z.writestr(ZipInfo(f),Path(f).read_bytes())
+        info = ZipInfo(f)
+        # Use one ZIP attribute convention on every builder.
+        info.create_system = 3
+        info.external_attr = 0o600 << 16
+        z.writestr(info,Path(f).read_bytes())
 install = out/"Desk Preview"
 with ZipFile(bundle) as z:
+    assert all(i.create_system==3 and i.external_attr==0o600 << 16 for i in z.infolist())
     assert z.namelist()==files and z.testzip() is None
     for f in files:
         dest = install/f
