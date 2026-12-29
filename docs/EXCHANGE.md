@@ -41,3 +41,5 @@ python3 -I -S -B tools/exchange.py pack study/walk-source 9c5e88b74d65b83419e6d6
 ```
 
 使用稳定的本地原档快照和支持硬链接的新目录。生成器先重放原档再写表，最后写入清单。中断后不要使用残留目录，换新目录重试。末窗变化会改变整体摘要，但早期行和特征不变。MotriLoom 可只读评估原 CSV 接口，清单需另行验证。本试验没有验证外部清单导入、GUI、训练或硬件。
+
+[Packaged SDK walkthrough / 独立包操作指南](SDK.md) includes the zero-match example and an end-to-end producer command.

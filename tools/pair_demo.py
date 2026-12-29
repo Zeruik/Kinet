@@ -39,7 +39,16 @@ def demo():
     data = json.dumps(result, sort_keys=True, separators=(",", ":")).encode() + b"\n"
     with (args.output/"report.json").open("xb") as f:
         f.write(data)
-    print(json.dumps(dict(policy=rules, summary=result["summary"], proof_rows=result["proof_rows"],
+    # Separate from the original report so the legacy report digest is unchanged.
+    windows = [dict(subject="Demo", session="Visit", experiment="Bench", run_id="bench",
+                    seq="first", predictor="pose", reference="trial-host", epoch=0,
+                    **{k: receipt[k] for k in ("decision_ns", "catalog_sha256",
+                                               "checkpoint_sha256", "record_sha256")}) for receipt in receipts]
+    plan = json.dumps(dict(schema="kinet.research-plan/1", policy=rules, windows=windows),
+                      sort_keys=True, separators=(",", ":")).encode("ascii")
+    with (args.output/"plan.json").open("xb") as f:
+        f.write(plan)
+    print(json.dumps(dict(policy=rules, summary=result["summary"], plan_sha256=digest(plan), proof_rows=result["proof_rows"],
                           report_sha256=digest(data))))
 
 

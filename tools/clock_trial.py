@@ -9,7 +9,7 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 PY = [sys.executable, "-I", "-S", "-B", "-X", "utf8"]
-OLD = "c0d8a79e7b70740a2b5aa70b2fb4104059437bcd079567782b3273c60707bc1b"
+OLD = "d11d6bcceff3c85034aabda6f64c0c2a1f8e9deaea2b1509067b4c7096d75ee1"
 PIN = "21d913a82a2611fddcf9088015ae7ec17f48d268408a660e48bc0d1c8bf716dc"
 
 
@@ -25,9 +25,9 @@ def trial(dest, old, dist):
     proof = recording.with_name("first.json")
     output = dest / "window.json"
     subprocess.run([*PY, ROOT / "examples/clock_window.py", recording.parent], check=True)
-    legacy = old.with_name("kinet-0.8.0-demo.zip")
+    legacy = old.with_name("kinet-0.9.0-demo.zip")
     check(sha256(legacy.read_bytes()).hexdigest() ==
-          "f84e20f99724aee22389360d0b1e6b7919aad68ae5c554825ba83fb8a3e57cb8", "old demo mismatch")
+          "236b975fe3082d70e681b99a8abef3e843eb7e6d7311a5af4c78cebdab5c8129", "old demo mismatch")
     source = dest / "old demo"
     source.mkdir()
     with ZipFile(legacy) as z:
@@ -58,11 +58,11 @@ def trial(dest, old, dist):
     check(len(before.splitlines()) == 14, "old reader incomplete")
     kept = slots / "data" / "retain.txt"
     kept.write_bytes(b"synthetic marker")
-    new = ("install", dist / "kinet-0.9.0-portable.zip", "--checksums", dist / "SHA256SUMS")
+    new = ("install", dist / "kinet-0.10.0-portable.zip", "--checksums", dist / "SHA256SUMS")
     manager(*new, "--confirm", cancel=True)
-    check(manager(*run, "--version").strip() == b"Kinet 0.8.0", "cancel changed active version")
+    check(manager(*run, "--version").strip() == b"Kinet 0.9.0", "cancel changed active version")
     manager(*new, "--activate")
-    check(manager(*run, "--version").strip() == b"Kinet 0.9.0", "candidate inactive")
+    check(manager(*run, "--version").strip() == b"Kinet 0.10.0", "candidate inactive")
     check(manager(*replay) == before, "replay changed across upgrade")
     manager("migrate", source, "--name", "retained")
     common = (recording, "--seq", "first", "--epoch", "0", "--predictor", "pose",
@@ -82,12 +82,12 @@ def trial(dest, old, dist):
     manager(*command, proof, fail=True)
     check(result == output.read_bytes(), "existing output overwritten")
     manager("rollback")
-    check(manager(*run, "--version").strip() == b"Kinet 0.8.0", "rollback failed")
+    check(manager(*run, "--version").strip() == b"Kinet 0.9.0", "rollback failed")
     check(manager(*replay) == before, "rollback replay differs")
-    check(json.loads(manager(*run, "verify", "@data/retained"))["producer"] == "0.8.0",
+    check(json.loads(manager(*run, "verify", "@data/retained"))["producer"] == "0.9.0",
           "old reader could not verify migrated demo")
-    manager("uninstall", "0.9.0")
-    manager("uninstall", "0.8.0", "--deactivate")
+    manager("uninstall", "0.10.0")
+    manager("uninstall", "0.9.0", "--deactivate")
     check(kept.read_bytes() == b"synthetic marker", "user marker lost")
     check(originals == (recording.read_bytes(), proof.read_bytes()), "inputs changed")
     for folder in (source, slots / "data" / "retained"):

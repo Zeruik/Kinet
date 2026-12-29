@@ -1,3 +1,3 @@
 """Kinet · TechABJ. Offline robotics data and learning tools."""
 
-__version__ = "0.9.0"
+__version__ = "0.10.0"

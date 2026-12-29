@@ -2,7 +2,6 @@
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {join} from 'node:path'
-import {realpathSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 import {readFile} from './replay.mjs'
 import {verifyPair} from './pair_policy.mjs'
@@ -75,7 +74,7 @@ export function verifyTable(root, planPin, file, tablePin) {
   return {windows:lines.length, outcomes, table_sha256:tablePin}
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
+if (import.meta.main ?? (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)) {
   try {
     assert.equal(process.argv.length,6)
     console.log(JSON.stringify(verifyTable(...process.argv.slice(2))))

@@ -112,3 +112,5 @@ K33 · Ship explicit pairing profiles, failure counts and independent verificati
 K34 · Transfer research decisions with subject-level grouping, a fixed denominator and independent, read-only CSV verification.
 
 K35 · [Detached two-file exchange](EXCHANGE.md) for independent evaluation without a source database. Keep full-source audit available separately.
+
+K36 · Integrate exchange production and detached verification into the SDK. Require a fresh receiver folder for each language and preserve the zero-match example.

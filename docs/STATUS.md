@@ -98,3 +98,5 @@ K34 · [Decision table](RESEARCH.md) from the released 0.9 SDK on Windows x64. N
 K35 · Windows x64 detached Python and Node. Walk 9/12. Initial cart 0/6 with expired IMU, retained via --expired. Alternative phase 2/6 with identical limits. First 11 and 5 rows stable after final value changes. Each reader refused 11 invalid bundles. No device or training evidence.
 
 K35 · First publication scan blocked all four nested fixtures as unexpected files. Limit inclusion to the exact reviewed paths and byte hashes. Text scanning remains mandatory.
+
+K36 · The CLI passed but importing replay.mjs through Node eval attempted to resolve the first digest argument as a script pathname. Reproduced ENOENT in the standalone receiver. Use the main-module flag with a URL fallback. Exercise both APIs separately. The previous website assertion omitted the SDK download. Check all five distinct links.

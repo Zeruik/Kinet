@@ -1,7 +1,7 @@
 name: Kinet cross-platform verification
 on:
   push:
-    branches: [main, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream, development/inbox-candidate, development/senml, development/senml-candidate, development/causal-handoff, development/clock-window, development/clock-arm, development/clock-release, development/clock-prefix, development/clock-roll, development/clock-recovery, development/history-release, development/window-reader, development/replay-receipts, development/local-consumer, development/consumer-release, development/interval-match, development/pair-policy, development/pair-release, development/research-handoff, development/research-manifest]
+    branches: [main, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream, development/inbox-candidate, development/senml, development/senml-candidate, development/causal-handoff, development/clock-window, development/clock-arm, development/clock-release, development/clock-prefix, development/clock-roll, development/clock-recovery, development/history-release, development/window-reader, development/replay-receipts, development/local-consumer, development/consumer-release, development/interval-match, development/pair-policy, development/pair-release, development/research-handoff, development/research-manifest, development/exchange-release]
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,7 +25,7 @@ jobs:
           git checkout --quiet --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - name: Verify research decisions from the published SDK
-        if: github.ref == 'refs/heads/development/research-handoff' || github.ref == 'refs/heads/development/research-manifest'
+        if: github.ref == 'refs/heads/development/research-handoff' || github.ref == 'refs/heads/development/research-manifest' || github.ref == 'refs/heads/development/exchange-release' || github.ref == 'refs/heads/main'
         shell: bash
         run: |
           set -euo pipefail
@@ -36,7 +36,7 @@ jobs:
           "$interpreter" -I -S -B -c "import sysconfig; print('Python platform',sysconfig.get_platform())"
           mkdir -p .work
           curl --proto '=https' --proto-redir '=https' -fsSL --max-time 90 https://github.com/Zeruik/Kinet/releases/download/v0.9.0/kinet-0.9.0-sdk.zip -o .work/sdk.zip
-          if [ "$GITHUB_REF_NAME" = development/research-manifest ]; then
+          if [ "$GITHUB_REF_NAME" != development/research-handoff ]; then
             "$interpreter" -I -S -B tools/exchange_trial.py .work/exchange .work/sdk.zip
             "$interpreter" -I -S -B tools/exchange_trial.py .work/baseline .work/sdk.zip --expired
           else
@@ -53,7 +53,7 @@ jobs:
           done
           env -i PATH="$PATH" python3 -I -S -B tools/research_peer.py .work/research
       - name: Cross-check interval matching with the pinned 0.8.0 producer
-        if: github.ref == 'refs/heads/development/interval-match' || github.ref == 'refs/heads/development/pair-policy' || github.ref == 'refs/heads/development/pair-release' || github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/development/interval-match' || github.ref == 'refs/heads/development/pair-policy' || github.ref == 'refs/heads/development/exchange-release' || github.ref == 'refs/heads/development/pair-release' || github.ref == 'refs/heads/main'
         shell: bash
         run: |
           set -euo pipefail
@@ -69,7 +69,7 @@ jobs:
             "$interpreter" -I -S -B tools/policy_trial.py .work/policy .work/producer80.pyz
           fi
       - name: Read pinned Kinet 0.7.0 checkpoints with the independent Node consumer
-        if: github.ref == 'refs/heads/development/window-reader' || github.ref == 'refs/heads/development/replay-receipts' || github.ref == 'refs/heads/development/local-consumer' || github.ref == 'refs/heads/development/pair-release' || github.ref == 'refs/heads/development/consumer-release' || github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/development/window-reader' || github.ref == 'refs/heads/development/replay-receipts' || github.ref == 'refs/heads/development/local-consumer' || github.ref == 'refs/heads/development/exchange-release' || github.ref == 'refs/heads/development/pair-release' || github.ref == 'refs/heads/development/consumer-release' || github.ref == 'refs/heads/main'
         shell: bash
         run: |
           set -euo pipefail
@@ -89,7 +89,7 @@ jobs:
           if [ "$GITHUB_REF_NAME" != development/window-reader ]; then
             "$interpreter" -I -S -B tools/sequence_trial.py .work/replay-sequence .work/producer.pyz
           fi
-          if [ "$GITHUB_REF_NAME" = main ] || [ "$GITHUB_REF_NAME" = development/consumer-release ] || [ "$GITHUB_REF_NAME" = development/pair-release ]; then
+          if [ "$GITHUB_REF_NAME" = main ] || [ "$GITHUB_REF_NAME" = development/consumer-release ] || [ "$GITHUB_REF_NAME" = development/pair-release ] || [ "$GITHUB_REF_NAME" = development/exchange-release ]; then
             "$interpreter" -I -S -B tools/consumer_trial.py .work/local .work/replay-sequence
             "$interpreter" -I -S -B -X utf8 tools/sdk_trial.py .work/installed-sdk .work/replay-sequence/base
           fi
@@ -142,7 +142,7 @@ jobs:
           "$interpreter" -B -S -m unittest -q tests.test_clock_prefix tests.test_clock_window tests.test_inbox tests.test_clocks
           "$interpreter" -B -S -X utf8 examples/clock_prefix.py ".work/clock gap" .work/old.pyz
       - name: Complete regression and cross-clock upgrade
-        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/development/pair-release' || github.ref == 'refs/heads/development/consumer-release' || github.ref == 'refs/heads/development/history-release' || github.ref == 'refs/heads/development/clock-release' || github.ref == 'refs/heads/development/senml-candidate' || github.ref == 'refs/heads/development/checkpoints' || github.ref == 'refs/heads/development/online-gate' || github.ref == 'refs/heads/development/delivery-inbox'
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/development/exchange-release' || github.ref == 'refs/heads/development/pair-release' || github.ref == 'refs/heads/development/consumer-release' || github.ref == 'refs/heads/development/history-release' || github.ref == 'refs/heads/development/clock-release' || github.ref == 'refs/heads/development/senml-candidate' || github.ref == 'refs/heads/development/checkpoints' || github.ref == 'refs/heads/development/online-gate' || github.ref == 'refs/heads/development/delivery-inbox'
         shell: bash
         run: |
           set -euo pipefail
@@ -151,19 +151,19 @@ jobs:
           echo "$GITHUB_SHA $RUNNER_OS $RUNNER_ARCH"
           "$interpreter" -I -S -B -c "import sysconfig,platform; print('Python platform',sysconfig.get_platform(),platform.machine())"
           mkdir -p .work
-          for file in kinet-0.8.0-portable.zip kinet-0.8.0-demo.zip; do
-            curl --proto '=https' --proto-redir '=https' -fsSL --max-time 90 "https://github.com/Zeruik/Kinet/releases/download/v0.8.0/$file" -o ".work/$file"
+          for file in kinet-0.9.0-portable.zip kinet-0.9.0-demo.zip; do
+            curl --proto '=https' --proto-redir '=https' -fsSL --max-time 90 "https://github.com/Zeruik/Kinet/releases/download/v0.9.0/$file" -o ".work/$file"
           done
           curl --proto '=https' --proto-redir '=https' -fsSL --max-time 90 https://github.com/Zeruik/Kinet/releases/download/v0.5.0/kinet-0.5.0.pyz -o .work/kinet-0.5.0.pyz
           KINET_HANDOFF_READER=.work/kinet-0.5.0.pyz "$interpreter" -B -m unittest discover -s tests -q
           "$interpreter" -I -S -B tools/build.py
-          "$interpreter" -I -S -B -X utf8 tools/clock_trial.py .work/clock .work/kinet-0.8.0-portable.zip dist
+          "$interpreter" -I -S -B -X utf8 tools/clock_trial.py .work/clock .work/kinet-0.9.0-portable.zip dist
           curl --proto '=https' --proto-redir '=https' -fsSL --max-time 90 https://github.com/Zeruik/Kinet/releases/download/v0.6.0/kinet-0.6.0.pyz -o .work/kinet-0.6.0.pyz
           "$interpreter" -I -S -B tools/recovery_trial.py .work/history .work/kinet-0.6.0.pyz
           "$interpreter" -I -S -B dist/install.py --target .work/separate
           "$interpreter" -I -S -B tools/history_trial.py .work/history/even .work/separate/kinet.pyz
           "$interpreter" -I -S -B dist/install.py --target .work/separate --uninstall
-      - name: Check clock uncertainty and portable upgrade from the published 0.8.0 demo
+      - name: Check clock uncertainty and portable upgrade from the published 0.9.0 demo
         if: github.ref == 'refs/heads/development/clock-window' || github.ref == 'refs/heads/development/clock-arm'
         shell: bash
         run: |
@@ -174,10 +174,10 @@ jobs:
           "$interpreter" -B -S -m unittest -q tests.test_clock_window tests.test_clocks tests.test_core tests.test_journal tests.test_packaging tests.test_lifecycle
           "$interpreter" -I -S -B tools/build.py
           mkdir -p .work
-          for archive in kinet-0.8.0-portable.zip kinet-0.8.0-demo.zip; do
-            curl --proto '=https' --proto-redir '=https' -fsSL --max-time 90 "https://github.com/Zeruik/Kinet/releases/download/v0.8.0/$archive" -o ".work/$archive"
+          for archive in kinet-0.9.0-portable.zip kinet-0.9.0-demo.zip; do
+            curl --proto '=https' --proto-redir '=https' -fsSL --max-time 90 "https://github.com/Zeruik/Kinet/releases/download/v0.9.0/$archive" -o ".work/$archive"
           done
-          "$interpreter" -I -S -B -X utf8 tools/clock_trial.py .work/clock .work/kinet-0.8.0-portable.zip dist
+          "$interpreter" -I -S -B -X utf8 tools/clock_trial.py .work/clock .work/kinet-0.9.0-portable.zip dist
       - name: Replay synthetic visual handoff with the pinned public reader
         if: github.ref == 'refs/heads/development/causal-handoff'
         shell: bash
@@ -237,14 +237,14 @@ jobs:
           manager=(python3 -I -S -B tools/lifecycle.py --root .work/slots)
           "${manager[@]}" install "$old" --sha256 "$pin" --activate
           "${manager[@]}" run -- demo -o .work/previous
-          "${manager[@]}" install dist/kinet-0.9.0-portable.zip --checksums dist/SHA256SUMS --activate
+          "${manager[@]}" install dist/kinet-0.10.0-portable.zip --checksums dist/SHA256SUMS --activate
           "${manager[@]}" migrate .work/previous --name retained
           python3 -I -S -B tools/queue_trial.py .work/slots/programs/0.4.0/kinet.pyz ".work/installed package/kinet.pyz"
           python3 -I -S -B tools/senml_trial.py ".work/installed package/kinet.pyz" .work/slots/programs/0.4.0/kinet.pyz
           node tools/senml_peer.mjs python3 ".work/installed package/kinet.pyz"
           "${manager[@]}" rollback
           test "$("${manager[@]}" run -- --version)" = "Kinet 0.4.0"
-          "${manager[@]}" uninstall 0.9.0
+          "${manager[@]}" uninstall 0.10.0
           "${manager[@]}" uninstall 0.4.0 --deactivate
           cmp .work/previous/recording.json .work/slots/data/retained/recording.json
           python3 -I -S -B tools/stop_trial.py ".work/installed package/kinet.pyz" .work/forced
@@ -263,6 +263,7 @@ jobs:
           export KINET_BROWSER="$(command -v google-chrome)"
           export KINET_PYTHON="$(command -v python3)"
           node tools/ui-smoke.mjs ".work/installed package/kinet.pyz" full
+          node tools/ui-smoke.mjs ".work/installed package/kinet.pyz" site
           python3 -I -S -B ".work/installed package/kinet.pyz" archive pack .work/archive .work/demo/recording.json examples/figure-eight.csv --block-events 128 --run demo --run eight
           export KINET_ARCHIVE=".work/archive"
           node tools/ui-smoke.mjs ".work/installed package/kinet.pyz" archive
@@ -298,6 +299,7 @@ jobs:
           $env:KINET_BROWSER = Join-Path $env:ProgramFiles 'Google/Chrome/Application/chrome.exe'
           $env:KINET_PYTHON = python -I -B -c "import sys; print(sys.executable)"
           node tools/ui-smoke.mjs ".work/installed package/kinet.pyz" full
+          node tools/ui-smoke.mjs ".work/installed package/kinet.pyz" site
           python -I -S -B ".work/installed package/kinet.pyz" archive pack .work/archive .work/demo/recording.json examples/figure-eight.csv --run demo --run eight
           $env:KINET_ARCHIVE = ".work/archive"
           node tools/ui-smoke.mjs ".work/installed package/kinet.pyz" archive

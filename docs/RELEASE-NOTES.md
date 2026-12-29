@@ -1,25 +1,34 @@
-# Kinet 0.9.0 · Cross-rate pairing / 跨频率配对
+# Kinet 0.10.0 · Research exchange SDK / 研究交换 SDK
 
-[SDK quick start / 双语上手指南](https://github.com/Zeruik/Kinet/blob/v0.9.0/docs/SDK.md) · [Installation / 安装](https://github.com/Zeruik/Kinet/blob/v0.9.0/docs/GUIDE.md)
+[SDK instructions / 双语指南](https://github.com/Zeruik/Kinet/blob/v0.10.0/docs/SDK.md) · [Contract / 交换契约](https://github.com/Zeruik/Kinet/blob/v0.10.0/docs/EXCHANGE.md) · [Installation / 安装](https://github.com/Zeruik/Kinet/blob/v0.10.0/docs/GUIDE.md)
 
-Extract kinet-0.9.0-sdk.zip into an empty folder named sdk and run from its parent. Use CPython 3.11+ with SQLite and Node.js 22+. Choose one profile per fresh directory. Keep report digests outside the results. See the SDK guide for independent Node verification and custom thresholds.
+Extract kinet-0.10.0-sdk.zip into a fresh folder named sdk. Run from its parent with CPython 3.11+ including SQLite. Recipients may instead verify the two files using Node.js 22+ and a separately trusted manifest digest.
 
-    python -I -S -B sdk/pair.pyz demo wide wide-results
-    python -I -S -B sdk/pair.pyz demo tight tight-results
+    python -I -S -B sdk/exchange.pyz sample walk walk
+    python -I -S -B sdk/exchange.pyz verify walk eee159eac737854f75022dd5c7a7450d5ab0062adc9e4cf237fa49b1d5173b3d
+    node sdk/exchange.mjs walk eee159eac737854f75022dd5c7a7450d5ab0062adc9e4cf237fa49b1d5173b3d
 
-Compare the same 24 synthetic windows. With a 35 ms age limit and zero minimum lead, reducing the capture gap limit from 20 to 2 ms reduced matched p95 upper bounds from 7.234 to 1.233 ms while usable windows fell from 21 to 5. Three windows lacked vision proof. The tighter limit rejected 16 additional windows. No device accuracy or speedup claim.
+The producer replays catalog-pinned originals. The recipient checks manifest.json and decisions.csv without the database. Only world_xy acceleration and visual coordinates are supported. Neither hashes nor matching rows prove source authenticity, identity, consent or accuracy. Keep the original catalogs, receipts and archives.
 
-将独立 SDK 解压至 sdk 目录，从其上一级目录运行，分别在新目录生成同一批合成窗口。报告区分证据缺失、确认时间未知、迟到和策略排除。宽松策略可用 21/24，严格策略仅 5/24。请同时比较覆盖率和误差分位。配对记录绑定策略、目录前缀和检查点，独立于旧回放数据库。原档请保留，故障后换新目录复核。桌面程序无需 Node.js。
+将独立 SDK 解压到 sdk 新目录，在上一级执行命令。每条决策保留分组、时钟域、策略与来源摘要。配对时使用采集误差区间以及实际交付和证据确认的最晚时刻。未知或迟到不得填补。接收方核对两份文件和独立摘要，不能替代原档审计。
 
-Unsigned. Local hard links required for saving pair records. No hardware, native ARM desktop, physical power loss or distributed guarantees. 未签名，按下表核验。保存配对结果需要本地硬链接。不涉及真实设备、原生 ARM 桌面或物理掉电验收。
+Synthetic matched windows / 合成配对窗口
+
+- Walk 9/12. Three missing, unknown or late vision confirmations.
+- Cart 2/6. Four held out by uncertainty, skew, missing proof or policy.
+- Expired 0/6. A valid empty feature set. Changing synthetic phase does not establish a performance gain.
+
+Preserve the previous package for rollback. Existing 0.9.0 data is never migrated automatically. Unsigned, verify hashes below. No native ARM desktop, physical device, MotriLoom manifest import or training validation.
+
+请保留旧包用于回退。原档不自动迁移。发行物未签名，请核对摘要。未验证原生 ARM 桌面、实体设备、MotriLoom 原生清单导入或训练。
 
 ```
-1a8c700ac06cb90a92dc4085a2f0000c8bacef1b3e1b0170a5766b2401d8a1fd  install.py
-236b975fe3082d70e681b99a8abef3e843eb7e6d7311a5af4c78cebdab5c8129  kinet-0.9.0-demo.zip
-d11d6bcceff3c85034aabda6f64c0c2a1f8e9deaea2b1509067b4c7096d75ee1  kinet-0.9.0-portable.zip
-6d4e7ac7a3819cfb452eba2b1e3f5516224219c8eba9eb798fb510fda4e2dfe0  kinet-0.9.0-sdk.zip
-35e204d37e6da62184084829db45b9771ee948d333943c50b15a426db373ec8e  kinet-0.9.0-windows-x64.zip
-0de86695663311a3a07c5e41275f751d353dbb5da7c369d011e57c13223e884a  kinet-0.9.0.cdx.json
-eb017d12fd5e8f0f4d45f325873c9bfd613d4aa7a7408744fc7d1f989b3cbd82  kinet-0.9.0.pyz
-94854ccf09a3685cc356724acfd6313195eac5cc999948d59dc9d385aab220e2  lifecycle.py
+f07752ecd1b9ad29a1a777f076f62fefb4624080270d9d26700329de72e107f2  install.py
+6b17575515f486eec6ef15a9912399d6dee74ad5d9841090ff81388d494d1bce  kinet-0.10.0-demo.zip
+a05af2815a2c8100898bc680432bb4b13bfb5df2c876de43be3777cca98fea1c  kinet-0.10.0-portable.zip
+b695dd836c9fbb92247115880c082a260ce516a9dbfa30c8abb7c69f6ec8b1aa  kinet-0.10.0-sdk.zip
+d012928bb59dfe62fb2f38e32eeb9ee991c64400c02ebe05c7e6ee4d5ce42ea5  kinet-0.10.0-windows-x64.zip
+1022a8d3336a41288f80f4f61d458a30598d38f33286b159596f53d8af1ff2fe  kinet-0.10.0.cdx.json
+2720a263a4bdc3e1aa53d4ed7b1abc74c9729ca5ceec801ccc2fde2b8c674fe4  kinet-0.10.0.pyz
+f2428a49f8637db9ada79f9406080901534c106eb0037711b5f6a3c678704207  lifecycle.py
 ```

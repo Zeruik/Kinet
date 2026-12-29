@@ -1,7 +1,6 @@
 // Detached research reader. No original archive or Python process required.
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
-import {realpathSync} from 'node:fs'
 import {join} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {readFile} from './replay.mjs'
@@ -115,7 +114,7 @@ export function verify(folder,pin) {
   return {windows:windows.length,features,outcomes}
 }
 
-if (process.argv[1] && import.meta.url===pathToFileURL(realpathSync(process.argv[1])).href) {
+if (import.meta.main ?? (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)) {
   try {
     assert.equal(process.argv.length,4)
     console.log(JSON.stringify(verify(process.argv[2],process.argv[3])))

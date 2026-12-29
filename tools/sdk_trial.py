@@ -104,6 +104,55 @@ def run(dest, fixture, package=None):
             seal, record, r["record_sha256"]], cwd=dest, timeout=30)
         assert json.loads(js) == json.loads((dest/record).read_bytes())
     print("Packaged pairs verified", shown, flush=True)
+    # Only the two transferred files and separately pinned digest reach the readers.
+    def receive(folder, pin, total, matched):
+        result = call("exchange.pyz", "verify", folder, pin, missing=True)[0]
+        js = subprocess.check_output(["node", kit/"exchange.mjs", folder, pin], cwd=dest, timeout=30)
+        assert json.loads(js) == result and len(result["features"]) == matched and result["windows"] == total
+        print("Detached SDK", total, matched, pin, flush=True)
+
+    for name, pin, total, matched in [
+        ("walk", "eee159eac737854f75022dd5c7a7450d5ab0062adc9e4cf237fa49b1d5173b3d",12,9),
+        ("cart", "926bcade295760a824d544e4678322d1f80c662caa8ed3bbebcb8e78d7553884",6,2),
+        ("expired", "28ffbc39a5e09635431b78f217c83730f44839f05e0b7d945875bdc8326508e0",6,0),
+    ]:
+        example = call("exchange.pyz", "sample", name, name)[0]
+        assert example["manifest_sha256"] == pin
+        call("exchange.pyz", "sample", name, name, code=1)
+        assert {p.name for p in (dest/name).iterdir()} == {"decisions.csv", "manifest.json"}
+        receive(name, pin, total, matched)
+        wrong = "0"*64
+        call("exchange.pyz", "verify", name, wrong, code=2)
+        bad = subprocess.run(["node", kit/"exchange.mjs", name, wrong], cwd=dest,
+                             capture_output=True, timeout=30)
+        assert bad.returncode and not bad.stdout
+    expected = shown["plan_sha256"]
+    packed = call("exchange.pyz", "pack", "tight-results", expected, "transfer")[0]
+    call("exchange.pyz", "pack", "tight-results", "0"*64, "wrong", code=2)
+    assert not (dest/"wrong").exists()
+    receive("transfer", packed["manifest_sha256"], 24, 5)
+    assert expected == "07fa5a0b6e09523598fbbaf5a99b9bd2f882e9eeffe43f28ac13026d456ec38e" and packed["manifest_sha256"] == "1f3c4500a6f887a5d031cb95d7edd91bcdfe7c66b76880c6af0428b61d0613b8"
+    for runtime, files in (("python", ["exchange.pyz"]), ("node", ["exchange.mjs", "replay.mjs"])):
+        clean = dest/("接收 "+runtime)
+        clean.mkdir()
+        for file in files:
+            (clean/file).write_bytes((kit/file).read_bytes())
+        for file in ("manifest.json","decisions.csv"):
+            (clean/file).write_bytes((dest/"transfer"/file).read_bytes())
+        if runtime == "python":
+            args = [sys.executable, "-I", "-S", "-B", "-c",
+                    "import sys,json,pathlib;sys.path.insert(0,'exchange.pyz');from tools.exchange import verify;"
+                    "print(json.dumps(verify(pathlib.Path('.'),sys.argv[1])))"]
+        else:
+            args = ["node","--input-type=module","-e",
+                    "import {verify} from './exchange.mjs'; console.log(JSON.stringify(verify('.',process.argv[1])))"]
+        result = json.loads(subprocess.check_output([*args,packed["manifest_sha256"]], cwd=clean, timeout=30))
+        assert result["windows"] == 24 and len(result["features"]) == 5
+        if runtime == "python":
+            reference = result
+        else:
+            assert reference == result
+    print("Standalone Python and Node transfer verified", flush=True)
     assert before == snapshot()
     print("SDK accepted", len(before), "files unchanged, database bytes", (store/"results.db").stat().st_size)
     if sys.platform.startswith("linux"):

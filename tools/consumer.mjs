@@ -1,7 +1,6 @@
 // Process one pinned checkpoint. No persistent state or external effects here.
 import {advance} from './replay.mjs'
 import {createHash} from 'node:crypto'
-import {realpathSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 import assert from 'node:assert/strict'
 
@@ -35,7 +34,7 @@ export function processCut(request) {
   return {receipt: step.receipt, output}
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
+if (import.meta.main ?? (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)) {
   try {
     const chunks = []
     let size = 0

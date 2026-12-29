@@ -13,7 +13,7 @@ import {once} from "node:events";
 
 const env=process.env;
 const startup={};
-const [archive="dist/kinet-0.9.0.pyz",mode="full"]=process.argv.slice(2);
+const [archive="dist/kinet-0.10.0.pyz",mode="full"]=process.argv.slice(2);
 if(!env.KINET_BROWSER)throw Error("Set KINET_BROWSER to an installed Chromium executable");
 const root=process.cwd(), work=path.resolve(".work","ui");
 await fs.mkdir(work,{recursive:true});
@@ -401,11 +401,12 @@ async function site(){
   await wait(async()=>await attr("html","lang")==="zh-CN","Chinese site");
   assert.equal(await attr("#full","href"),"images/replay-labeled-zh.png");
   const downloads=await dom("Array.from(document.querySelectorAll('#downloads a[href*=\"/releases/download/\"]'), a=>a.href)");
-  assert.equal(downloads.length,4);
+  assert.equal(downloads.length,5);
+  assert.equal(new Set(downloads).size,5);
   for(const link of downloads){
-    assert.ok(link.startsWith("https://github.com/Zeruik/Kinet/releases/download/v0.9.0/"));
+    assert.ok(link.startsWith("https://github.com/Zeruik/Kinet/releases/download/v0.10.0/"));
     const artifact=path.basename(new URL(link).pathname);
-    assert.ok(["SHA256SUMS","kinet-0.9.0.pyz","kinet-0.9.0-windows-x64.zip","kinet-0.9.0-demo.zip"].includes(artifact));
+    assert.ok(["SHA256SUMS","kinet-0.10.0.pyz","kinet-0.10.0-windows-x64.zip","kinet-0.10.0-demo.zip","kinet-0.10.0-sdk.zip"].includes(artifact));
   }
   await resize(390,844);await noOverflow();await shot("site-narrow");
   await click(".button");await wait(()=>dom("location.hash==='#downloads'"),"download section");

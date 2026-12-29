@@ -1,4 +1,4 @@
-"""Assemble the audited 0.9.0 asset set from a completed native build."""
+"""Assemble the audited 0.10.0 asset set from a completed native build."""
 
 from __future__ import annotations
 
@@ -67,7 +67,7 @@ def inventory():
         "bomFormat": "CycloneDX", "specVersion": "1.5", "version": 1,
         "metadata": {"component": application},
         "components": [runtime,
-                       {"type": "library", "name": "Kinet consumer SDK", "version": __version__,
+                       {"type": "library", "name": "Kinet research exchange and replay SDK", "version": __version__,
                         "bom-ref": "sdk", "licenses": application["licenses"]},
                        {"type": "platform", "name": "Node.js", "scope": "optional", "bom-ref": "node",
                         "description": "User-provided Node.js 22+ for the SDK only, not distributed"},

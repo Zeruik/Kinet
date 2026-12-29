@@ -1,6 +1,5 @@
 // Verify a Python record with an independently pinned JS replay.
 import {createHash} from 'node:crypto'
-import {realpathSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 import assert from 'node:assert/strict'
 import {readFile, replay} from './replay.mjs'
@@ -34,7 +33,7 @@ export function verifyPair(bytes, expected, policy, catalogPin, record, recordPi
   return calculated
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
+if (import.meta.main ?? (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)) {
   try {
     const [cut, sha256, run_id, seq, predictor, reference, epoch, decision, schema, skew, age,
       lead, catalogPin, record, pin] = process.argv.slice(2)

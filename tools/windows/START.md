@@ -1,4 +1,4 @@
-# Kinet 0.9.0 · Windows x64
+# Kinet 0.10.0 · Windows x64
 
 TechABJ · zeruik@qq.com
 

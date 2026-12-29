@@ -1,6 +1,6 @@
 // Kinet 0.7.0 checkpoint consumer. Only Node standard modules are required.
 import {createHash} from 'node:crypto'
-import {openSync, closeSync, readSync, fstatSync, realpathSync} from 'node:fs'
+import {openSync, closeSync, readSync, fstatSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 import {isDeepStrictEqual as same} from 'node:util'
 
@@ -157,7 +157,7 @@ export function readFile(path, bound = limit) {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
+if (import.meta.main ?? (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)) {
   try {
     const step = process.argv[2] === '--advance'
     const args = process.argv.slice(step ? 3 : 2)

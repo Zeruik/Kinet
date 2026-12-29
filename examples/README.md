@@ -36,8 +36,10 @@ Run `python3 causal.py` alongside [causal.csv](causal.csv). At 1,000 ms only 20�
 
 [两张表检查视觉延迟 · Visual latency walkthrough](../docs/HANDOFF.md) · [主表 / Main](observations.csv) · [视觉 / Vision](visual.csv). This fixed example also requires the public Kinet 0.5.0 reader.
 
-[Clock-window example / 跨时钟样例](../docs/CLOCK-WINDOW.md) · Generate two reset segments and compare the audit to confirmed features on the 0.9.0 candidate.
+[Clock-window example / 跨时钟样例](../docs/CLOCK-WINDOW.md) · Generate two reset segments and compare the audit to confirmed features on the 0.10.0 candidate.
 
-[恢复断流后的历史窗口 · Replay across gaps](../docs/CLOCK-PREFIX.md) · Development source and a pinned 0.9.0 reader.
+[恢复断流后的历史窗口 · Replay across gaps](../docs/CLOCK-PREFIX.md) · Development source and a pinned 0.10.0 reader.
 
 [Research exchange / 研究交换](../docs/EXCHANGE.md) · Synthetic walk and cart manifest + CSV fixtures. MIT, see LICENSE.
+
+[Expired / 过期样例](exchange/expired/) keeps six decisions and zero eligible pairs. MIT synthetic data.

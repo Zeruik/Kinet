@@ -1,4 +1,4 @@
-# Kinet 0.9.0 · 发布检查表 / Release checklist
+# Kinet 0.10.0 · 发布检查表 / Release checklist
 
 **Ownership.** Original work belongs to TechABJ, an individual. The only published
 contact address is zeruik@qq.com. Preserve upstream copyright, license files and
@@ -51,3 +51,5 @@ For 0.2.3 preserve 0.2.2, verify both old-reader paths, the receipt trial, inter
 0.7.0 · Require full tests on four hosted targets, installed history CLI, 0.6.0 upgrade and rollback, source archives, SBOM and anonymous verification of eight assets.
 
 0.9.0 · Verify all nine assets including the SDK ZIP and its 17 entries, main and candidate CI, both source archives, and unchanged 0.8.0 assets.
+
+0.10.0 · Verify all nine assets including the SDK ZIP and its 19 entries, main and candidate CI, both source archives, and unchanged 0.9.0 assets.

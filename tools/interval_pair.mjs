@@ -1,6 +1,5 @@
 // Standalone consumer. Use the original replay gate before pairing.
 import {replay, readFile} from './replay.mjs'
-import {realpathSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 
 export function match(bytes, expected, tolerance) {
@@ -44,7 +43,7 @@ export function selectPair(w, tolerance) {
   return report
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
+if (import.meta.main ?? (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)) {
   try {
     const [file, sha256, run_id, seq, predictor, reference, epoch, cut, limit] = process.argv.slice(2)
     if (process.argv.length !== 11 || ![epoch, cut, limit].every(x => /^(0|[1-9][0-9]*)$/.test(x))) {
