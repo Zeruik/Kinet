@@ -1,13 +1,46 @@
 name: Kinet cross-platform verification
 on:
   push:
-    branches: [main, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream, development/inbox-candidate, development/senml, development/senml-candidate, development/causal-handoff, development/clock-window, development/clock-arm, development/clock-release, development/clock-prefix, development/clock-roll, development/clock-recovery, development/history-release, development/window-reader, development/replay-receipts, development/local-consumer, development/consumer-release, development/interval-match, development/pair-policy, development/pair-release, development/research-handoff, development/research-manifest, development/exchange-release, development/observation-workflow, development/observation-candidate, development/observation-release, development/desk-timeline, development/desk-clock-review, development/desk-reset-review, development/desk-stress, development/desk-assistant, development/desk-workbench, development/desk-system, development/rove-history, development/indoor-candidate]
+    branches: [main, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream, development/inbox-candidate, development/senml, development/senml-candidate, development/causal-handoff, development/clock-window, development/clock-arm, development/clock-release, development/clock-prefix, development/clock-roll, development/clock-recovery, development/history-release, development/window-reader, development/replay-receipts, development/local-consumer, development/consumer-release, development/interval-match, development/pair-policy, development/pair-release, development/research-handoff, development/research-manifest, development/exchange-release, development/observation-workflow, development/observation-candidate, development/observation-release, development/desk-timeline, development/desk-clock-review, development/desk-reset-review, development/desk-stress, development/desk-assistant, development/desk-workbench, development/desk-system, development/rove-history, development/indoor-candidate, development/tabletop-receiver]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  tabletop:
+    if: github.repository == 'Zeruik/Kinet' && github.event.repository.private == false && github.ref == 'refs/heads/development/tabletop-receiver'
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, windows-2025, ubuntu-24.04-arm, windows-11-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    steps:
+      - name: Rebuild and exercise the exact Tabletop source candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init --quiet
+          git config --local core.autocrlf false
+          git fetch --quiet --depth=1 --no-tags https://github.com/Zeruik/Kinet.git "$GITHUB_SHA"
+          git checkout --quiet --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          interpreter=python3
+          if [ "$RUNNER_OS" = Windows ]; then interpreter=python; fi
+          echo "$GITHUB_SHA $RUNNER_OS $RUNNER_ARCH"
+          "$interpreter" -I -S -B -c "import sysconfig; print(sysconfig.get_platform())"
+          node -p 'process.version + " " + process.arch'
+          mkdir .work
+          "$interpreter" -I -S -B tools/build_tabletop.py .work/candidate.zip
+          echo '9bf696455f72265bfc06d060e169b2fed6f092777a3168473e9775c1acd5e834  .work/candidate.zip' | sha256sum -c -
+          "$interpreter" -I -S -B -m zipfile -e .work/candidate.zip .work/pkg
+          cd .work/pkg
+          sha256sum -c SHA256SUMS
+          "$interpreter" -I -S -B tools/build_tabletop.py ../repeat.zip
+          cmp ../candidate.zip ../repeat.zip
+          "$interpreter" -I -S -B -X utf8 tools/tabletop_trial.py ../isolated
+          echo 'dad266b1b6b297f84d467885ba4ddf81c298d9e050d6983af4c3ae537e8bdb68  ../isolated/receiver/receipt.json' | sha256sum -c -
   workstation:
-    if: github.repository == 'Zeruik/Kinet' && github.event.repository.private == false
+    if: github.ref != 'refs/heads/development/tabletop-receiver' && github.repository == 'Zeruik/Kinet' && github.event.repository.private == false
     strategy:
       fail-fast: false
       matrix:

@@ -57,6 +57,15 @@ assert pins==["4f50fcd79d9df6b8a47528f3317918974f800d2db73c3ff3ee2cbf2fba81dea4"
               "85b37732f208413a55a6ccff72830941de6ac39e43667052eaf34ce88f50f6e6",
               "1a675bbc7985a233f9f6add78cb69c7cecff7c54644e7865acd7fbed0d70cd48"]
 initial=snapshot(lab)
+fixture=src.parent/"examples/tabletop"
+for key in ("first","next"):
+    assert snapshot(lab/key)==snapshot(fixture/key)
+# Retain the verified initial ticket outside the incoming folder.
+retained=root/"retained"
+retained.mkdir()
+kept=retained/"previous.json"
+shutil.copyfile(fixture/"first/ticket.json",kept)
+assert sha(kept.read_bytes())==one
 for name in ("first","next"):
     shutil.copytree(lab/name,consumer/name)
 assert not (consumer/"origin").exists()
@@ -64,7 +73,7 @@ first=consumer/"first/ticket.json"
 later=consumer/"next/ticket.json"
 d1=first.with_name("causal.json")
 d2=later.with_name("causal.json")
-old=[first,one]
+old=[kept,one]
 flag="--authorized"
 out=consumer/"receipt.json"
 refused=0
@@ -90,7 +99,7 @@ current=both(now,old,fail=False)
 assert json.loads(early)["records"]==12 and json.loads(current)["records"]==13
 assert all(s["frames"][:3]==before["frames"] for s,before in
            zip(json.loads(current)["sessions"],json.loads(early)["sessions"]))
-opts=[*client,*now,flag,"--previous",first,"--previous-pin",one]
+opts=[*client,*now,flag,"--previous",kept,"--previous-pin",one]
 call([*opts,"--save",out])
 call([*opts,"--verify",out])
 call([*opts,"--save",out],True)
@@ -119,6 +128,34 @@ for name in ("group","approval","withdrawal","session","clock","backfill","scope
     file=root/(name+".json")
     file.write_bytes(pack(t))
     both([file,d2,source,sha(file.read_bytes())],old)
+# Cross-check the producer's K54 audit and its distinct causal projection.
+sys.path.insert(0,str(src.parent))
+from tools.desk_dataset_sample import demo as generate
+desk=py+[src/"desk_dataset.py"]
+variants=[]
+for key,anchor,future in (("late",3001,0),("exact",3000,0),("unknown",None,0),("future",3001,73)):
+    folder=root/key
+    folder.mkdir()
+    raw=folder/"raw"
+    pin=generate(raw,anchor,future)
+    before=snapshot(raw)
+    cut=folder/"causal.json"
+    report=folder/"retrospective.json"
+    for mode,path in (("causal",cut),("history",report)):
+        call([*desk,mode,raw,pin,"3000",path])
+    assert snapshot(raw)==before
+    blob=cut.read_bytes()
+    rows=json.loads(blob)["sessions"]
+    for index in (0,2):
+        mass=any(x["row"]["source"]=="mass" for x in rows[index]["frames"][2]["items"])
+        assert mass==(anchor==3000)
+    variants.append((blob,report.read_bytes()))
+    if key=="late":
+        a.foreign.extend([cut,report])
+for index in (2,3):
+    assert variants[index][0]==variants[0][0] and variants[index][1]!=variants[0][1]
+assert variants[1][0]!=variants[0][0]
+print("3000 eligible, 3001 excluded, unknown/future preserve cut and change history")
 for file in a.foreign:
     path=file.resolve()
     before=sha(path.read_bytes())
@@ -148,11 +185,22 @@ call([*producer,"issue",lab/"origin",source,file,sha(pack(policy)),"5000",root/"
       "--prior",first,"--prior-pin",one,flag],True)
 assert not (root/"unexpected").exists()
 assert snapshot(lab)==initial
+broken=root/"partial.json"
+broken.write_bytes(d2.read_bytes()[:-7])
+both([later,broken,source,two],old)
+call([*opts,"--verify",broken],True)
+assert both(now,old,fail=False)==out.read_bytes()==current==(fixture/"receipt.json").read_bytes()
+assert sha(kept.read_bytes())==one
+assert snapshot(lab)==initial
 print("12 then 13 records, prior unchanged, refused per reader",refused,"foreign count",len(a.foreign))
 print("CLI process wall ms incl startup",times,"data bytes",[x.stat().st_size for x in (first,d1,later,d2,out)])
 print("Receipt",sha(current))
 if not a.tk:
     sys.exit(0)
+# Exercise the isolated receiver modules rather than cached producer modules.
+for key in list(sys.modules):
+    if key=="tools" or key.startswith("tools."):
+        del sys.modules[key]
 sys.path.insert(0,str(consumer))
 from tools.tabletop_gui import Receiver,tk
 from unittest.mock import patch
@@ -200,6 +248,10 @@ assert not ui.current and not ui.consent.get()
 ui.box.invoke()
 press("read")
 assert "unknown" in ui.status.get() and not ui.table.get_children()
+ui.inputs[2].set(source)
+ui.box.invoke()
+press("read")
+assert ui.current==current and len(ui.table.get_children())==20
 w.destroy()
 assert snapshot(lab)==initial
 print("Tk isolated receiver: consent, 20 frames, withdrawal, cancel, save, reopen, wrong source passed")

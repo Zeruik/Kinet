@@ -4,7 +4,7 @@
 
 ## Producer and consumer
 
-K42 already restricts clock anchors by confirmation time. K46 replays human review choices and separates features.jsonl from retrospective.json. The 0.10 research exchange fixes a different world_xy IMU and vision profile. This adapter reuses the [Desk workbench](DESK-WORKBENCH.md) for the producer. Neither existing retrospective reports nor older feature files are accepted as the new exchange. No conversions on rejection.
+K42 already restricts clock anchors by confirmation time. K46 replays human review choices and separates features.jsonl from retrospective.json. The 0.10 research exchange fixes a different world_xy IMU and vision profile. This adapter reuses the Desk workbench for the producer. Neither existing retrospective reports nor older feature files are accepted as the new exchange. No conversions on rejection.
 
 ```text
 python -I -S -B tools/desk_dataset.py demo lab
