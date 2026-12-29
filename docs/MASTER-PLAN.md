@@ -154,3 +154,5 @@ K54 · [Tabletop dataset](DESK-DATASET.md) · K53 completed as an independent pr
 K55 · [Tabletop recipient](TABLETOP-RECEIVER.md) · Standalone data-only recipient for pinned tabletop revisions. Review integration only after wider independent acceptance.
 
 K56 · [Tabletop source candidate](TABLETOP-PACKAGE.md) · Combine the K54 sender and K55 receiver into a reproducible offline source package. Independent channel only.
+
+K57 · [Environmental observation pages](ENVIRONMENT-PAGES.md) · K57 bounded, append-only synthetic observation pages. Separate from the research-cut receiver. Next investigate slow filesystems and safe progress without a full prefix scan.
