@@ -134,3 +134,5 @@ K50 · [Clock evidence](CLOCK-EVIDENCE.md) · Windows offline CLI, Tk widget aut
 K51 · [Evidence book](EVIDENCE-BOOK.md) · Windows Tk and CLI plus running Ubuntu WSL x64 CLI checked seven decisions. All 14 locks/windows matched byte for byte and Windows Node independently recomputed both sets. Native dialogs substituted. Local only, no release.
 
 K52 · [Indoor workbench](INDOOR-CHECKS.md) · Windows packaged Tk/CLI and WSL CLI passed. Two builds identical, six results matched, 18 legacy isolation checks. WSL configuration warning retained, native dialogs and ARM GUI pending.
+
+K53 · [Indoor K52-rc1](INDOOR-START.md) · Local integrated package retained. Added bilingual quick start and hosted verification gates. Independent runner results and public readback must be verified against the final commit.

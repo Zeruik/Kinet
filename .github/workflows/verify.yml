@@ -1,7 +1,7 @@
 name: Kinet cross-platform verification
 on:
   push:
-    branches: [main, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream, development/inbox-candidate, development/senml, development/senml-candidate, development/causal-handoff, development/clock-window, development/clock-arm, development/clock-release, development/clock-prefix, development/clock-roll, development/clock-recovery, development/history-release, development/window-reader, development/replay-receipts, development/local-consumer, development/consumer-release, development/interval-match, development/pair-policy, development/pair-release, development/research-handoff, development/research-manifest, development/exchange-release, development/observation-workflow, development/observation-candidate, development/observation-release, development/desk-timeline, development/desk-clock-review, development/desk-reset-review, development/desk-stress, development/desk-assistant, development/desk-workbench, development/desk-system, development/rove-history]
+    branches: [main, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream, development/inbox-candidate, development/senml, development/senml-candidate, development/causal-handoff, development/clock-window, development/clock-arm, development/clock-release, development/clock-prefix, development/clock-roll, development/clock-recovery, development/history-release, development/window-reader, development/replay-receipts, development/local-consumer, development/consumer-release, development/interval-match, development/pair-policy, development/pair-release, development/research-handoff, development/research-manifest, development/exchange-release, development/observation-workflow, development/observation-candidate, development/observation-release, development/desk-timeline, development/desk-clock-review, development/desk-reset-review, development/desk-stress, development/desk-assistant, development/desk-workbench, development/desk-system, development/rove-history, development/indoor-candidate]
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,6 +24,32 @@ jobs:
           git fetch --quiet --depth=1 --no-tags https://github.com/Zeruik/Kinet.git "$GITHUB_SHA"
           git checkout --quiet --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Reproduce and exercise the standalone Indoor source candidate
+        if: github.ref == 'refs/heads/development/indoor-candidate'
+        shell: bash
+        run: |
+          set -euo pipefail
+          interpreter=python3
+          if [ "$RUNNER_OS" = Windows ]; then interpreter=python; fi
+          echo "$GITHUB_SHA $RUNNER_OS $RUNNER_ARCH"
+          "$interpreter" -I -S -B -c "import sysconfig; print('Python platform',sysconfig.get_platform())"
+          mkdir -p .work
+          "$interpreter" -I -S -B tools/build_indoor.py .work/indoor.zip
+          gui=()
+          if [ "$RUNNER_OS" = Windows ] && [ "$RUNNER_ARCH" = X64 ]; then gui=(--tk); fi
+          "$interpreter" -I -S -B -X utf8 tools/indoor_trial.py .work/indoor.zip ".work/室内 Kinet" "${gui[@]}"
+          "$interpreter" -I -S -B -X utf8 tools/evidence_book_trial.py .work/revisions
+          node tools/evidence_book_oracle.mjs .work/revisions
+          base=https://github.com/Zeruik/Kinet/releases/download
+          for name in kinet-0.10.0-sdk.zip kinet-0.11.0.pyz kinet-0.12.0.pyz kinet-0.5.0.pyz; do
+            version=$(echo "$name" | cut -d- -f2 | sed 's/\.pyz$//')
+            mkdir -p ".work/verified-v$version"
+            curl --proto '=https' --proto-redir '=https' -fsSL --max-time 90 "$base/v$version/$name" -o ".work/verified-v$version/$name"
+          done
+          "$interpreter" -I -S -B -X utf8 tools/indoor_legacy.py .work ".work/室内 Kinet" .work/legacy
+          old=.work/verified-v0.5.0/kinet-0.5.0.pyz
+          echo "a4d551711544b35d832bca146a31f049840d8e925e7fbc6e2e088d241f8a5604  $old" | sha256sum -c -
+          KINET_HANDOFF_READER="$old" "$interpreter" -B -m unittest discover -s tests -q
       - name: Verify closed synthetic RDJ1 slots without running the upstream SDK
         if: github.ref == 'refs/heads/development/rove-history'
         shell: bash
@@ -417,7 +443,7 @@ jobs:
           "$interpreter" -I -S -B tools/inbox_stream_trial.py ".work/installed package/kinet.pyz"
           "$interpreter" -I -S -B dist/install.py --target ".work/installed package" --uninstall
       - name: Linux CLI and installation, Chromium on x64
-        if: runner.os == 'Linux' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml' && github.ref != 'refs/heads/development/causal-handoff' && github.ref != 'refs/heads/development/clock-window' && github.ref != 'refs/heads/development/clock-arm' && github.ref != 'refs/heads/development/clock-prefix' && github.ref != 'refs/heads/development/clock-roll' && github.ref != 'refs/heads/development/clock-recovery' && github.ref != 'refs/heads/development/window-reader' && github.ref != 'refs/heads/development/replay-receipts' && github.ref != 'refs/heads/development/local-consumer' && github.ref != 'refs/heads/development/interval-match' && github.ref != 'refs/heads/development/pair-policy' && github.ref != 'refs/heads/development/research-handoff' && github.ref != 'refs/heads/development/research-manifest' && github.ref != 'refs/heads/development/observation-workflow' && github.ref != 'refs/heads/development/desk-timeline' && github.ref != 'refs/heads/development/desk-clock-review' && github.ref != 'refs/heads/development/desk-reset-review' && github.ref != 'refs/heads/development/desk-stress' && github.ref != 'refs/heads/development/desk-assistant' && github.ref != 'refs/heads/development/desk-workbench' && github.ref != 'refs/heads/development/desk-system' && github.ref != 'refs/heads/development/rove-history' && github.ref != 'refs/heads/development/observation-candidate'
+        if: runner.os == 'Linux' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml' && github.ref != 'refs/heads/development/causal-handoff' && github.ref != 'refs/heads/development/clock-window' && github.ref != 'refs/heads/development/clock-arm' && github.ref != 'refs/heads/development/clock-prefix' && github.ref != 'refs/heads/development/clock-roll' && github.ref != 'refs/heads/development/clock-recovery' && github.ref != 'refs/heads/development/window-reader' && github.ref != 'refs/heads/development/replay-receipts' && github.ref != 'refs/heads/development/local-consumer' && github.ref != 'refs/heads/development/interval-match' && github.ref != 'refs/heads/development/pair-policy' && github.ref != 'refs/heads/development/research-handoff' && github.ref != 'refs/heads/development/research-manifest' && github.ref != 'refs/heads/development/observation-workflow' && github.ref != 'refs/heads/development/desk-timeline' && github.ref != 'refs/heads/development/desk-clock-review' && github.ref != 'refs/heads/development/desk-reset-review' && github.ref != 'refs/heads/development/desk-stress' && github.ref != 'refs/heads/development/desk-assistant' && github.ref != 'refs/heads/development/desk-workbench' && github.ref != 'refs/heads/development/desk-system' && github.ref != 'refs/heads/development/indoor-candidate' && github.ref != 'refs/heads/development/rove-history' && github.ref != 'refs/heads/development/observation-candidate'
         shell: bash
         run: |
           set -euo pipefail
@@ -473,7 +499,7 @@ jobs:
           python3 -I -S -B dist/install.py --uninstall --target ".work/installed package"
           test -f .work/demo/recording.json
       - name: Windows CLI, install and real Chromium session
-        if: runner.os == 'Windows' && runner.arch == 'X64' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml' && github.ref != 'refs/heads/development/causal-handoff' && github.ref != 'refs/heads/development/clock-window' && github.ref != 'refs/heads/development/clock-arm' && github.ref != 'refs/heads/development/clock-prefix' && github.ref != 'refs/heads/development/clock-roll' && github.ref != 'refs/heads/development/clock-recovery' && github.ref != 'refs/heads/development/window-reader' && github.ref != 'refs/heads/development/replay-receipts' && github.ref != 'refs/heads/development/local-consumer' && github.ref != 'refs/heads/development/interval-match' && github.ref != 'refs/heads/development/pair-policy' && github.ref != 'refs/heads/development/research-handoff' && github.ref != 'refs/heads/development/research-manifest' && github.ref != 'refs/heads/development/observation-workflow' && github.ref != 'refs/heads/development/desk-timeline' && github.ref != 'refs/heads/development/desk-clock-review' && github.ref != 'refs/heads/development/desk-reset-review' && github.ref != 'refs/heads/development/desk-stress' && github.ref != 'refs/heads/development/desk-assistant' && github.ref != 'refs/heads/development/desk-workbench' && github.ref != 'refs/heads/development/desk-system' && github.ref != 'refs/heads/development/rove-history' && github.ref != 'refs/heads/development/observation-candidate'
+        if: runner.os == 'Windows' && runner.arch == 'X64' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml' && github.ref != 'refs/heads/development/causal-handoff' && github.ref != 'refs/heads/development/clock-window' && github.ref != 'refs/heads/development/clock-arm' && github.ref != 'refs/heads/development/clock-prefix' && github.ref != 'refs/heads/development/clock-roll' && github.ref != 'refs/heads/development/clock-recovery' && github.ref != 'refs/heads/development/window-reader' && github.ref != 'refs/heads/development/replay-receipts' && github.ref != 'refs/heads/development/local-consumer' && github.ref != 'refs/heads/development/interval-match' && github.ref != 'refs/heads/development/pair-policy' && github.ref != 'refs/heads/development/research-handoff' && github.ref != 'refs/heads/development/research-manifest' && github.ref != 'refs/heads/development/observation-workflow' && github.ref != 'refs/heads/development/desk-timeline' && github.ref != 'refs/heads/development/desk-clock-review' && github.ref != 'refs/heads/development/desk-reset-review' && github.ref != 'refs/heads/development/desk-stress' && github.ref != 'refs/heads/development/desk-assistant' && github.ref != 'refs/heads/development/desk-workbench' && github.ref != 'refs/heads/development/desk-system' && github.ref != 'refs/heads/development/indoor-candidate' && github.ref != 'refs/heads/development/rove-history' && github.ref != 'refs/heads/development/observation-candidate'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
