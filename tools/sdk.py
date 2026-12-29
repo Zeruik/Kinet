@@ -14,7 +14,15 @@ NAME = f"kinet-{__version__}-sdk.zip"
 
 def archive(folder):
     entries = {name: build._text(ROOT / "tools" / name) for name in
-               ("consumer.py", "consumer.mjs", "replay.mjs", "replay_receipt.py", "sdk_demo.py")}
+               ("consumer.py", "consumer.mjs", "replay.mjs", "replay_receipt.py", "sdk_demo.py",
+                "interval_pair.mjs", "pair_policy.mjs")}
+    modules = {path: build._text(ROOT/path) for path in install.SOURCES if path.endswith(".py")}
+    for name in ("interval_trial", "policy_trial", "roll_trial", "interval_pair", "pair_policy"):
+        modules[f"tools/{name}.py"] = build._text(ROOT/f"tools/{name}.py")
+    modules["tools/__init__.py"] = modules["examples/__init__.py"] = b""
+    modules["examples/clock_window.py"] = build._text(ROOT/"examples/clock_window.py")
+    modules["__main__.py"] = build._text(ROOT/"tools/pair_demo.py")
+    entries["pair.pyz"] = build._archive(modules)
     for name, src in (("README.md", "docs/SDK.md"), ("LICENSE", "LICENSE"),
                       ("NOTICE", "NOTICE"), ("EXAMPLES-LICENSE", "examples/LICENSE")):
         entries[name] = build._text(ROOT / src)

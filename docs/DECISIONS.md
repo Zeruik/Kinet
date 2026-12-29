@@ -84,3 +84,5 @@ K30 · Distribute the SDK independently to avoid requiring a second runtime for 
 K31 · Preserve independent latest observations. Offer optional vision-anchored matching with a worst-case skew limit. Never infer older availability from a later decision. Ambiguous matches withhold values.
 
 K32 · A checkpoint alone cannot identify a pairing decision. Require explicit policy and trusted pins, publish create-only records separately from the 0.8 consumer database and retain excluded windows in denominators.
+
+K33 · Pairing requires explicit profile selection and a fresh destination. Keep replay storage and pair records separate. Count missing, late and unknown proofs by row and outcomes by window.

@@ -1,27 +1,25 @@
-# Kinet 0.8.0 · Offline replay SDK / 离线回放 SDK
+# Kinet 0.9.0 · Cross-rate pairing / 跨频率配对
 
-[SDK quick start / 双语上手指南](https://github.com/Zeruik/Kinet/blob/v0.8.0/docs/SDK.md) · [Desktop installation / 桌面安装](https://github.com/Zeruik/Kinet/blob/v0.8.0/docs/GUIDE.md)
+[SDK quick start / 双语上手指南](https://github.com/Zeruik/Kinet/blob/v0.9.0/docs/SDK.md) · [Installation / 安装](https://github.com/Zeruik/Kinet/blob/v0.9.0/docs/GUIDE.md)
 
-Download kinet-0.8.0-sdk.zip for the Python and Node.js consumer. Extract it into a new folder. With Python 3.11+ including SQLite and Node.js 22+ on PATH, run the following from that folder.
+Extract kinet-0.9.0-sdk.zip into an empty directory. Use CPython 3.11+ with SQLite and Node.js 22+. Choose one profile per fresh directory. Keep report digests outside the results. See the SDK guide for independent Node verification and custom thresholds.
 
-    python -I -S -B sdk_demo.py ../trial-results --through 3
-    python -I -S -B sdk_demo.py ../trial-results --resume
+    python -I -S -B pair.pyz demo wide ../wide-results
+    python -I -S -B pair.pyz demo tight ../tight-results
 
-Four pinned 0.7.0 synthetic decisions demonstrate a gap and restart. The local consumer checks ordering and evidence, then saves the selected IMU and vision observations, output digest and cursor together. Recheck against independent producer pins after an uncertain reply. A validation receipt alone does not confirm application persistence.
+Compare the same 24 synthetic windows. With a 35 ms age limit and zero minimum lead, reducing the capture gap limit from 20 to 2 ms reduced matched p95 upper bounds from 7.234 to 1.233 ms while usable windows fell from 21 to 5. Three windows lacked vision proof. The tighter limit rejected 16 additional windows. No device accuracy or speedup claim.
 
-独立 SDK 包含四个合成窗口。首次运行到空窗，第二次重启后复核前面三份结果并继续保存。可信来源、决策时刻和时钟区间必须匹配。未知交付不进入窗口。请将结果保存在程序目录之外，保留旧包、原档和独立摘要。桌面版与 SDK 分开下载，桌面程序无需 Node.js。
+解压独立 SDK 后，分别在新目录生成同一批合成窗口。报告区分证据缺失、确认时间未知、迟到和策略排除。宽松策略可用 21/24，严格策略仅 5/24。请同时比较覆盖率和误差分位。配对记录绑定策略、目录前缀和检查点，独立于旧回放数据库。原档请保留，故障后换新目录复核。桌面程序无需 Node.js。
 
-Unsigned. Verify hashes below. Only local process interruptions and synthetic data were exercised. No distributed exactly-once, physical power-loss, ARM GUI or real-device claim. 所有附件未签名，校验值见下。仅验证本地进程中断，不保证物理断电或外部业务操作。
+Unsigned. Local hard links required for saving pair records. No hardware, native ARM desktop, physical power loss or distributed guarantees. 未签名，按下表核验。保存配对结果需要本地硬链接。不涉及真实设备、原生 ARM 桌面或物理掉电验收。
 
-## SHA-256
-
-```text
-48c0b02795ea790de2e3b480df13c38b7de9f3b81c3e1534440c529154fde550  install.py
-f84e20f99724aee22389360d0b1e6b7919aad68ae5c554825ba83fb8a3e57cb8  kinet-0.8.0-demo.zip
-c0d8a79e7b70740a2b5aa70b2fb4104059437bcd079567782b3273c60707bc1b  kinet-0.8.0-portable.zip
-ea6690be9346eb5d5269a21d25f79516cc719ef0948aa85296f3ed818a852dd0  kinet-0.8.0-sdk.zip
-3d2418c2050f7b5b6039fd95cae0a8c62ed636804b8ffa76a70cdc1769921b51  kinet-0.8.0-windows-x64.zip
-08c1f6a67c134b4a2822a2e338911a66d4523d65bcbb6110e1741cf93b621ec9  kinet-0.8.0.cdx.json
-43703efc67dcae50fb9a82411450f404a94b910cd47a2eb372961c6ababae7a6  kinet-0.8.0.pyz
-3d4d6b888ea4203fdabf3d568433760408282460e191ab894e716ae54321a96a  lifecycle.py
+```
+1a8c700ac06cb90a92dc4085a2f0000c8bacef1b3e1b0170a5766b2401d8a1fd  install.py
+236b975fe3082d70e681b99a8abef3e843eb7e6d7311a5af4c78cebdab5c8129  kinet-0.9.0-demo.zip
+d11d6bcceff3c85034aabda6f64c0c2a1f8e9deaea2b1509067b4c7096d75ee1  kinet-0.9.0-portable.zip
+79bc2c1e767fad2acdf52a788a2d58e5991288280741b0213ff8c2de807f2380  kinet-0.9.0-sdk.zip
+35e204d37e6da62184084829db45b9771ee948d333943c50b15a426db373ec8e  kinet-0.9.0-windows-x64.zip
+0de86695663311a3a07c5e41275f751d353dbb5da7c369d011e57c13223e884a  kinet-0.9.0.cdx.json
+eb017d12fd5e8f0f4d45f325873c9bfd613d4aa7a7408744fc7d1f989b3cbd82  kinet-0.9.0.pyz
+94854ccf09a3685cc356724acfd6313195eac5cc999948d59dc9d385aab220e2  lifecycle.py
 ```

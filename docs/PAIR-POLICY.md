@@ -1,8 +1,8 @@
 # K32 · 配对策略与复核 / Auditing pair decisions
 
-开发分支源码。只需 Python 3.11+、Node 22 和[原版 0.8.0](https://github.com/Zeruik/Kinet/releases/download/v0.8.0/kinet-0.8.0.pyz)。在仓库根目录运行，Windows 将 python3 换为 py -3。试验目录必须不存在，脚本先核验旧包摘要。无需联网运行。
+[已打包的操作步骤](SDK.md)。以下为源码验证方法。只需 Python 3.11+、Node 22 和[原版 0.8.0](https://github.com/Zeruik/Kinet/releases/download/v0.8.0/kinet-0.8.0.pyz)。在仓库根目录运行，Windows 将 python3 换为 py -3。试验目录必须不存在，脚本先核验旧包摘要。无需联网运行。
 
-Source preview. Use Python 3.11+, Node 22 and the linked 0.8.0 PYZ from the repository root. Substitute py -3 on Windows. The offline trial checks the old binary digest before use and creates a fresh directory.
+Source verification. See [SDK](SDK.md) for packaged commands. Use Python 3.11+, Node 22 and the linked 0.8.0 PYZ from the repository root. Substitute py -3 on Windows. The offline trial checks the old binary digest before use and creates a fresh directory.
 
 ```sh
 python3 -I -S -B tools/policy_trial.py trial kinet-0.8.0.pyz

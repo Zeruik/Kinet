@@ -79,6 +79,30 @@ def run(dest, fixture, package=None):
     assert call("consumer.py", "lookup", store, "4", PINS[3])[0]["output_sha256"] == EXPECTED[-1]
     assert call("consumer.py", "apply", store, cut, PINS[3])[0]["status"] == "duplicate"
     assert call("consumer.py", "audit", store, cut, PINS[3])[0]["output_sha256"] == EXPECTED[-1]
+    output = dest/"pair results"
+    call("pair.pyz", "demo", "automatic", output, code=2)
+    assert not output.exists()
+    shown = call("pair.pyz", "demo", "tight", output)[0]
+    report = (output/"report.json").read_bytes()
+    assert sha256(report).hexdigest() == shown["report_sha256"]
+    assert shown["report_sha256"] == "d5917959b87bfd5ff76ebb2fad0989017d6e7c515b2a3392fc6a6359d298a25b"
+    assert shown["summary"]["usable"] == 5 and shown["summary"]["total"] == 24
+    assert shown["proof_rows"] == {"unknown": 7, "missing": 24, "late": 8}
+    call("pair.pyz", "demo", "wide", output, code=1)
+    assert report == (output/"report.json").read_bytes()
+    for r in json.loads(report)["receipts"]:
+        folder = output/str(r["index"])
+        params = [str(r["decision_ns"]), "kinet.pair-policy/1", "2000000", "35000000", "0"]
+        seal = r["catalog_sha256"]
+        record = folder/"pair.json"
+        if not r["index"]:
+            audit = call("pair.pyz", "audit", folder, folder/"catalog0", seal, *params, record)[0]
+            assert audit["status"] == "verified" and audit["record_sha256"] == r["record_sha256"]
+        js = subprocess.check_output(["node", kit/"pair_policy.mjs", folder/"cut0",
+            r["checkpoint_sha256"], "bench", "first", "pose", "trial-host", "0", *params,
+            seal, record, r["record_sha256"]], cwd=dest, timeout=30)
+        assert json.loads(js) == json.loads(record.read_bytes())
+    print("Packaged pairs verified", shown, flush=True)
     assert before == snapshot()
     print("SDK accepted", len(before), "files unchanged, database bytes", (store/"results.db").stat().st_size)
     if sys.platform.startswith("linux"):

@@ -106,3 +106,5 @@ K30 · Integrate independent readers, receipts and local result commits into a d
 K31 · Match one confirmed visual observation to an already delivered IMU observation with explicit error bounds. Compare original evidence replay and independent JS consumption.
 
 K32 · Bind offline decisions to thresholds and evidence. Next integrate the SDK distribution and test clean installation before considering a release.
+
+K33 · Ship explicit pairing profiles, failure counts and independent verification in the extracted SDK. Require full platform regression and retained old demo data.

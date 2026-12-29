@@ -88,3 +88,5 @@ K31 · Source branch. Local 0.8.0 producer test 125/40 Hz. Python and Node agree
 K31 · Run 52430454996 passed semantic checks but Python ended Windows output with CRLF. Replacing that terminator alone reproduced the Linux digest. Emit UTF-8 with a fixed LF and pin both CLI sample hashes independently.
 
 K32 · [Policy trial](PAIR-POLICY.md) on Windows x64 verified 96 records, 13 refusals and 108 unchanged files. Initial audit harness indexed the script instead of the operation. Corrected the offset and separated ten age exclusions from three evidence gaps. A changed second segment changes the later pair only. No packaged release.
+
+K33 · Initial 0.9.0 Windows native migration failed. Direct verification of the 0.8.0 demo reproduced the dataset producer rejection. Restored 0.8.0 in the explicit allowlist and pinned the legacy demo and installers for regression. Strict synthetic profile retained only 5/24.

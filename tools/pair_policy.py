@@ -90,7 +90,7 @@ def run(root, catalog, seal, decision, rules, path, *, audit=False):
                 checkpoint_sha256=report["result"]["checkpoint_sha256"], outcome=report["result"]["status"])
 
 
-if __name__ == "__main__":
+def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("operation", choices=("save", "audit"))
     ap.add_argument("root", type=Path)
@@ -109,3 +109,7 @@ if __name__ == "__main__":
                              a.record, audit=a.operation == "audit")))
     except (OSError, ValueError, TypeError, KeyError, sqlite3.Error):
         ap.error("unsupported policy, invalid evidence or conflicting result")
+
+
+if __name__ == "__main__":
+    main()

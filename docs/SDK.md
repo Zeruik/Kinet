@@ -1,4 +1,4 @@
-# Kinet 0.8.0 · Offline consumer SDK / 离线消费者
+# Kinet 0.9.0 · Offline consumer SDK / 离线消费者
 
 Check the SDK ZIP against the published SHA256SUMS before extraction. Extract into an empty folder. Use a trusted CPython 3.11+ with SQLite and Node.js 22+ on PATH. No npm, pip, network or administrator access is needed to run the kit. The Windows desktop runtime is separate. Replace python with python3 on Linux or py -3 on Windows where appropriate.
 
@@ -26,4 +26,26 @@ verified means computed only. lookup before commit returns unknown. A lost reply
 
 已验证不代表已保存。无回执先查询，查到已保存再独立复算。相同输入可重试，冲突需核对输入链，遇损坏保留原档。结果和恢复游标只在同一本地 SQLite 事务内提交。不能据此判断外部系统操作、数据库整体回退或物理断电后的状态。
 
-Only world_xy IMU acceleration and vision coordinates are supported. Unknown evidence is excluded. Each cut uses an exact reference decision and conservative clock bounds. Never use capture or receipt alone as feature availability. A digest must come from an independently trusted producer. For custom integrations see the [protocol](https://github.com/Zeruik/Kinet/blob/v0.8.0/docs/REPLAY-SEQUENCE.md) and [storage guide](https://github.com/Zeruik/Kinet/blob/v0.8.0/docs/LOCAL-CONSUMER.md). In the ZIP, omit the tools/ prefix in those examples.
+Only world_xy IMU acceleration and vision coordinates are supported. Unknown evidence is excluded. Each cut uses an exact reference decision and conservative clock bounds. Never use capture or receipt alone as feature availability. A digest must come from an independently trusted producer. For custom integrations see the [protocol](https://github.com/Zeruik/Kinet/blob/v0.9.0/docs/REPLAY-SEQUENCE.md) and [storage guide](https://github.com/Zeruik/Kinet/blob/v0.9.0/docs/LOCAL-CONSUMER.md). In the ZIP, omit the tools/ prefix in those examples.
+
+## Cross-rate pairing / 跨频率配对
+
+From the extracted SDK choose exactly one policy per new output directory. Each run generates the same 24 synthetic windows. Use Python 3.11+ with SQLite and Node.js 22+. Windows users may replace python with py -3.
+
+解压后，每次明确选择一种策略和一个新目录。四种策略生成相同的 24 个合成窗口。按采集差上限、年龄上限、最短证据提前量排列，单位毫秒。
+
+| policy | skew / age / lead (ms) |
+|---|---|
+| wide |20 / 35 / 0|
+| tight |2 / 35 / 0|
+| age |20 / 27 / 0|
+| lead |20 / 35 / 5|
+
+    python -I -S -B pair.pyz demo wide ../wide-results
+    python -I -S -B pair.pyz demo tight ../tight-results
+    python -I -S -B pair.pyz audit ../wide-results/0 ../wide-results/0/catalog0 41a5377536c52f21378bb3915346cdc2227e8f565e98ac32e9ae12372ebea60a 5200000000 kinet.pair-policy/1 20000000 35000000 0 ../wide-results/0/pair.json
+    node pair_policy.mjs ../wide-results/0/cut0 1a56f9534578fe42fd4da5f990e44fd7b8bacceec8cc79a26eb6b4ddb2fb25ef bench first pose trial-host 0 5200000000 kinet.pair-policy/1 20000000 35000000 0 41a5377536c52f21378bb3915346cdc2227e8f565e98ac32e9ae12372ebea60a ../wide-results/0/pair.json 7d150b8bf4d271c8ce67045680b66d4425d26dff4c15f2c32658cb1e2a2bc44e
+
+report.json lists receipts and counts. Divide eligible (coverage) and usable (matches) by total. upper_ns gives matched capture-gap upper bounds at p50 and p95. proof_rows counts individual absent, unknown and late confirmations. Window outcomes distinguish missing evidence, filtered samples and excess skew. Never compare quantiles without coverage. Keep the printed report digest separately. A partial directory is incomplete. Retry in a new directory. To save a custom policy use save in place of audit with a new output file and integer nanoseconds. Requires local hard links. Never use the replay database as the output. See [contract](https://github.com/Zeruik/Kinet/blob/v0.9.0/docs/PAIR-POLICY.md).
+
+report.json 列出回执与统计。eligible、usable 分别除以 total 得到覆盖率、配对可用率。upper_ns 为成功配对采集差上界的 p50、p95，必须结合覆盖率解读。proof_rows 按单条证据统计缺失、时间未知和迟到。窗口另列缺证、策略过滤、超差。单独保存终端输出的报告摘要。中断后保留残留文件，换新目录重试。自定义策略可把 audit 改为 save，使用纳秒整数和新文件名，要求本地硬链接支持。配对记录与旧回放数据库分开保存。

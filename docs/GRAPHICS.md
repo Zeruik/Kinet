@@ -1,6 +1,6 @@
-# Kinet 0.8.0 · Graphics and compute / 图形与计算
+# Kinet 0.9.0 · Graphics and compute / 图形与计算
 
-[0.8.0 additions / 本版新增](CLOCK-WINDOW.md) · Earlier 0.1.0 evidence is retained below. / 历史结果按原版本保留。
+[0.9.0 additions / 本版新增](CLOCK-WINDOW.md) · Earlier 0.1.0 evidence is retained below. / 历史结果按原版本保留。
 
 TechABJ · Engineering review / 工程调研 · 2026-12-27
 
