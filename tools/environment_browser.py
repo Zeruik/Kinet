@@ -7,6 +7,19 @@ from tkinter import ttk,filedialog
 from tools.environment_index import inspect,load,query,restore,ERRORS,check
 
 
+from tools.environment_result import reconcile,pack
+
+
+def ranges(values):
+    spans=[]
+    for n in values:
+        if spans and spans[-1][1]+1==n:
+            spans[-1][1]=n
+        else:
+            spans.append([n,n])
+    return ", ".join(str(a) if a==b else f"{a}–{b}" for a,b in spans) or "无"
+
+
 class Browser:
     def __init__(self,w):
         self.w=w
@@ -49,6 +62,16 @@ class Browser:
         scroll=ttk.Scrollbar(w,command=self.table.yview)
         scroll.grid(row=8,column=3,sticky="ns")
         self.table.configure(yscrollcommand=scroll.set)
+        self.preview=None
+        ttk.Label(w,text="结果 SHA-256").grid(row=9,column=0)
+        self.field(w,"result",70).grid(row=9,column=1,sticky="ew")
+        actions=ttk.Frame(w)
+        actions.grid(row=10,columnspan=3,pady=6)
+        for key,label in (("export","核对原件并另存结果"),("reopen","重开并复验结果")):
+            b=ttk.Button(actions,text=label,command=lambda k=key:self.start(k))
+            b.pack(side="left",padx=8)
+            self.widgets.append(b)
+            self.buttons[key]=b
         self.task=None
         w.protocol("WM_DELETE_WINDOW",self.close)
 
@@ -56,7 +79,10 @@ class Browser:
         var=tk.StringVar()
         self.values[key]=var
         var.trace_add("write",self.clear)
-        entry=ttk.Entry(parent,textvariable=var,width=width)
+        if key=="source":
+            entry=ttk.Combobox(parent,textvariable=var,width=width,values=("light","surface","mass"),state="readonly")
+        else:
+            entry=ttk.Entry(parent,textvariable=var,width=width)
         self.widgets.append(entry)
         return entry
 
@@ -66,11 +92,15 @@ class Browser:
             self.values[key].set(name)
 
     def clear(self,*args):
+        self.preview=None
         self.table.delete(*self.table.get_children())
         self.message.set("请重新核验或查询")
 
     def start(self,op):
-        self.clear()
+        previous=self.preview
+        if op=="export" and previous is None:
+            self.message.set("请先按当前条件执行索引查询")
+            return
         d={k:v.get().strip() for k,v in self.values.items()}
         if not d["store"] or not d["pin"]:
             self.message.set("请填写归档位置与独立来源摘要")
@@ -82,15 +112,30 @@ class Browser:
             raw=filedialog.askdirectory(title="选择原始观测目录")
             if raw:
                 out=filedialog.asksaveasfilename(title="输入新目录名，不覆盖现有目录")
-        if op in ("save","restore") and not out:
+        if op in ("export","reopen"):
+            if op=="reopen" and not d["result"]:
+                self.message.set("请填写独立保存的结果摘要")
+                return
+            raw=filedialog.askdirectory(title="核对原始 manifest.json 与 raw.jsonl 所在目录")
+            if raw:
+                out=(filedialog.asksaveasfilename(title="另存查询结果，不覆盖") if op=="export"
+                     else filedialog.askopenfilename(title="选择只读结果"))
+        if op in ("save","restore","export","reopen") and not out:
             self.message.set("已取消")
             return
 
+        self.clear()
+        self.operation=op
         self.output=out
         def work():
             store,pin=Path(d["store"]),d["pin"]
             if op=="restore":
                 return restore(store,pin,Path(raw),Path(out))
+            if op in ("export","reopen"):
+                scope=(d["group"],d["session"],d["source"],int(d["start"]),int(d["end"]),int(d["at"]))
+                return reconcile(store,pin,Path(raw),Path(d["index"]),d["digest"],scope,Path(out),
+                                 d["result"] if op=="reopen" else None,
+                                 previous if op=="export" else None)
             index=None
             if op=="bounded" or (op=="inspect" and (d["index"] or d["digest"])):
                 check(d["index"] and d["digest"],"need detached index and digest")
@@ -113,10 +158,22 @@ class Browser:
         try:
             r=self.task.result()
             if "data" in r:
+                if self.operation=="bounded":
+                    self.preview=pack(r)
+                if "result_sha256" in r:
+                    self.values["result"].set(r["result_sha256"])
                 data=r["data"]
                 for row in data["items"]:
                     self.table.insert("","end",values=[row[k] for k in self.table["columns"]])
-                self.message.set(f"{len(data['items'])} 条 · {data['unit']} · 核验 {len(r['checked'])}/{r['pages']} 页 · {r['integrity']}")
+                checked=set(r["checked"])
+                detail=f"定位页 (从 0 起) {ranges(sorted(checked))}"
+                if "result_sha256" in r:
+                    status="复验通过" if r["verified"] else "已另存，请独立保管结果摘要"
+                    detail+=f" · 原件和全部 {r['pages']} 页核验一致 · {status}"
+                else:
+                    skipped=ranges(i for i in range(r["pages"]) if i not in checked)
+                    detail+=f" · 核验 {len(checked)}/{r['pages']} 页 · 未核实页 {skipped} · {r['integrity']}"
+                self.message.set(f"{len(data['items'])} 条 · {data['unit']} · {detail}")
             else:
                 if "checkpoint" in r:
                     self.values["index"].set(self.output)

@@ -158,3 +158,5 @@ K56 · [Tabletop source candidate](TABLETOP-PACKAGE.md) · Combine the K54 sende
 K57 · [Environmental observation pages](ENVIRONMENT-PAGES.md) · K57 bounded, append-only synthetic observation pages. Separate from the research-cut receiver. Next investigate slow filesystems and safe progress without a full prefix scan.
 
 K58 · [Observation reader](ENVIRONMENT-READER.md) · Scoped archive reads with a separately pinned rebuildable checkpoint, measured against full verification.
+
+K59 · [Verified selection handoff](ENVIRONMENT-RESULT.md) · Reopen a read-only synthetic observation selection against independent pins and original records.

@@ -146,3 +146,5 @@ K56 · [Tabletop source candidate](TABLETOP-PACKAGE.md) · Local candidate ZIP 1
 K57 · [Environmental observation pages](ENVIRONMENT-PAGES.md) · Windows Tk and CLI plus WSL CLI recovered from a killed import after 256 rows to 8192 and refused 34 cases each on CLI. Local development only. No release.
 
 K58 · [Observation reader](ENVIRONMENT-READER.md) · Windows CLI and Tk development checks passed. Native Linux CLI is separately exercised on the public development branch. No release.
+
+K59 · [Verified selection handoff](ENVIRONMENT-RESULT.md) · Windows Tk and CLI, Ubuntu WSL CLI. Identical 1623-byte result, 22 negative cases per CLI. Local checkpoint only.
