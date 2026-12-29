@@ -104,3 +104,5 @@ K36 · The CLI passed but importing replay.mjs through Node eval attempted to re
 K37 · Synthetic 31 rows, 9/24 eligible. Independently checked CLI and API against hand-computed rows and the published 0.10 reader on its original 9/12 table. Local Edge exited before the automation handshake twice. Cause unknown. Browser checks tracked separately in CI. Source checkpoint only.
 
 K38 · The K37 → K38 → K37 side-by-side Windows source tool check preserved input and result bytes. On local Edge 158.0.4370.61 the blank headless browser also exited 0 before version reply. Even direct hidden dump-dom without a pipe returned no output and only Crashpad initialized. No report JS ran. Root cause unresolved. Hosted x64 UI evidence belongs to CI. No installer release or ARM graphics claim.
+
+K39 · Local portable and Windows x64 candidate ZIPs passed cancellation, activation, rollback, reactivation, mixed-output rejection and removal with preserved data against pinned 0.10.0 archives. Local Edge remains unresolved. Hosted interaction and regression evidence is tracked in CI. No ARM GUI claim or release.

@@ -1,4 +1,4 @@
-import {recalculate,canonical} from "./observation_core.mjs"
+import {recalculate,canonical} from "../kinet/web/observation-core.js"
 import fs from "node:fs"
 import path from "node:path"
 import assert from "node:assert/strict"

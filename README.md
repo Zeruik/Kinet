@@ -7,6 +7,8 @@
 
 [Pair IMU and vision with explicit thresholds](docs/SDK.md#cross-rate-pairing--跨频率配对). Compare coverage and worst-case capture gaps on the same 24 synthetic windows.
 
+Candidate 0.11.0 adds the [offline climate studio](docs/OBSERVATIONS.md). Download links below still point to stable 0.10.0.
+
 **Kinet 0.10.0** · Offline multimodal robotics data and learning runtime · [简体中文](README.zh-CN.md)
 
 [Download](https://github.com/Zeruik/Kinet/releases/tag/v0.10.0) · [Walkthrough](docs/GUIDE.md) · [Open examples](examples/) · [Validation](docs/VALIDATION.md) · [Roadmap](docs/MASTER-PLAN.md)

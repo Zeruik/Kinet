@@ -24,34 +24,49 @@ form.oninput=()=>{
   save.disabled=true
   notice.textContent="Pending · 以下仍为上次报告 / Previous report shown"
 }
-form.onsubmit=async e=>{
-  e.preventDefault()
+function targetFor(map,id){
+  return id==="limits"?map:Object.values(map.sources).find(s=>id==="edit-"+s.kind)
+}
+async function update(restore){
   form.oninput()
   const tag=rev
   try{
     const file=q("csv").files[0]
     check(file && file.size<=1048576,"Select CSV ≤ 1 MiB / 请选择 CSV")
     const map=structuredClone(m)
+    let previous
+    if(restore){
+      const prior=q("prior").files[0]
+      check(prior && prior.size<=8388608,"Select quality.json / 请选择质量报告")
+      previous=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(await prior.arrayBuffer())
+    }
+    const saved=restore?JSON.parse(previous).mapping:null
+    // Only editable scalar fields may change. Never run or render imported markup.
     for(const [el,id,key] of fields){
-      const target=id==="limits"?map:Object.values(map.sources).find(s=>id==="edit-"+s.kind)
-      let v=el.value
+      const target=targetFor(map,id)
+      let v=restore?String(targetFor(saved,id)[key]):el.value
       if(el.tagName==="INPUT"){
         const neg=key==="offset_ms"&&v.startsWith("-")
         v=neg?-time(v.slice(1)):time(v)
-      }
+      }else check([...el.options].some(o=>o.value===v),"Unknown unit / 单位不明")
       target[key]=v
     }
     const {result,config,rows}=await recalculate(await file.arrayBuffer(),map)
+    const quality=canonical(result)
+    if(restore)check(previous===quality,"CSV or plan mismatch / 数据或计划不符")
     if(tag!==rev)return
     report=result;m=map;group=selected=0;fail=false
+    for(const [el,id,key] of fields)el.value=targetFor(map,id)[key]
     render()
-    outputs={"mapping.json":config,"quality.json":canonical(result),"features.jsonl":rows}
+    outputs={"mapping.json":config,"quality.json":quality,"features.jsonl":rows}
     save.disabled=false
-    notice.textContent="Updated / 已更新 · "+result.data_sha256.slice(0,12)
+    notice.textContent=(restore?"Restored / 已恢复":"Updated / 已更新")+" · "+result.data_sha256.slice(0,12)
   }catch(err){
-    if(tag===rev)notice.textContent="Previous report kept / 保留上次报告 · "+err.message
+    if(tag===rev)notice.textContent="Previous report kept / 保留上次报告 · "+(err instanceof SyntaxError?"Invalid JSON":err.message)
   }
 }
+form.onsubmit=e=>{e.preventDefault();update(false)}
+q("restore").onclick=()=>update(true)
 for(const name of ["mapping.json","quality.json","features.jsonl"]){
   const b=add(save,"button",name)
   b.type="button";b.id="get-"+name.split(".")[0]

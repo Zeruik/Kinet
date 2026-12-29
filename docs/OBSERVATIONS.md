@@ -1,6 +1,22 @@
 # Offline climate observations · 离线温湿度复核
 
-Development source only · 开发源码功能。Python 3.11+ 标准库，在仓库根目录运行。Windows 可用 py -3 代替 python3。Use fresh output directories. No device, service or network is needed for review.
+## 0.11.0 candidate · 候选包
+
+Use a fresh data directory outside the installation. With the portable app, run the following in a work directory and supply the path to the installed kinet.pyz. Windows x64 users can replace the Python command through kinet.pyz with the installed Kinet.exe. Keep 0.10.0 available for rollback. This workflow uses the application. The separate research SDK still accepts only its documented exchange.
+
+在工作目录打开终端，指定已安装的 kinet.pyz 路径。Windows x64 独立包可用 Kinet.exe 替代下列命令从 python3 到 kinet.pyz 的部分。数据目录与安装目录分开，保留旧版用于回退。此功能属于主程序，独立研究 SDK 的输入范围不变。
+
+```sh
+python3 -I -S -B -X utf8 kinet.pyz observations studio desk
+```
+
+Open desk/review.html, expand Import and update, choose desk/observations.csv and follow the example below. To restore after closing the browser, reopen the original HTML, select the original CSV, expand Restore report and select the downloaded quality.json. Click Verify and restore. The template fixes the source names, clocks, groups and decision times. The receiver recomputes the complete report before applying settings. A matching report cannot authenticate a supplier. Verify the separately downloaded files using the command below with the installed program in place of the source script.
+
+打开 desk/review.html，在“导入与更新”中选 desk/observations.csv。按下方示例调整参数并保存三个文件。关闭后重开原页面，再选原 CSV，展开“恢复报告”，选下载的 quality.json 并点击“复验并恢复”。组、源、时钟标识和决策时刻须匹配当前模板，整份复算一致才恢复。来源真实性需独立确认。独立核对三个下载文件时，用下方 verify 示例，将源码脚本改为 kinet.pyz observations。
+
+## Source workflow · 源码使用
+
+Python 3.11+ 标准库，在仓库根目录运行。Windows 可用 py -3 代替 python3。Use fresh output directories. No device, service or network is needed for review.
 
 ## Interactive update · 交互更新
 
@@ -15,12 +31,12 @@ python3 -I -S -B climate-k38/tools/observations.py studio desk
 
 1. Open desk/review.html. Expand Import and update. Select desk/observations.csv. For this editor use the exact header, unquoted ASCII cells and LF or CRLF. The template fixes groups, clock names, source IDs and decision times. For a different plan start with the review command below.
 2. Set Probe offset to -989 ms and maximum gap to 525 ms. Update. East changes from 6/8 to 7/8. This is a sensitivity exercise. Use only independently established offsets and bounds in research. An input error keeps the previous view and disables saving.
-3. Save mapping.json, quality.json and features.jsonl into a fresh folder named received. The HTML itself stays unchanged. To reopen, regenerate with review using the saved mapping. Check input and mapping hashes independently, then replace DATA_PIN and MAP_PIN below. Verification recomputes the entire report and feature bytes. Empty features are valid with no matches.
+3. Save mapping.json, quality.json and features.jsonl into a fresh folder named received. The HTML itself stays unchanged. Restore as above or regenerate with review using the saved mapping. Check input and mapping hashes independently, then replace DATA_PIN and MAP_PIN below. Verification recomputes the entire report and feature bytes. Empty features are valid with no matches.
 4. Keep the original CSV and prior mapping for rollback. The three exports are separate downloads. Verify before using them together.
 
 打开 desk/review.html，展开“导入与更新”，选择 desk/observations.csv。编辑器仅接收表头完全相同、无引号的 ASCII CSV，分组、时钟标识、源名与决策时刻沿用模板。改 Probe 偏移为 -989 ms、最大采集差为 525 ms，更新后 East 从 6/8 变成 7/8。此处只演示阈值影响，研究时应使用独立校准的参数。失败时保留原显示并禁止下载。
 
-将三个文件保存到新建的 received 目录，保留原 CSV 和旧映射。分别核对原表和新映射的摘要，替换下方占位符。三次下载可能混入旧文件，请先复算再使用。浏览器不会改写 HTML，重开时用 review 和新映射重新生成。
+将三个文件保存到新建的 received 目录，保留原 CSV 和旧映射。分别核对原表和新映射的摘要，替换下方占位符。三次下载可能混入旧文件，请先复算再使用。浏览器不会改写 HTML，重开时复验并恢复，或用 review 和新映射重新生成。
 
 ```sh
 python3 -I -S -B climate-k38/tools/observations.py verify desk/observations.csv received/mapping.json received/quality.json received/features.jsonl DATA_PIN MAP_PIN

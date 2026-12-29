@@ -6,7 +6,8 @@ from pathlib import Path
 import tempfile
 
 FILES = ("LICENSE", "NOTICE", "docs/OBSERVATIONS.md", "tools/observations.py",
-         "tools/observation_view.py", "tools/observation_core.mjs", "tools/observation_editor.mjs")
+         "kinet/__init__.py", "kinet/observations.py", "kinet/observation_view.py",
+         "kinet/web/observation-core.js", "kinet/web/observation-editor.js")
 
 
 def install(dest):

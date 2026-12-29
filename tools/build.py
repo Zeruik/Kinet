@@ -45,6 +45,16 @@ with the arguments demo --out "kinet demo". Choose a new output name.
 请保留此目录中的全部文件。在此目录执行下列命令。
 运行示例时请从另一个工作目录调用命令行入口，使用 demo --out 参数指定新目录。
 
+## Climate observations · 温湿度观测
+
+Run from a terminal with a fresh data directory outside the installation.
+请在终端指定安装目录之外的新数据目录。打开其中的 review.html，选择 observations.csv。
+
+    python3 -I -S -B -X utf8 kinet.pyz observations studio "../climate-data"
+
+Open review.html and select observations.csv. Restore with the original CSV and quality.json.
+恢复时同时选择原 CSV 和 quality.json。请独立核实来源与参数。
+
 ## Windows · PowerShell
 
     .\\kinet.cmd --version

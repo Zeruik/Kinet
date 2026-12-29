@@ -266,6 +266,8 @@ def parser():
     p.add_argument("--version", action="version", version=f"Kinet {__version__}")
     sub = p.add_subparsers(dest="command", required=True)
 
+    sub.add_parser("observations", help="Offline climate CSV studio, review and verification")
+
     def output(cmd):
         cmd.add_argument("-o", "--out", type=Path, required=True, help="new file or directory")
 
@@ -344,7 +346,12 @@ def parser():
 def main(argv=None):
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", newline="\n")
-    args = parser().parse_args(argv)
+    args_in = sys.argv[1:] if argv is None else argv
+    if args_in and args_in[0] == "observations":
+        from .observations import main as climate
+        climate(args_in[1:])
+        return 0
+    args = parser().parse_args(args_in)
     try:
         run(args)
     except FileExistsError:

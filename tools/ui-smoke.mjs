@@ -13,7 +13,7 @@ import {once} from "node:events";
 
 const env=process.env;
 const startup={};
-const [archive="dist/kinet-0.10.0.pyz",mode="full"]=process.argv.slice(2);
+const [archive="dist/kinet-0.11.0.pyz",mode="full"]=process.argv.slice(2);
 if(!env.KINET_BROWSER)throw Error("Set KINET_BROWSER to an installed Chromium executable");
 const root=process.cwd(), work=path.resolve(".work","ui");
 await fs.mkdir(work,{recursive:true});
@@ -680,6 +680,7 @@ async function observations(){
     await click("#get-"+name.split(".")[0]);
     const bytes=await output(name);
     assert.deepEqual(bytes,await fs.readFile(path.resolve(parent,"../expected",name)),name);
+    if(env.KINET_RECEIVED)await fs.writeFile(path.join(env.KINET_RECEIVED,name),bytes,{flag:"wx"});
   }
   await fill("#edit-temperature-error_ms","-1");
   await click("#apply");
@@ -692,6 +693,27 @@ async function observations(){
   await wait(async()=> (await text("#notice")).startsWith("Previous"),"invalid CSV");
   assert.ok((await text("#group0")).includes("7 / 8"));
   await noOverflow();
+  // Correct the rejected file, then reopen the original report with a new document.
+  await upload("#csv",source);
+  await click("#apply");await updated();
+  await send("Page.navigate",{url:"about:blank"});
+  await wait(()=>dom("location.href==='about:blank'"),"closed report");
+  await send("Page.navigate",{url:pathToFileURL(path.resolve(env.KINET_REVIEW)).href});
+  await wait(()=>visible("#group0"),"reopened");
+  assert.ok((await text("#group0")).includes("6 / 8"));
+  await click("#open-editor");await click("#restore-panel");
+  await upload("#csv",path.resolve(parent,"../future.csv"));
+  await upload("#prior",path.join(downloads,"quality.json"));
+  await click("#restore");
+  await wait(async()=> (await text("#notice")).includes("mismatch"),"mismatched receipt");
+  assert.ok(await dom("document.querySelector('#save').disabled"));
+  await upload("#csv",source);
+  await click("#restore");
+  await wait(async()=> (await text("#notice")).startsWith("Restored"),"restored report");
+  assert.ok((await text("#group0")).includes("7 / 8"));
+  assert.equal(await dom("document.querySelector('#edit-temperature-offset_ms').value"),"-989");
+  await noOverflow();await resize(390,844);await noOverflow();await shot("restored");
+  out("Restored after closing, refused wrong CSV and retained previous, corrected CSV accepted");
   out("Imported, remapped, three downloads matched Python, two failures retained previous report");
   await closeOnError();
 }

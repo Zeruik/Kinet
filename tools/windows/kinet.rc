@@ -1,8 +1,8 @@
 #include <winver.h>
 1 ICON "kinet.ico"
 1 VERSIONINFO
-FILEVERSION 0,10,0,0
-PRODUCTVERSION 0,10,0,0
+FILEVERSION 0,11,0,0
+PRODUCTVERSION 0,11,0,0
 FILEFLAGSMASK 0x3fL
 FILEFLAGS 0x0L
 FILEOS VOS_NT_WINDOWS32
@@ -15,9 +15,9 @@ BEGIN
     BEGIN
       VALUE "CompanyName", "TechABJ\0"
       VALUE "Comments", "Personal project · zeruik@qq.com\0"
-      VALUE "FileVersion", "0.10.0\0"
+      VALUE "FileVersion", "0.11.0\0"
       VALUE "ProductName", "Kinet\0"
-      VALUE "ProductVersion", "0.10.0\0"
+      VALUE "ProductVersion", "0.11.0\0"
       VALUE "LegalCopyright", "Copyright (c) 2026 TechABJ\0"
 #ifdef KINET_DESKTOP
       VALUE "FileDescription", "Kinet Desktop\0"

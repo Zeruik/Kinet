@@ -1,12 +1,12 @@
 """Self-contained offline quality review with no remote assets."""
 import json
-from pathlib import Path
+from importlib.resources import files
 
 
 def page(report):
     data = json.dumps(report, ensure_ascii=True, separators=(",", ":")).replace("<", "\\u003c")
-    editor = Path(__file__).with_name("observation_editor.mjs").read_text(encoding="utf8")
-    core = Path(__file__).with_name("observation_core.mjs").read_text(encoding="utf8").split("export {")[0]
+    editor = files("kinet").joinpath("web", "observation-editor.js").read_text(encoding="utf8")
+    core = files("kinet").joinpath("web", "observation-core.js").read_text(encoding="utf8").split("export {")[0]
     return TEMPLATE.replace("__EDITOR__", core+editor).replace("__REPORT__", data).encode("utf8")
 
 
@@ -51,6 +51,10 @@ article strong{font-size:22px;display:block;margin:6px 0}small{display:block}cod
 <p>沿用下方报告的分组、时钟标识和决策时刻。只处理本地 CSV。<br>Keep the report’s groups, clock IDs and decision times. Local CSV only.</p>
 <input id="csv" type="file" accept=".csv" aria-label="CSV">
 <div id="mapping"></div><fieldset id="limits"></fieldset>
+<details><summary id="restore-panel">恢复报告 / Restore report</summary>
+<p>选择原 CSV 和已保存的 quality.json，按原计划复算。<br>Choose the original CSV and saved quality.json to recompute the same plan.</p>
+<input id="prior" type="file" accept=".json" aria-label="quality.json">
+<button id="restore" type="button">复验并恢复 / Verify and restore</button></details>
 <button id="apply">更新报告 / Update report</button> <output id="notice" aria-live="polite"></output>
 <fieldset id="save" disabled><legend>保存副本 / Save copies</legend></fieldset>
 </form></details>

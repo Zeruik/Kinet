@@ -7,6 +7,8 @@
 
 [跨频率配对指南](docs/SDK.md#cross-rate-pairing--跨频率配对)。明确选择策略，同一组 24 个合成窗口同时比较覆盖率与采集差上界。
 
+0.11.0 候选版新增[离线温湿度工作流](docs/OBSERVATIONS.md)。下方下载链接仍指向 0.10.0 正式版。
+
 **Kinet 0.10.0** · 多模态机器人数据与离线学习运行时 · [English](README.md)
 
 [下载](https://github.com/Zeruik/Kinet/releases/tag/v0.10.0) · [操作手册](docs/GUIDE.md) · [开源样例](examples/) · [验收记录](docs/VALIDATION.md) · [施工书](docs/MASTER-PLAN.md)

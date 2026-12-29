@@ -1,7 +1,7 @@
 name: Kinet cross-platform verification
 on:
   push:
-    branches: [main, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream, development/inbox-candidate, development/senml, development/senml-candidate, development/causal-handoff, development/clock-window, development/clock-arm, development/clock-release, development/clock-prefix, development/clock-roll, development/clock-recovery, development/history-release, development/window-reader, development/replay-receipts, development/local-consumer, development/consumer-release, development/interval-match, development/pair-policy, development/pair-release, development/research-handoff, development/research-manifest, development/exchange-release, development/observation-workflow]
+    branches: [main, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream, development/inbox-candidate, development/senml, development/senml-candidate, development/causal-handoff, development/clock-window, development/clock-arm, development/clock-release, development/clock-prefix, development/clock-roll, development/clock-recovery, development/history-release, development/window-reader, development/replay-receipts, development/local-consumer, development/consumer-release, development/interval-match, development/pair-policy, development/pair-release, development/research-handoff, development/research-manifest, development/exchange-release, development/observation-workflow, development/observation-candidate]
   workflow_dispatch:
 permissions:
   contents: read
@@ -46,7 +46,7 @@ jobs:
             node tools/ui-smoke.mjs .work/old.pyz observations
           fi
       - name: Verify research decisions from the published SDK
-        if: github.ref == 'refs/heads/development/research-handoff' || github.ref == 'refs/heads/development/research-manifest' || github.ref == 'refs/heads/development/exchange-release' || github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/development/research-handoff' || github.ref == 'refs/heads/development/research-manifest' || github.ref == 'refs/heads/development/exchange-release' || github.ref == 'refs/heads/development/observation-candidate' || github.ref == 'refs/heads/main'
         shell: bash
         run: |
           set -euo pipefail
@@ -74,7 +74,7 @@ jobs:
           done
           env -i PATH="$PATH" python3 -I -S -B tools/research_peer.py .work/research
       - name: Cross-check interval matching with the pinned 0.8.0 producer
-        if: github.ref == 'refs/heads/development/interval-match' || github.ref == 'refs/heads/development/pair-policy' || github.ref == 'refs/heads/development/exchange-release' || github.ref == 'refs/heads/development/pair-release' || github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/development/interval-match' || github.ref == 'refs/heads/development/pair-policy' || github.ref == 'refs/heads/development/exchange-release' || github.ref == 'refs/heads/development/observation-candidate' || github.ref == 'refs/heads/development/pair-release' || github.ref == 'refs/heads/main'
         shell: bash
         run: |
           set -euo pipefail
@@ -90,7 +90,7 @@ jobs:
             "$interpreter" -I -S -B tools/policy_trial.py .work/policy .work/producer80.pyz
           fi
       - name: Read pinned Kinet 0.7.0 checkpoints with the independent Node consumer
-        if: github.ref == 'refs/heads/development/window-reader' || github.ref == 'refs/heads/development/replay-receipts' || github.ref == 'refs/heads/development/local-consumer' || github.ref == 'refs/heads/development/exchange-release' || github.ref == 'refs/heads/development/pair-release' || github.ref == 'refs/heads/development/consumer-release' || github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/development/window-reader' || github.ref == 'refs/heads/development/replay-receipts' || github.ref == 'refs/heads/development/local-consumer' || github.ref == 'refs/heads/development/exchange-release' || github.ref == 'refs/heads/development/observation-candidate' || github.ref == 'refs/heads/development/pair-release' || github.ref == 'refs/heads/development/consumer-release' || github.ref == 'refs/heads/main'
         shell: bash
         run: |
           set -euo pipefail
@@ -110,7 +110,7 @@ jobs:
           if [ "$GITHUB_REF_NAME" != development/window-reader ]; then
             "$interpreter" -I -S -B tools/sequence_trial.py .work/replay-sequence .work/producer.pyz
           fi
-          if [ "$GITHUB_REF_NAME" = main ] || [ "$GITHUB_REF_NAME" = development/consumer-release ] || [ "$GITHUB_REF_NAME" = development/pair-release ] || [ "$GITHUB_REF_NAME" = development/exchange-release ]; then
+          if [ "$GITHUB_REF_NAME" = main ] || [ "$GITHUB_REF_NAME" = development/consumer-release ] || [ "$GITHUB_REF_NAME" = development/pair-release ] || [ "$GITHUB_REF_NAME" = development/exchange-release ] || [ "$GITHUB_REF_NAME" = development/observation-candidate ]; then
             "$interpreter" -I -S -B tools/consumer_trial.py .work/local .work/replay-sequence
             "$interpreter" -I -S -B -X utf8 tools/sdk_trial.py .work/installed-sdk .work/replay-sequence/base
           fi
@@ -163,7 +163,7 @@ jobs:
           "$interpreter" -B -S -m unittest -q tests.test_clock_prefix tests.test_clock_window tests.test_inbox tests.test_clocks
           "$interpreter" -B -S -X utf8 examples/clock_prefix.py ".work/clock gap" .work/old.pyz
       - name: Complete regression and cross-clock upgrade
-        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/development/exchange-release' || github.ref == 'refs/heads/development/pair-release' || github.ref == 'refs/heads/development/consumer-release' || github.ref == 'refs/heads/development/history-release' || github.ref == 'refs/heads/development/clock-release' || github.ref == 'refs/heads/development/senml-candidate' || github.ref == 'refs/heads/development/checkpoints' || github.ref == 'refs/heads/development/online-gate' || github.ref == 'refs/heads/development/delivery-inbox'
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/development/exchange-release' || github.ref == 'refs/heads/development/observation-candidate' || github.ref == 'refs/heads/development/pair-release' || github.ref == 'refs/heads/development/consumer-release' || github.ref == 'refs/heads/development/history-release' || github.ref == 'refs/heads/development/clock-release' || github.ref == 'refs/heads/development/senml-candidate' || github.ref == 'refs/heads/development/checkpoints' || github.ref == 'refs/heads/development/online-gate' || github.ref == 'refs/heads/development/delivery-inbox'
         shell: bash
         run: |
           set -euo pipefail
@@ -184,6 +184,25 @@ jobs:
           "$interpreter" -I -S -B dist/install.py --target .work/separate
           "$interpreter" -I -S -B tools/history_trial.py .work/history/even .work/separate/kinet.pyz
           "$interpreter" -I -S -B dist/install.py --target .work/separate --uninstall
+      - name: Install observation candidate and restore downloaded reports
+        if: github.ref == 'refs/heads/development/observation-candidate' || github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          set -euo pipefail
+          interpreter=python3
+          if [ "$RUNNER_OS" = Windows ]; then interpreter=python; fi
+          echo "$GITHUB_SHA $RUNNER_OS $RUNNER_ARCH"
+          base=https://github.com/Zeruik/Kinet/releases/download/v0.10.0
+          for file in kinet-0.10.0-sdk.zip kinet-0.10.0-portable.zip; do
+            curl --proto '=https' --proto-redir '=https' -fsSL --max-time 90 "$base/$file" -o ".work/$file"
+          done
+          "$interpreter" -I -S -B -X utf8 tools/observation_trial.py .work/climate .work/kinet-0.10.0-sdk.zip
+          options=()
+          if [ "$RUNNER_ARCH" = X64 ]; then
+            if [ "$RUNNER_OS" = Windows ]; then export KINET_BROWSER="$(cygpath -m "$PROGRAMFILES")/Google/Chrome/Application/chrome.exe"; else export KINET_BROWSER="$(command -v google-chrome)"; fi
+            options+=(--browser)
+          fi
+          "$interpreter" -I -S -B -X utf8 tools/observation_package.py .work/climate .work dist "${options[@]}"
       - name: Check clock uncertainty and portable upgrade from the published 0.9.0 demo
         if: github.ref == 'refs/heads/development/clock-window' || github.ref == 'refs/heads/development/clock-arm'
         shell: bash
@@ -241,7 +260,7 @@ jobs:
           "$interpreter" -I -S -B tools/inbox_stream_trial.py ".work/installed package/kinet.pyz"
           "$interpreter" -I -S -B dist/install.py --target ".work/installed package" --uninstall
       - name: Linux CLI and installation, Chromium on x64
-        if: runner.os == 'Linux' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml' && github.ref != 'refs/heads/development/causal-handoff' && github.ref != 'refs/heads/development/clock-window' && github.ref != 'refs/heads/development/clock-arm' && github.ref != 'refs/heads/development/clock-prefix' && github.ref != 'refs/heads/development/clock-roll' && github.ref != 'refs/heads/development/clock-recovery' && github.ref != 'refs/heads/development/window-reader' && github.ref != 'refs/heads/development/replay-receipts' && github.ref != 'refs/heads/development/local-consumer' && github.ref != 'refs/heads/development/interval-match' && github.ref != 'refs/heads/development/pair-policy' && github.ref != 'refs/heads/development/research-handoff' && github.ref != 'refs/heads/development/research-manifest' && github.ref != 'refs/heads/development/observation-workflow'
+        if: runner.os == 'Linux' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml' && github.ref != 'refs/heads/development/causal-handoff' && github.ref != 'refs/heads/development/clock-window' && github.ref != 'refs/heads/development/clock-arm' && github.ref != 'refs/heads/development/clock-prefix' && github.ref != 'refs/heads/development/clock-roll' && github.ref != 'refs/heads/development/clock-recovery' && github.ref != 'refs/heads/development/window-reader' && github.ref != 'refs/heads/development/replay-receipts' && github.ref != 'refs/heads/development/local-consumer' && github.ref != 'refs/heads/development/interval-match' && github.ref != 'refs/heads/development/pair-policy' && github.ref != 'refs/heads/development/research-handoff' && github.ref != 'refs/heads/development/research-manifest' && github.ref != 'refs/heads/development/observation-workflow' && github.ref != 'refs/heads/development/observation-candidate'
         shell: bash
         run: |
           set -euo pipefail
@@ -258,14 +277,14 @@ jobs:
           manager=(python3 -I -S -B tools/lifecycle.py --root .work/slots)
           "${manager[@]}" install "$old" --sha256 "$pin" --activate
           "${manager[@]}" run -- demo -o .work/previous
-          "${manager[@]}" install dist/kinet-0.10.0-portable.zip --checksums dist/SHA256SUMS --activate
+          "${manager[@]}" install dist/kinet-0.11.0-portable.zip --checksums dist/SHA256SUMS --activate
           "${manager[@]}" migrate .work/previous --name retained
           python3 -I -S -B tools/queue_trial.py .work/slots/programs/0.4.0/kinet.pyz ".work/installed package/kinet.pyz"
           python3 -I -S -B tools/senml_trial.py ".work/installed package/kinet.pyz" .work/slots/programs/0.4.0/kinet.pyz
           node tools/senml_peer.mjs python3 ".work/installed package/kinet.pyz"
           "${manager[@]}" rollback
           test "$("${manager[@]}" run -- --version)" = "Kinet 0.4.0"
-          "${manager[@]}" uninstall 0.10.0
+          "${manager[@]}" uninstall 0.11.0
           "${manager[@]}" uninstall 0.4.0 --deactivate
           cmp .work/previous/recording.json .work/slots/data/retained/recording.json
           python3 -I -S -B tools/stop_trial.py ".work/installed package/kinet.pyz" .work/forced
@@ -297,7 +316,7 @@ jobs:
           python3 -I -S -B dist/install.py --uninstall --target ".work/installed package"
           test -f .work/demo/recording.json
       - name: Windows CLI, install and real Chromium session
-        if: runner.os == 'Windows' && runner.arch == 'X64' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml' && github.ref != 'refs/heads/development/causal-handoff' && github.ref != 'refs/heads/development/clock-window' && github.ref != 'refs/heads/development/clock-arm' && github.ref != 'refs/heads/development/clock-prefix' && github.ref != 'refs/heads/development/clock-roll' && github.ref != 'refs/heads/development/clock-recovery' && github.ref != 'refs/heads/development/window-reader' && github.ref != 'refs/heads/development/replay-receipts' && github.ref != 'refs/heads/development/local-consumer' && github.ref != 'refs/heads/development/interval-match' && github.ref != 'refs/heads/development/pair-policy' && github.ref != 'refs/heads/development/research-handoff' && github.ref != 'refs/heads/development/research-manifest' && github.ref != 'refs/heads/development/observation-workflow'
+        if: runner.os == 'Windows' && runner.arch == 'X64' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml' && github.ref != 'refs/heads/development/causal-handoff' && github.ref != 'refs/heads/development/clock-window' && github.ref != 'refs/heads/development/clock-arm' && github.ref != 'refs/heads/development/clock-prefix' && github.ref != 'refs/heads/development/clock-roll' && github.ref != 'refs/heads/development/clock-recovery' && github.ref != 'refs/heads/development/window-reader' && github.ref != 'refs/heads/development/replay-receipts' && github.ref != 'refs/heads/development/local-consumer' && github.ref != 'refs/heads/development/interval-match' && github.ref != 'refs/heads/development/pair-policy' && github.ref != 'refs/heads/development/research-handoff' && github.ref != 'refs/heads/development/research-manifest' && github.ref != 'refs/heads/development/observation-workflow' && github.ref != 'refs/heads/development/observation-candidate'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'

@@ -1,6 +1,18 @@
-# Kinet 0.10.0 · Windows x64
+# Kinet 0.11.0 · Windows x64
 
 TechABJ · zeruik@qq.com
+
+## Climate observations · 温湿度观测
+
+Run from a terminal with a fresh data directory outside the installation.
+请在终端指定安装目录之外的新数据目录。打开其中的 review.html，选择 observations.csv。
+
+    Kinet.exe observations studio "../climate-data"
+
+Open review.html and select observations.csv. Restore with the original CSV and quality.json.
+恢复时同时选择原 CSV 和 quality.json。请独立核实来源与参数。
+
+
 
 Extract this entire folder to a new directory. Open **Kinet-Desktop.exe** to
 start a local server and open your default browser. If the browser does not

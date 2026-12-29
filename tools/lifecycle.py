@@ -1,4 +1,4 @@
-"""Kinet 0.10.0 offline release manager. No network, package manager or system registration."""
+"""Kinet 0.11.0 offline release manager. No network, package manager or system registration."""
 
 from __future__ import annotations
 
@@ -19,16 +19,18 @@ import sysconfig
 import tempfile
 from zipfile import BadZipFile, ZIP_DEFLATED, ZIP_STORED, ZipFile
 
-VERSION = "0.10.0"
+VERSION = "0.11.0"
 SCHEMA = "kinet.install/1"
 MIB = 1024 * 1024
 LIMIT = 64 * MIB
 HEX = re.compile(r"[0-9a-f]{64}")
-SLOT = re.compile(r"0\.(?:1\.0|2\.[0123]|(?:[3456789]|10)\.0)(?:-windows-x64)?")
-ARCHIVE = re.compile(r"kinet-(0\.(?:1\.0|2\.[0123]|(?:[3456789]|10)\.0))-(portable|windows-x64)\.zip")
+SLOT = re.compile(r"0\.(?:1\.0|2\.[0123]|(?:[3456789]|10|11)\.0)(?:-windows-x64)?")
+ARCHIVE = re.compile(r"kinet-(0\.(?:1\.0|2\.[0123]|(?:[3456789]|10|11)\.0))-(portable|windows-x64)\.zip")
 # Historical assets and the embedded runtime are immutable. New releases need
 # their own independently reviewed digest, supplied by the operator.
 PINS = {
+    "0.10.0": "a05af2815a2c8100898bc680432bb4b13bfb5df2c876de43be3777cca98fea1c",
+    "0.10.0-windows-x64": "d012928bb59dfe62fb2f38e32eeb9ee991c64400c02ebe05c7e6ee4d5ce42ea5",
     "0.9.0": "d11d6bcceff3c85034aabda6f64c0c2a1f8e9deaea2b1509067b4c7096d75ee1",
     "0.9.0-windows-x64": "35e204d37e6da62184084829db45b9771ee948d333943c50b15a426db373ec8e",
     "0.8.0": "c0d8a79e7b70740a2b5aa70b2fb4104059437bcd079567782b3273c60707bc1b",
@@ -195,7 +197,7 @@ def review(archive: Path, *, checksums: Path | None = None, digest: str | None =
     """Verify one explicitly trusted archive. No code execution or filesystem writes."""
     archive = _path(archive)
     match = ARCHIVE.fullmatch(archive.name)
-    _check(match, "expected a Kinet 0.1.0, 0.2.0, 0.2.1, 0.2.2, 0.2.3, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.9.0 or 0.10.0 portable or Windows x64 ZIP")
+    _check(match, "expected a Kinet 0.1.0, 0.2.0, 0.2.1, 0.2.2, 0.2.3, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.9.0, 0.10.0 or 0.11.0 portable or Windows x64 ZIP")
     version, kind = match.groups()
     native = kind == "windows-x64"
     slot = version + ("-windows-x64" if native else "")

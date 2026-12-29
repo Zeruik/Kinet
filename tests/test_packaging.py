@@ -152,7 +152,7 @@ sys.path.insert(0, sys.argv[1])
 from kinet.server import ASSETS
 assets = files("kinet").joinpath("web")
 print(json.dumps({name: hashlib.sha256(assets.joinpath(name).read_bytes()).hexdigest()
-                  for name, _ in ASSETS.values()}))
+                  for name in ({n for n, _ in ASSETS.values()} | {"observation-core.js","observation-editor.js"})}))
 """
         app = self.dist / f"kinet-{__version__}.pyz"
         observed = self._run(sys.executable, "-I", "-S", "-B", "-c", script, app)
