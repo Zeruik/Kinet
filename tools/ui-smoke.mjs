@@ -247,6 +247,7 @@ try{
   await launch();
   if(mode==="brand")await brand();
   else if(mode==="site")await site();
+  else if(mode==="observations")await observations();
   else if(mode==="quality"){
     await enterEnglish();
     const input=path.resolve("examples/figure-eight.csv");
@@ -366,7 +367,7 @@ try{
     await click("#archive-open");await click("#run-query");await shot("second-run");await click("#close");
   }
   if(mode==="profile")await profileUI();
-  if(mode!=="brand"&&mode!=="site"){
+  if(mode!=="brand"&&mode!=="site"&&mode!=="observations"){
     await click("#brand");await click("#stop-session");await click("#cancel");
     assert.equal(await visible("#streams .stream"),true);
     await click("#brand");await click("#stop-session");await click("#confirm-stop");
@@ -642,4 +643,26 @@ async function profileUI(){
   summary.offline="Browser network disabled after load. Local stepping, failed export and byte-verified recovery passed.";
   await fs.writeFile(path.join(run,"profile.json"),JSON.stringify(summary,null,2)+"\n");
   out(JSON.stringify(startup));
+}
+
+async function observations(){
+  await send("Page.navigate",{url:pathToFileURL(path.resolve(env.KINET_REVIEW)).href});
+  await wait(()=>visible("#group2"),"offline observations");
+  assert.ok((await text("#group0")).includes("6 / 8"));
+  await click("#filter");
+  assert.equal(await dom("document.querySelectorAll('#timeline button').length"),2);
+  assert.ok((await text("#outcome")).includes("495 – 525"));
+  await click("#timeline button:nth-child(2)");
+  assert.ok((await text("#detail")).includes("确认迟到"));
+  await click("#lang");
+  assert.ok((await text("#detail")).includes("late confirmation"));
+  assert.ok((await text("#detail")).includes("2650"));
+  await shot("east");
+  await click("#group1");
+  assert.ok((await text("#issues")).includes("clock regression"));
+  await click("#group2");
+  assert.equal(await dom("document.querySelectorAll('#timeline .matched').length"),0);
+  await click("#map");
+  await resize(390,844);await noOverflow();await shot("mobile");
+  await closeOnError();
 }

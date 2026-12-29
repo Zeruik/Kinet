@@ -114,3 +114,5 @@ K34 · Transfer research decisions with subject-level grouping, a fixed denomina
 K35 · [Detached two-file exchange](EXCHANGE.md) for independent evaluation without a source database. Keep full-source audit available separately.
 
 K36 · Integrate exchange production and detached verification into the SDK. Require a fresh receiver folder for each language and preserve the zero-match example.
+
+K37 · Trial an offline two-rate climate profile with explicit clock bounds, separate features and bilingual inspection. See [instructions](OBSERVATIONS.md).

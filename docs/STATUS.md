@@ -100,3 +100,5 @@ K35 · Windows x64 detached Python and Node. Walk 9/12. Initial cart 0/6 with ex
 K35 · First publication scan blocked all four nested fixtures as unexpected files. Limit inclusion to the exact reviewed paths and byte hashes. Text scanning remains mandatory.
 
 K36 · The CLI passed but importing replay.mjs through Node eval attempted to resolve the first digest argument as a script pathname. Reproduced ENOENT in the standalone receiver. Use the main-module flag with a URL fallback. Exercise both APIs separately. The previous website assertion omitted the SDK download. Check all five distinct links.
+
+K37 · Synthetic 31 rows, 9/24 eligible. Independently checked CLI and API against hand-computed rows and the published 0.10 reader on its original 9/12 table. Local Edge exited before the automation handshake twice. Cause unknown. Browser checks tracked separately in CI. Source checkpoint only.
