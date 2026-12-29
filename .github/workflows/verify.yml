@@ -24,7 +24,7 @@ jobs:
           git fetch --quiet --depth=1 --no-tags https://github.com/Zeruik/Kinet.git "$GITHUB_SHA"
           git checkout --quiet --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-      - name: Verify pinned synthetic RN1 history without running the upstream SDK
+      - name: Verify closed synthetic RDJ1 slots without running the upstream SDK
         if: github.ref == 'refs/heads/development/rove-history'
         shell: bash
         run: |
@@ -34,10 +34,10 @@ jobs:
           echo "$GITHUB_SHA $RUNNER_OS $RUNNER_ARCH"
           "$interpreter" -I -S -B -c "import sysconfig; print('Python platform',sysconfig.get_platform())"
           mkdir -p .work
-          "$interpreter" -I -S -B -X utf8 tools/rn_history_trial.py .work/history
+          "$interpreter" -I -S -B -X utf8 tools/rn_delivery_trial.py .work/delivery
           if [ "$RUNNER_ARCH" = X64 ]; then
             if [ "$RUNNER_OS" = Windows ]; then export KINET_BROWSER="$(cygpath -m "$PROGRAMFILES")/Google/Chrome/Application/chrome.exe"; else export KINET_BROWSER="$(command -v google-chrome)"; fi
-            node tools/ui-smoke.mjs .work/history/review.html rn-history
+            node tools/ui-smoke.mjs .work/delivery/review.html rdj
           fi
       - name: Validate installed Desk from the system candidate
         if: github.ref == 'refs/heads/development/desk-system'

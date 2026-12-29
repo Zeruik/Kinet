@@ -22,8 +22,9 @@ def call(cmd,fail=False):
     assert bool(r.returncode)==fail and b"Traceback" not in r.stderr,r.stderr[:180]
 
 
-report=review/"history.json"
-archive=review/"room.rn1"
+rdj=(review/"report.json").is_file()
+report=review/("report.json" if rdj else "history.json")
+archive=review/("archive.rn1" if rdj else "room.rn1")
 before=[sha(x) for x in (report,archive)]
 old=pinned("0.10.0","-sdk.zip","b695dd836c9fbb92247115880c082a260ce516a9dbfa30c8abb7c69f6ec8b1aa")
 with ZipFile(old) as z:
@@ -43,7 +44,16 @@ desk=pinned("0.12.0",".pyz","d2836026b1b79b5b6baf700b2c105a69533c415a3d0c4d1aef3
 call([desk,"desk","demo",out/"desk"])
 call([desk,"desk","verify",out/"desk",sha(out/"desk/clocks.json"),"--receipt",report],True)
 for f in (mapping,out/"desk/light.jsonl",out/"climate/observations.csv"):
-    call([Path(__file__).with_name("rn_history.py").resolve(),"import",f,sha(f),out/"unexpected"],True)
+    if rdj:
+        slot=out/"ordinary"
+        slot.mkdir(exist_ok=True)
+        (slot/"events").write_bytes(f.read_bytes())
+        (slot/"marks").write_bytes((review/"ordinary/marks").read_bytes())
+        (out/"archive.rn1").write_bytes(archive.read_bytes())
+        call([Path(__file__).with_name("rn_delivery.py").resolve(),out,"abcdef0123456789"*2,
+              "ordinary",(review/"pin").read_text("ascii"),out/"unexpected","--history-only"],True)
+    else:
+        call([Path(__file__).with_name("rn_history.py").resolve(),"import",f,sha(f),out/"unexpected"],True)
     assert not (out/"unexpected").exists()
 assert before==[sha(x) for x in (report,archive)]
-print("RN1 historical boundary: exchange 0.10, climate 0.11, Desk 0.12 rejected wrong formats, originals retained")
+print("RDJ1" if rdj else "RN1","historical boundary: exchange 0.10, climate 0.11, Desk 0.12 rejected wrong formats, originals retained")

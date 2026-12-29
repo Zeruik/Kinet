@@ -116,3 +116,5 @@ K46 · Only explicitly confirmed domain anchors can pass. Lock each receipt wind
 K47 · Use the installed desk command for offline review. Do not change browser defaults. Pin both historic 0.11 ZIPs. Keep raw inputs and receipts outside application slots.
 
 K48 · Preserve source visibility in simulation ns. Never substitute it for consumer receipt or processing. Validate file and data-line digests separately. Keep historical imports out of causal datasets.
+
+K49 · [Rove delivery](ROVE-DELIVERY.md) · Retain simulated handoff and writer elapsed clocks separately. Require independent slot pins and explicit historical review. No timestamp conversion, replay, current state assertion or causal features.

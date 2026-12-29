@@ -50,7 +50,7 @@ async function launch(){
     extra.push("--archive",env.KINET_ARCHIVE,"--run","run1","--copy-to",env.KINET_COPY);
   }
   let address;
-  if(mode==="workbench"||mode==="rn-history"){
+  if(mode==="workbench"||mode==="rn-history"||mode==="rdj"){
     address=pathToFileURL(path.resolve(archive)).href;
   } else {
   if(archive.toLowerCase().endsWith(".exe")){
@@ -140,7 +140,7 @@ async function launch(){
   await send("Browser.setDownloadBehavior",{behavior:"allow",downloadPath:downloads,eventsEnabled:true},null);
   await resize(1440,900);
   await send("Page.navigate",{url:address});
-  await wait(()=>visible((mode==="workbench"||mode==="rn-history")?"#open":"#streams .stream"),"rendered stream inspector",40000);
+  await wait(()=>visible((mode==="workbench"||mode==="rn-history"||mode==="rdj")?"#open":"#streams .stream"),"rendered stream inspector",40000);
   startup.first_view_ms=+(performance.now()-launched).toFixed(2);
 }
 async function wait(test,label,timeout=10000){
@@ -254,6 +254,7 @@ try{
   else if(mode==="site")await site();
   else if(mode==="observations")await observations();
   else if(mode==="desk")await desk();
+  else if(mode==="rdj")await rdjReview();
   else if(mode==="rn-history")await rnReview();
   else if(mode==="workbench")await workbench();
   else if(mode==="assistant-review")await assistantReview();
@@ -379,7 +380,7 @@ try{
     await click("#archive-open");await click("#run-query");await shot("second-run");await click("#close");
   }
   if(mode==="profile")await profileUI();
-  if(mode!=="brand"&&mode!=="site"&&mode!=="observations"&&mode!=="desk"&&mode!=="clock-review"&&mode!=="reset-review"&&mode!=="stress-review"&&mode!=="assistant-review"&&mode!=="workbench"&&mode!=="rn-history"){
+  if(mode!=="brand"&&mode!=="site"&&mode!=="observations"&&mode!=="desk"&&mode!=="clock-review"&&mode!=="reset-review"&&mode!=="stress-review"&&mode!=="assistant-review"&&mode!=="workbench"&&mode!=="rn-history"&&mode!=="rdj"){
     await click("#brand");await click("#stop-session");await click("#cancel");
     assert.equal(await visible("#streams .stream"),true);
     await click("#brand");await click("#stop-session");await click("#confirm-stop");
@@ -980,6 +981,32 @@ async function workbench(){
   assert.deepEqual(await fs.readFile(saved),await get("3.json"));
   await resize(390,844);await noOverflow();await shot("workbench");
   out("Workbench UI input, locked prefix, restore, rollback refusal, features and retrospective matched");
+}
+
+async function rdjReview(){
+  const base=path.dirname(path.resolve(archive));
+  const pathOf=(...parts)=>path.join(base,"normal",...parts);
+  const pin=await fs.readFile(pathOf("pin"),"ascii");
+  await upload("#raw",pathOf("archive.rn1"));
+  await upload("#events",pathOf("ordinary","events"));
+  await upload("#marks",pathOf("ordinary","marks"));
+  await fill("#session","abcdef0123456789".repeat(2));
+  await fill("#pin","0".repeat(64));
+  await click("#open");await wait(async()=> (await text("#error")).includes("确认"),"consent");
+  await click("#agree");await click("#open");
+  await wait(async()=> (await text("#error")).includes("摘要"),"pin mismatch");
+  await fill("#pin",pin);await click("#open");
+  await wait(()=>visible("#result"),"closed history");
+  assert.ok((await text("#summary")).includes("处理确认 4"));
+  assert.ok((await text("#details")).includes("delivered / unknown"));
+  assert.ok((await text("#details")).includes("source_late"));
+  await click("#save");
+  assert.deepEqual(await output("review-"+pin.slice(0,16)+".json"),await fs.readFile(pathOf("report.json")));
+  await resize(390,844);await noOverflow();await shot("rdj");
+  await upload("#marks",path.join(base,"slow","lagging","marks"));
+  assert.ok(!(await visible("#result")));
+  await click("#open");await wait(async()=> (await text("#error")).includes("摘要"),"slot mix");
+  out("RDJ1 GUI consent, independent pin, correction, exact download and mixed markers passed");
 }
 
 async function rnReview(){

@@ -126,3 +126,5 @@ K46 · K46 local candidate exported 4/0/2/1/0. New branches and rebound future v
 K47 · 0.12.0 candidate only. Initial test harness omitted --confirm, which activated the isolated new slot. Corrected the invocation and validated cancellation in a fresh root. Version diagnostic initially masked by payload check. Validate metadata first and retain both gates. Stable 0.11 remains unchanged.
 
 K48 · Synthetic RN1 reconstruction matches the published 389-byte archive digest. Nine history rows, one at the 8 ms boundary, nine unknown deliveries and zero causal features. No upstream program executed. No release.
+
+K49 · [Rove delivery](ROVE-DELIVERY.md) · Windows local synthetic Preview 2 journal controls passed in Python and Node. Both refused 22 invalid cases. Cached 0.10 exchange, 0.11 observations and 0.12 Desk refused the report. Upstream runtime and ARM GUI untested.
