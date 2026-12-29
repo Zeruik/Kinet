@@ -50,7 +50,7 @@ async function launch(){
     extra.push("--archive",env.KINET_ARCHIVE,"--run","run1","--copy-to",env.KINET_COPY);
   }
   let address;
-  if(mode==="workbench"){
+  if(mode==="workbench"||mode==="rn-history"){
     address=pathToFileURL(path.resolve(archive)).href;
   } else {
   if(archive.toLowerCase().endsWith(".exe")){
@@ -140,7 +140,7 @@ async function launch(){
   await send("Browser.setDownloadBehavior",{behavior:"allow",downloadPath:downloads,eventsEnabled:true},null);
   await resize(1440,900);
   await send("Page.navigate",{url:address});
-  await wait(()=>visible(mode==="workbench"?"#open":"#streams .stream"),"rendered stream inspector",40000);
+  await wait(()=>visible((mode==="workbench"||mode==="rn-history")?"#open":"#streams .stream"),"rendered stream inspector",40000);
   startup.first_view_ms=+(performance.now()-launched).toFixed(2);
 }
 async function wait(test,label,timeout=10000){
@@ -254,6 +254,7 @@ try{
   else if(mode==="site")await site();
   else if(mode==="observations")await observations();
   else if(mode==="desk")await desk();
+  else if(mode==="rn-history")await rnReview();
   else if(mode==="workbench")await workbench();
   else if(mode==="assistant-review")await assistantReview();
   else if(mode==="stress-review")await stressReview();
@@ -378,7 +379,7 @@ try{
     await click("#archive-open");await click("#run-query");await shot("second-run");await click("#close");
   }
   if(mode==="profile")await profileUI();
-  if(mode!=="brand"&&mode!=="site"&&mode!=="observations"&&mode!=="desk"&&mode!=="clock-review"&&mode!=="reset-review"&&mode!=="stress-review"&&mode!=="assistant-review"&&mode!=="workbench"){
+  if(mode!=="brand"&&mode!=="site"&&mode!=="observations"&&mode!=="desk"&&mode!=="clock-review"&&mode!=="reset-review"&&mode!=="stress-review"&&mode!=="assistant-review"&&mode!=="workbench"&&mode!=="rn-history"){
     await click("#brand");await click("#stop-session");await click("#cancel");
     assert.equal(await visible("#streams .stream"),true);
     await click("#brand");await click("#stop-session");await click("#confirm-stop");
@@ -979,4 +980,36 @@ async function workbench(){
   assert.deepEqual(await fs.readFile(saved),await get("3.json"));
   await resize(390,844);await noOverflow();await shot("workbench");
   out("Workbench UI input, locked prefix, restore, rollback refusal, features and retrospective matched");
+}
+
+async function rnReview(){
+  const dir=path.dirname(path.resolve(archive));
+  const raw=await fs.readFile(path.join(dir,"room.rn1"));
+  await click("#example");
+  await upload("#input",path.join(dir,"bad-0.rn1"));await click("#open");
+  await wait(async()=> (await text("#error")).includes("截断"),"truncated");
+  assert.ok(!(await visible("#result")));
+  await upload("#input",path.join(dir,"room.rn1"));await click("#open");
+  await wait(()=>visible("#save"),"history");
+  assert.ok((await text("#summary")).includes("交付未知 9"));
+  assert.ok((await text("#summary")).includes("因果特征 0"));
+  assert.ok((await text("tr.late")).includes("21.300"));
+  await click("#save");
+  const bytes=await output("history-"+sha(raw).slice(0,16)+".json");
+  assert.deepEqual(bytes,await fs.readFile(path.join(dir,"history.json")));
+  await click("#mode");await key("ArrowDown","ArrowDown",40);await key("Enter","Enter",13);
+  await fill("#pin",sha(raw));await click("#open");
+  await wait(async()=> (await text("#error")).includes("数据行摘要"),"wrong body pin");
+  await fill("#pin","5c1b1d10530eba14e2b1d10729cdd8e458f42379bf6a2080b3a2fc847fcda7aa");await click("#open");
+  await wait(()=>visible("#result"),"body pin");
+  await click("#example");
+  await upload("#input",path.join(dir,"edge.rn1"));
+  assert.ok(!(await visible("#result")));
+  await click("#open");await wait(async()=> (await text("#error")).includes("整档"),"bad pin");
+  await fill("#pin",sha(await fs.readFile(path.join(dir,"edge.rn1"))));await click("#open");
+  await wait(()=>visible("#result"),"new source");
+  assert.ok((await text("#rows")).includes("9223372036854775807"));
+  assert.equal(await dom("document.querySelectorAll('tr.late').length"),2);
+  await resize(390,844);await noOverflow();await shot("history");
+  out("RN1 GUI truncation, pinned import, history-only download, invalidation, correction and int63 passed");
 }

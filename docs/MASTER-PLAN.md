@@ -136,3 +136,5 @@ K45 · [Manual clock review](DESK-ASSISTANT.md) with optional frozen hints, inde
 K46 · [Desk workbench](DESK-WORKBENCH.md) integrates bounded raw import, manual domain review, locked branches, replay, features and retrospective exports.
 
 K47 · [Installed Desk candidate](DESK-SYSTEM.md) using the verified 0.11 slot, cancellation, activation, branch replay and rollback.
+
+K48 · [Rove Preview 1 history](ROVE-HISTORY.md) as a separate, bounded historical format with independent verification.

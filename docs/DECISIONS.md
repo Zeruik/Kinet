@@ -114,3 +114,5 @@ K45 · Start every review blank. Allow manual overrides without changing the ear
 K46 · Only explicitly confirmed domain anchors can pass. Lock each receipt window independently. Keep later evidence in a separate retrospective. Restrict fixed-probe experiments to their own profile.
 
 K47 · Use the installed desk command for offline review. Do not change browser defaults. Pin both historic 0.11 ZIPs. Keep raw inputs and receipts outside application slots.
+
+K48 · Preserve source visibility in simulation ns. Never substitute it for consumer receipt or processing. Validate file and data-line digests separately. Keep historical imports out of causal datasets.
