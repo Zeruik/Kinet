@@ -13,7 +13,7 @@ import {once} from "node:events";
 
 const env=process.env;
 const startup={};
-const [archive="dist/kinet-0.5.0.pyz",mode="full"]=process.argv.slice(2);
+const [archive="dist/kinet-0.6.0.pyz",mode="full"]=process.argv.slice(2);
 if(!env.KINET_BROWSER)throw Error("Set KINET_BROWSER to an installed Chromium executable");
 const root=process.cwd(), work=path.resolve(".work","ui");
 await fs.mkdir(work,{recursive:true});

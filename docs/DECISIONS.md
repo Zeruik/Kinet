@@ -62,3 +62,5 @@
 33. [SenML 0.5.0](SENML.md) requires independent timing pins for every predictor path. Humidity uses %RH with a local 0 to 100 inclusive limit. Keep full measurement export separate from predictor output.
 
 34. [Synthetic handoff](HANDOFF.md) separates capture, reception, feature readiness and actual delivery. Corroborate the two tables with a separate synthetic predictor log. Keep the newest delivered capture per subject, session and segment, bound its age and split by subject only. Reuse the published reader and leave the archive format unchanged.
+
+35. [Cross-clock windows](CLOCK-WINDOW.md) keep the Kinet/1 wire format. A pinned sidecar binds exact bytes, sequence, reset epoch and predictor. The feature view excludes unknown delivery and intervals crossing a cutoff. Keep the offline timing audit separate. Preserve 0.5.0 as a historical producer during the candidate version change.

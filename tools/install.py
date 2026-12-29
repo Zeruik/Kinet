@@ -13,7 +13,7 @@ import sys
 import tempfile
 from zipfile import BadZipFile, ZIP_STORED, ZipFile
 
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 STEM = f"kinet-{VERSION}"
 PORTABLE = f"{STEM}-portable.zip"
 MEMBERS = {
@@ -22,7 +22,7 @@ MEMBERS = {
 }
 PYTHON = (
     "__init__", "__main__", "cli", "core", "synthetic", "dataset", "learning",
-    "runtime", "bench", "workspace", "server", "journal", "commands", "clocks", "archive", "archive_store", "storage", "quality", "inbox", "senml",
+    "runtime", "bench", "workspace", "server", "journal", "commands", "clocks", "archive", "archive_store", "storage", "quality", "inbox", "senml", "clock_window",
 )
 WEB = ("index.html", "style.css", "app.js", "plots.js", "locale.js", "review.js", "timing.js", "mark.svg")
 SOURCES = tuple(f"kinet/{name}.py" for name in PYTHON) + tuple(f"kinet/web/{name}" for name in WEB)

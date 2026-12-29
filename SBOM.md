@@ -1,6 +1,8 @@
-# Kinet 0.5.0 · Dependency inventory / 依赖清单
+# Kinet 0.6.0 candidate · Dependency inventory / 依赖清单
 
 TechABJ · zeruik@qq.com · [Project terms](LICENSE) · [Notices](NOTICE)
+
+The candidate adds standard-library clock processing and synthetic examples only. The following published inventory and archive links remain for 0.5.0. 候选版仅新增标准库处理和合成样例，下方清单及下载指向上一正式版。
 
 The [machine-readable CycloneDX inventory](https://github.com/Zeruik/Kinet/releases/download/v0.5.0/kinet-0.5.0.cdx.json) describes the distribution family. The optional Windows runtime entry applies only to the x64 runtime ZIP. The portable app, source checkout and installer use the Python standard library and include no interpreter, browser or third-party application package.
 

@@ -3,6 +3,8 @@
   <img src="assets/kinet-light.svg" width="232" alt="Kinet">
 </picture>
 
+[0.6.0 候选 · 跨时钟窗口](docs/CLOCK-WINDOW.md) · 下方下载链接保留稳定版。
+
 **Kinet 0.5.0** · 多模态机器人数据与离线学习运行时 · [English](README.md)
 
 [下载](https://github.com/Zeruik/Kinet/releases/tag/v0.5.0) · [操作手册](docs/GUIDE.md) · [开源样例](examples/) · [验收记录](docs/VALIDATION.md) · [施工书](docs/MASTER-PLAN.md)

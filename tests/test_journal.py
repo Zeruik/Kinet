@@ -287,7 +287,7 @@ class SubjectIsolation(unittest.TestCase):
         ws = self.ws
         predictor = ws.training["model"]
         y = next(dataset.windows(ws.data, "test"))[0]
-        for version in ("0.2.0", "0.2.1", "0.2.2", "0.2.3", "0.3.0", "0.4.0"):
+        for version in ("0.2.0", "0.2.1", "0.2.2", "0.2.3", "0.3.0", "0.4.0", "0.5.0"):
             with self.subTest(version=version):
                 historical = dataset.with_producer_for_replay(ws.data, version)
                 model = dataset.with_producer_for_replay(predictor, version)

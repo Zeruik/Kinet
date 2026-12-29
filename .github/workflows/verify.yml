@@ -1,7 +1,7 @@
 name: Kinet cross-platform verification
 on:
   push:
-    branches: [main, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream, development/inbox-candidate, development/senml, development/senml-candidate, development/causal-handoff]
+    branches: [main, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream, development/inbox-candidate, development/senml, development/senml-candidate, development/causal-handoff, development/clock-window]
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,6 +24,20 @@ jobs:
           git fetch --quiet --depth=1 --no-tags https://github.com/Zeruik/Kinet.git "$GITHUB_SHA"
           git checkout --quiet --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Check clock uncertainty and portable upgrade from the published 0.5.0 demo
+        if: github.ref == 'refs/heads/development/clock-window'
+        shell: bash
+        run: |
+          set -euo pipefail
+          interpreter=python3
+          if [ "$RUNNER_OS" = Windows ]; then interpreter=python; fi
+          "$interpreter" -B -S -m unittest -q tests.test_clock_window tests.test_clocks tests.test_core tests.test_journal tests.test_packaging tests.test_lifecycle
+          "$interpreter" -I -S -B tools/build.py
+          mkdir -p .work
+          for archive in kinet-0.5.0-portable.zip kinet-0.5.0-demo.zip; do
+            curl --proto '=https' --proto-redir '=https' -fsSL --max-time 90 "https://github.com/Zeruik/Kinet/releases/download/v0.5.0/$archive" -o ".work/$archive"
+          done
+          "$interpreter" -I -S -B -X utf8 tools/clock_trial.py .work/clock .work/kinet-0.5.0-portable.zip dist
       - name: Replay synthetic visual handoff with the pinned public reader
         if: github.ref == 'refs/heads/development/causal-handoff'
         shell: bash
@@ -66,7 +80,7 @@ jobs:
           "$interpreter" -I -S -B tools/inbox_stream_trial.py ".work/installed package/kinet.pyz"
           "$interpreter" -I -S -B dist/install.py --target ".work/installed package" --uninstall
       - name: Linux CLI and installation, Chromium on x64
-        if: runner.os == 'Linux' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml' && github.ref != 'refs/heads/development/causal-handoff'
+        if: runner.os == 'Linux' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml' && github.ref != 'refs/heads/development/causal-handoff' && github.ref != 'refs/heads/development/clock-window'
         shell: bash
         run: |
           set -euo pipefail
@@ -85,14 +99,14 @@ jobs:
           manager=(python3 -I -S -B tools/lifecycle.py --root .work/slots)
           "${manager[@]}" install "$old" --sha256 "$pin" --activate
           "${manager[@]}" run -- demo -o .work/previous
-          "${manager[@]}" install dist/kinet-0.5.0-portable.zip --checksums dist/SHA256SUMS --activate
+          "${manager[@]}" install dist/kinet-0.6.0-portable.zip --checksums dist/SHA256SUMS --activate
           "${manager[@]}" migrate .work/previous --name retained
           python3 -I -S -B tools/queue_trial.py .work/slots/programs/0.4.0/kinet.pyz ".work/installed package/kinet.pyz"
           python3 -I -S -B tools/senml_trial.py ".work/installed package/kinet.pyz" .work/slots/programs/0.4.0/kinet.pyz
           node tools/senml_peer.mjs python3 ".work/installed package/kinet.pyz"
           "${manager[@]}" rollback
           test "$("${manager[@]}" run -- --version)" = "Kinet 0.4.0"
-          "${manager[@]}" uninstall 0.5.0
+          "${manager[@]}" uninstall 0.6.0
           "${manager[@]}" uninstall 0.4.0 --deactivate
           cmp .work/previous/recording.json .work/slots/data/retained/recording.json
           python3 -I -S -B tools/stop_trial.py ".work/installed package/kinet.pyz" .work/forced
@@ -123,7 +137,7 @@ jobs:
           python3 -I -S -B dist/install.py --uninstall --target ".work/installed package"
           test -f .work/demo/recording.json
       - name: Windows CLI, install and real Chromium session
-        if: runner.os == 'Windows' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml' && github.ref != 'refs/heads/development/causal-handoff'
+        if: runner.os == 'Windows' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml' && github.ref != 'refs/heads/development/causal-handoff' && github.ref != 'refs/heads/development/clock-window'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'

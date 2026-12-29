@@ -125,6 +125,17 @@ def register(sub):
     cmd = actions.add_parser("run", help="emit causal decisions as JSON lines")
     cmd.add_argument("file", type=Path, help="NDJSON events and anchors")
     cmd.add_argument("-o", "--out", type=Path, help="optional new decision log")
+    for name, help_text in (("window", "emit only confirmed cross-clock features"),
+                            ("audit", "explain clock bounds offline without sensor values")):
+        cmd = actions.add_parser(name, help=help_text)
+        cmd.add_argument("file", type=Path, help="Kinet/1 recording (JSON or CSV)")
+        cmd.add_argument("--evidence", type=Path, required=True)
+        cmd.add_argument("--evidence-sha256", required=True, help="independently retained evidence digest")
+        cmd.add_argument("--seq", required=True)
+        cmd.add_argument("--epoch", type=int, required=True)
+        cmd.add_argument("--predictor", required=True)
+        cmd.add_argument("--as-of-ns", type=int, required=True, help="decision on the reference clock")
+        cmd.add_argument("-o", "--out", type=Path, help="optional new JSON file")
     actions.add_parser("benchmark", help="measure on synthetic drift and outage scenarios")
 
 
@@ -274,6 +285,27 @@ def _records(handle):
 def _clock(a):
     from . import clocks
     from .cli import emit, write
+    if a.operation in ("window", "audit"):
+        from . import archive_store, clock_window
+        from .cli import kind
+
+        def source(path, limit):
+            file = archive_store.directory(path.parent) / path.name
+            archive_store.regular(file)
+            with file.open("rb") as f:
+                return f.read(limit + 1)
+
+        result = clock_window.window(
+            source(a.file, core.MAX_TEXT_BYTES), source(a.evidence, clock_window.LIMIT),
+            evidence_sha256=a.evidence_sha256, seq=a.seq, epoch=a.epoch, predictor=a.predictor,
+            as_of_ns=a.as_of_ns, kind=kind(a.file), audit=a.operation == "audit")
+        if a.out:
+            archive_store.directory(a.out.parent)
+            write(a.out, encode(result))
+            emit(dict(schema=result["schema"], count=len(result["rows"])))
+        else:
+            emit(result)
+        return
     if a.operation == "benchmark":
         emit(clocks.benchmark())
     elif a.operation == "demo":

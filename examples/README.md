@@ -35,3 +35,5 @@ Run `python3 causal.py` alongside [causal.csv](causal.csv). At 1,000 ms only 20�
 [独立读回 / Independent readback](../docs/QUALITY.md) uses readback.py with three downloaded synthetic exercise files.
 
 [两张表检查视觉延迟 · Visual latency walkthrough](../docs/HANDOFF.md) · [主表 / Main](observations.csv) · [视觉 / Vision](visual.csv). This fixed example also requires the public Kinet 0.5.0 reader.
+
+[Clock-window example / 跨时钟样例](../docs/CLOCK-WINDOW.md) · Generate two reset segments and compare the audit to confirmed features on the 0.6.0 candidate.

@@ -3,6 +3,8 @@
   <img src="assets/kinet-light.svg" width="232" alt="Kinet">
 </picture>
 
+[0.6.0 candidate · Cross-clock windows](docs/CLOCK-WINDOW.md) · The download links below still refer to the stable release.
+
 **Kinet 0.5.0** · Offline multimodal robotics data and learning runtime · [简体中文](README.zh-CN.md)
 
 [Download](https://github.com/Zeruik/Kinet/releases/tag/v0.5.0) · [Walkthrough](docs/GUIDE.md) · [Open examples](examples/) · [Validation](docs/VALIDATION.md) · [Roadmap](docs/MASTER-PLAN.md)
