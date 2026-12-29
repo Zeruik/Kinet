@@ -1,4 +1,4 @@
-"""Assemble the audited 0.11.0 asset set from a completed native build."""
+"""Assemble the audited 0.12.0 asset set from a completed native build."""
 
 from __future__ import annotations
 
@@ -67,16 +67,19 @@ def inventory():
         "bomFormat": "CycloneDX", "specVersion": "1.5", "version": 1,
         "metadata": {"component": application},
         "components": [runtime,
+                       {"type":"platform","name":"Local Web Crypto browser","scope":"optional","bom-ref":"browser"},
+                       {"type":"platform","name":"CPython 3.11+ portable runtime","scope":"optional","bom-ref":"portable"},
                        {"type": "library", "name": "Kinet research exchange and replay SDK", "version": __version__,
                         "bom-ref": "sdk", "licenses": application["licenses"]},
                        {"type": "platform", "name": "Node.js", "scope": "optional", "bom-ref": "node",
-                        "description": "User-provided Node.js 22+ for the SDK only, not distributed"},
+                        "description": "User-provided Node.js 22+ for SDK and optional Desk replay"},
                        {"type": "platform", "name": "CPython", "scope": "optional", "bom-ref": "sdk-python",
                         "description": "User-provided Python 3.11+ with SQLite for the SDK"},
                         {"type": "data", "name": "Kinet synthetic examples",
                                 "version": __version__, "bom-ref": "examples",
                                 "licenses": [{"license": {"id": "MIT"}}]}],
-        "dependencies": [{"ref": "kinet", "dependsOn": ["python-windows"]},
+        "dependencies": [{"ref": "kinet", "dependsOn": ["python-windows","browser","portable","node"]},
+                         {"ref":"browser","dependsOn":[]},{"ref":"portable","dependsOn":[]},
                          {"ref": "python-windows", "dependsOn": []},
                          {"ref": "examples", "dependsOn": []},
                          {"ref": "sdk", "dependsOn": ["node", "sdk-python"]},

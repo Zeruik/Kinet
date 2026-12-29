@@ -3,6 +3,8 @@
   <img src="assets/kinet-light.svg" width="232" alt="Kinet">
 </picture>
 
+**[0.12.0 安装候选 · 三来源审核](docs/DESK-SYSTEM.md)** · 从安装包启动，人工确认时钟与复位。下方正式下载仍为 0.11.0。
+
 **[研究交换 SDK](docs/SDK.md)** · 接收方凭两份文件和独立可信摘要离线复核。[查看三个合成样例](examples/exchange/)，包括零配对。
 
 [跨频率配对指南](docs/SDK.md#cross-rate-pairing--跨频率配对)。明确选择策略，同一组 24 个合成窗口同时比较覆盖率与采集差上界。

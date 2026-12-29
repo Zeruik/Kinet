@@ -55,3 +55,5 @@ For 0.2.3 preserve 0.2.2, verify both old-reader paths, the receipt trial, inter
 0.10.0 · Verify all nine assets including the SDK ZIP and its 19 entries, main and candidate CI, both source archives, and unchanged 0.9.0 assets.
 
 0.11.0 · Verify six web downloads, all nine release assets, the two GitHub source archives, independently recomputed climate downloads and refusal of an incompatible CSV. Preserve 0.10.0 and its nine digests. Confirm activation, rollback and data retention.
+
+K47 · 0.12.0 candidate · Retain 0.11.0 assets. Require final commit CI, native and portable checks, source archives, public binary readback and signed status disclosure before promoting.

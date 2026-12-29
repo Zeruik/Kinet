@@ -13,7 +13,7 @@ import sys
 import tempfile
 from zipfile import BadZipFile, ZIP_STORED, ZipFile
 
-VERSION = "0.11.0"
+VERSION = "0.12.0"
 STEM = f"kinet-{VERSION}"
 PORTABLE = f"{STEM}-portable.zip"
 MEMBERS = {
@@ -26,6 +26,10 @@ PYTHON = (
 )
 WEB = ("index.html", "style.css", "app.js", "plots.js", "locale.js", "review.js", "timing.js", "mark.svg", "observation-core.js", "observation-editor.js")
 SOURCES = tuple(f"kinet/{name}.py" for name in PYTHON) + tuple(f"kinet/web/{name}" for name in WEB)
+SOURCES += tuple("tools/" + name for name in (
+    "__init__.py", "desk.py", "desk_view.py", "desk_clock.py", "desk_clock_view.py",
+    "desk_workbench.py", "desk_workbench_view.py", "desk_projection.mjs", "desk_workbench.mjs",
+))
 APP_MEMBERS = {*SOURCES, "__main__.py", "LICENSE", "NOTICE"}
 MAX_BYTES = 64 * 1024 * 1024
 

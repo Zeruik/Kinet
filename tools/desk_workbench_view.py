@@ -3,10 +3,16 @@ from pathlib import Path
 from tools.desk import pack,sha
 
 
+def resource(name):
+    if hasattr(__loader__, "archive"):
+        from importlib.resources import files
+        return files("tools").joinpath(name).read_bytes()
+    return Path(__file__).with_name(name).read_bytes()
+
+
 def render(data):
-    root = Path(__file__).parent
-    core = (root/"desk_projection.mjs").read_text(encoding="utf8").split("export {")[0]
-    js = (root/"desk_workbench.mjs").read_text(encoding="utf8")
+    core = resource("desk_projection.mjs").decode().split("export {")[0]
+    js = resource("desk_workbench.mjs").decode()
     return PAGE.replace("/*core*/",core+js[js.index("async function digest"):js.index("const [input,pin")]).replace(
         "INPUT_HASH",sha(pack(data))).encode()
 

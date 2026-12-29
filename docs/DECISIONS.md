@@ -112,3 +112,5 @@ K44 · Require a timely disjoint probe plus repeated excess delay to suggest spl
 K45 · Start every review blank. Allow manual overrides without changing the early prefix. A hint is never a decision. Refuse splits without timely anchors.
 
 K46 · Only explicitly confirmed domain anchors can pass. Lock each receipt window independently. Keep later evidence in a separate retrospective. Restrict fixed-probe experiments to their own profile.
+
+K47 · Use the installed desk command for offline review. Do not change browser defaults. Pin both historic 0.11 ZIPs. Keep raw inputs and receipts outside application slots.

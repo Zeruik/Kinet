@@ -266,6 +266,7 @@ def parser():
     p.add_argument("--version", action="version", version=f"Kinet {__version__}")
     sub = p.add_subparsers(dest="command", required=True)
 
+    sub.add_parser("desk", help="Offline three-source clock review, receipts and causal export")
     sub.add_parser("observations", help="Offline climate CSV studio, review and verification")
 
     def output(cmd):
@@ -347,6 +348,14 @@ def main(argv=None):
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", newline="\n")
     args_in = sys.argv[1:] if argv is None else argv
+    if args_in and args_in[0] == "desk":
+        from tools.desk_workbench import main as desk
+        try:
+            desk(args_in[1:])
+        except (ValueError, OSError, TypeError, KeyError, IndexError, RecursionError):
+            print("Desk refused. Check inputs, evidence, decisions and a fresh output path.", file=sys.stderr)
+            return 2
+        return 0
     if args_in and args_in[0] == "observations":
         from .observations import main as climate
         climate(args_in[1:])

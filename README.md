@@ -3,6 +3,8 @@
   <img src="assets/kinet-light.svg" width="232" alt="Kinet">
 </picture>
 
+**[0.12.0 candidate · Installed Desk](docs/DESK-SYSTEM.md)** · Review time evidence from three synthetic sources. Stable downloads below remain at 0.11.0.
+
 **[Research exchange SDK](docs/SDK.md)** · Transfer two files and a separately trusted digest. [Inspect the three synthetic bundles](examples/exchange/) including a valid zero-match case.
 
 [Pair IMU and vision with explicit thresholds](docs/SDK.md#cross-rate-pairing--跨频率配对). Compare coverage and worst-case capture gaps on the same 24 synthetic windows.

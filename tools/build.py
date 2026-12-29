@@ -45,6 +45,29 @@ with the arguments demo --out "kinet demo". Choose a new output name.
 请保留此目录中的全部文件。在此目录执行下列命令。
 运行示例时请从另一个工作目录调用命令行入口，使用 demo --out 参数指定新目录。
 
+## Timeline review · 三来源时间轴审核
+
+From the installed folder choose a fresh data path outside the program.
+请指定安装目录以外的新路径。生成合成示例并打开本地审核页面。
+
+    python3 -I -S -B -X utf8 kinet.pyz desk studio "../desk-data" --open-browser
+
+Without --open-browser open desk-data/review.html manually. Select validated.json
+from the same folder. Confirm each available anchor, hold the mass reset at
+3000 ms and confirm it at 4000 ms. Lock the last empty window. Save a receipt
+before closing. Export features and retrospective evidence separately.
+选择同目录 validated.json，逐窗确认锚点。3000 ms 的质量复位暂缓，
+4000 ms 时确认复位。锁定最后的空窗。关闭前另存回执，特征与回顾报告分别导出。
+从分歧前回执恢复可另存分支。回顾报告含迟到确认，禁止作为预测输入。
+
+    python3 -I -S -B -X utf8 kinet.pyz desk import RAW CLOCK_SHA256 --out "../another-review"
+    python3 -I -S -B -X utf8 kinet.pyz desk verify "../desk-data/raw" CLOCK_SHA256 --receipt RECEIPT
+    python3 -I -S -B -X utf8 kinet.pyz desk export "../desk-data/raw" CLOCK_SHA256 --receipt RECEIPT --out "../checked"
+
+Use the clock digest printed by studio for its own synthetic example only.
+已有记录应独立核对 clocks.json 摘要。可选 Node 22 复算使用输出目录中的
+desk_workbench.mjs 和 desk_projection.mjs。无需网络、外设或浏览器配置变更。
+
 ## Climate observations · 温湿度观测
 
 Run from a terminal with a fresh data directory outside the installation.

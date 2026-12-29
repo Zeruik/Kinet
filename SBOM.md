@@ -1,3 +1,11 @@
+# Kinet 0.12.0 candidate · 依赖与许可
+
+The unsigned candidate carries kinet-0.12.0.cdx.json (CycloneDX 1.5). See [asset checksums](docs/DESK-SYSTEM.md). Desk ships original Python and JavaScript under the project terms. The portable build expects CPython 3.11+ with SQLite. Local review needs a Web Crypto browser, with Node 22+ optional for independent replay. None of these runtimes are bundled in the portable ZIP. The Windows x64 ZIP includes the pinned CPython 3.14.11 runtime and its license and SPDX files.
+
+审核工具沿用项目许可。示例授权范围以 LICENSE 和 NOTICE 为准。Windows 内置运行时保留上游版权与组件清单。候选未经签名，不代表已发行。
+
+## Historical inventory / 历史清单
+
 # Kinet 0.10.0 · Dependency inventory / 依赖清单
 
 TechABJ · zeruik@qq.com · [Project terms](LICENSE) · [Notices](NOTICE)

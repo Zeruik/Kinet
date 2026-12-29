@@ -122,3 +122,5 @@ K45 · Six independent synthetic trials. 471/699 accepted with three locked miss
 K45 packaging · First four runners agreed on frames but not ZIP bytes. Changing only the creator attribute from 0 to 3 on Windows reproduced the Linux digest. Pin ZIP attributes explicitly.
 
 K46 · K46 local candidate exported 4/0/2/1/0. New branches and rebound future values preserved the first three feature lines. No live identity, timing or hardware claims. K45 false alarm retained.
+
+K47 · 0.12.0 candidate only. Initial test harness omitted --confirm, which activated the isolated new slot. Corrected the invocation and validated cancellation in a fresh root. Version diagnostic initially masked by payload check. Validate metadata first and retain both gates. Stable 0.11 remains unchanged.

@@ -134,3 +134,5 @@ K44 · [Stress offline clock review](DESK-STRESS.md) against repeated disorder, 
 K45 · [Manual clock review](DESK-ASSISTANT.md) with optional frozen hints, independent fixtures, explicit reasons and a standalone source preview.
 
 K46 · [Desk workbench](DESK-WORKBENCH.md) integrates bounded raw import, manual domain review, locked branches, replay, features and retrospective exports.
+
+K47 · [Installed Desk candidate](DESK-SYSTEM.md) using the verified 0.11 slot, cancellation, activation, branch replay and rollback.

@@ -55,8 +55,13 @@ def bundle():
     return install/"tools"
 
 
-tools = bundle()
-cli = [*python,tools/"desk_workbench.py"]
+installed = Path(sys.argv[2]).resolve() if len(sys.argv)>2 else None
+if installed:
+    tools = out/"view"
+    cli = ([installed] if installed.suffix==".exe" else [*python,installed])+["desk"]
+else:
+    tools = bundle()
+    cli = [*python,tools/"desk_workbench.py"]
 source = out/"source"
 view = out/"view"
 pin = call([*cli,"demo",source])
@@ -150,6 +155,9 @@ later=(out/"later/features.jsonl").read_bytes().splitlines()
 assert later[:3]==features[:3] and later[3]!=features[3]
 assert all(f.read_bytes()==b for f,b in before.items())
 print("Workbench 14 records, 4/0/2/1/0 accepted, fork and future prefixes equal, 5 corrupt receipts refused twice, source preserved")
+
+if installed:
+    raise SystemExit(0)
 
 # Reconstruct the exact previous source preview without fetching or repackaging it for release.
 previous=out/"previous.zip"

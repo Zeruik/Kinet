@@ -16,7 +16,7 @@ def archive(folder):
     entries = {name: build._text(ROOT / "tools" / name) for name in
                ("consumer.py", "consumer.mjs", "replay.mjs", "replay_receipt.py", "sdk_demo.py",
                 "interval_pair.mjs", "pair_policy.mjs", "exchange.mjs")}
-    modules = {path: build._text(ROOT/path) for path in install.SOURCES if path.endswith(".py")}
+    modules = {path: build._text(ROOT/path) for path in install.SOURCES if path.startswith("kinet/") and path.endswith(".py")}
     for name in ("interval_trial", "policy_trial", "roll_trial", "interval_pair", "pair_policy"):
         modules[f"tools/{name}.py"] = build._text(ROOT/f"tools/{name}.py")
     modules["tools/__init__.py"] = modules["examples/__init__.py"] = b""

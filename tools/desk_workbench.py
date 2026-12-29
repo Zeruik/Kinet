@@ -81,25 +81,48 @@ def export(data,result):
     return {"features.jsonl":features,"retrospective.json":pack(report)}
 
 
-def main():
+def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("command",choices=["demo","import","step","verify","export"])
+    p.add_argument("command",choices=["studio","demo","import","step","verify","export"])
     p.add_argument("source",type=Path)
     p.add_argument("pin",nargs="?")
     p.add_argument("--receipt",type=Path)
     p.add_argument("--out",type=Path)
     p.add_argument("--choices",help='JSON object keyed by source-epoch')
-    a = p.parse_args()
+    p.add_argument("--open-browser",action="store_true",help="open the new local review in the default browser")
+    a = p.parse_args(argv)
+    if a.open_browser and a.command not in ("import","studio"):
+        p.error("--open-browser requires import or studio")
+    if a.command=="studio":
+        check(not a.out and not a.pin and not a.receipt and not a.choices,"studio needs one fresh directory")
+        a.source.mkdir()
+        a.out = a.source
+        a.source = a.out/"raw"
+        files = clock.demo()
+        desk.write(a.source,files)
+        a.pin = sha(files["clocks.json"])
     if a.command=="demo":
         files = clock.demo()
         desk.write(a.source,files)
         print(sha(files["clocks.json"]))
         return
     data = load(a.source,a.pin)
-    if a.command=="import":
-        from tools.desk_workbench_view import render
+    if a.command in ("import","studio"):
+        from tools.desk_workbench_view import render,resource
         check(a.out,"new directory required")
-        desk.write(a.out,{"review.html":render(data),"validated.json":pack(data)})
+        if a.command=="import":
+            a.out.mkdir()
+        payload = {"review.html":render(data),"validated.json":pack(data)}
+        for name in ("desk_workbench.mjs","desk_projection.mjs"):
+            payload[name] = resource(name)
+        for name,raw in payload.items():
+            with (a.out/name).open("xb") as f:
+                f.write(raw)
+        print("Desk · review.html · clocks.json SHA-256",a.pin)
+        if a.open_browser:
+            import webbrowser
+            if not webbrowser.open((a.out/"review.html").resolve().as_uri()):
+                print("Open review.html manually.")
         print("Imported",len(data["rows"]),"observations",data["windows"],"windows",sha(pack(data)))
         return
     result = verify(data,a.receipt) if a.receipt else None

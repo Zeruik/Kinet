@@ -964,6 +964,19 @@ async function workbench(){
     await click("#"+button);
     assert.deepEqual(await output(kind+"-"+id+"."+ext),await get("export/"+kind+"."+ext));
   }
+  await send("Page.navigate",{url:"about:blank"});
+  await wait(()=>dom("location.href==='about:blank'"),"close original");
+  await send("Page.navigate",{url:pathToFileURL(path.resolve(archive)).href});
+  await wait(()=>visible("#open"),"branch");await open();
+  await upload("#file",saved);await click("#restore");
+  await wait(async()=> (await text("#status")).includes("已复算"),"branch prefix");
+  for(const name of ["light-0-reject","mass-1-reset","surface-0-anchor","lock"])await click("#"+name);
+  await wait(async()=> (await text("#history")).includes("4000 ms"),"branch lock");
+  await lock(5);await save("fork");
+  const branchId=sha(await get("fork.json")).slice(0,16);
+  await click("#features");
+  assert.deepEqual(await output("features-"+branchId+".jsonl"),await get("fork/features.jsonl"));
+  assert.deepEqual(await fs.readFile(saved),await get("3.json"));
   await resize(390,844);await noOverflow();await shot("workbench");
   out("Workbench UI input, locked prefix, restore, rollback refusal, features and retrospective matched");
 }

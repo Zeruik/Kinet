@@ -88,6 +88,8 @@ class Lifecycle(unittest.TestCase):
         # It is a fresh build of the current code, not the historical release.
         files = manager._zip(cls.archive.read_bytes())
         app = manager._zip(files["kinet.pyz"], app=True)
+        for name in manager.DESK:
+            del app[name]
         app["kinet/__init__.py"] = b'__version__ = "0.1.0"\n'
         files["kinet.pyz"] = build._archive(app, executable=True)
         cls.older = cls.work / "kinet-0.1.0-portable.zip"
