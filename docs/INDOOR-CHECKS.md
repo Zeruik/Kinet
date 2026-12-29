@@ -22,3 +22,7 @@ python -I -B -S tools/indoor_legacy.py CACHE checks legacy
 ```
 
 Omit --tk on headless Linux. Old-package negative probes are distinct from historical delivery proofs. A digest does not certify accuracy, a new authorization, identity, live handoff or the newest branch. The trial cache contains no real observations.
+
+## Independent retest
+
+[First hosted run](https://github.com/Zeruik/Kinet/actions/runs/52456163708) caught a test assumption. The scanner probe expected the word subject in every fixture. The new synthetic room journal has reader and session fields instead. The revised test checks that each term occurs first, tests both indoor fields and retains the exchange fixture probe. It checks an absent term separately. Scanner policy, sample bytes and portable ZIP remain unchanged. See [the bilingual entry guide](INDOOR-START.md).

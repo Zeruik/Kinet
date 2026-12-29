@@ -32,7 +32,13 @@ class Audit(unittest.TestCase):
             self.assertEqual(audit.inspect_file(path, raw), [])
             self.assertEqual(audit.inspect_file(path, raw+b" "), ["unexpected-sample"])
             self.assertEqual(audit.inspect_file(path+".bak", raw), ["unexpected-file"])
-            self.assertIn("private-term", audit.inspect_file(path, raw, ["subject"]))
+            # The indoor slot journal has a reader and session, no human subject.
+            probes = ("reader", "session") if path == "examples/indoor/ordinary.jsonl" else ("subject",)
+            for probe in probes:
+                with self.subTest(sample=path, term=probe):
+                    self.assertIn(probe.encode(), raw)
+                    self.assertIn("private-term", audit.inspect_file(path, raw, [probe.upper()]))
+            self.assertEqual(audit.inspect_file(path, raw, ["absent-probe-for-audit"]), [])
         self.assertEqual(audit.inspect_file("data/secret.txt", b"ok"), ["unexpected-file"])
         self.assertTrue(audit.inspect_file("assets/kinet.ico", b"unknown"))
         icon = audit.ROOT / "assets" / "kinet.ico"
