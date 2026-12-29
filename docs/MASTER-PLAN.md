@@ -122,3 +122,5 @@ K38 · Validate the offline editable climate tool and detached receiver before c
 K39 · Integrate observation review into portable and Windows x64 candidate slots. Require actual 0.10 rollback, independent download verification and recovery after closing the page.
 
 K40 · Publish the offline observation workflow with consistent packages, bilingual website and independent recovery checks. Preserve the 0.10 exchange and evidence.
+
+K41 · Develop a [read-only tabletop source timeline](DESK.md). Keep exact rows, receipts and hidden future context separate from the per-decision feature projection.

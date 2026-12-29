@@ -100,3 +100,5 @@ K38 · Use a separate browser implementation with integer micro-units. Python in
 K39 · Import a saved quality report only as a proposed scalar mapping. Recompute every byte with the original CSV and fixed template before rendering. Keep the research SDK profile unchanged.
 
 K40 · The main application owns observations. Keep the 0.10 research format narrow. Verify downloaded report bytes from the original CSV and independently reviewed mapping before acceptance.
+
+K41 · Use one bounded raw JSONL stream per domain plus a distinct confirmation file. Restrict capture intervals to one half-open bin and require confirmation by its end. No previous-window reuse. Keep 0.10 and 0.11 interfaces independent.

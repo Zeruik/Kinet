@@ -1,7 +1,7 @@
 name: Kinet cross-platform verification
 on:
   push:
-    branches: [main, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream, development/inbox-candidate, development/senml, development/senml-candidate, development/causal-handoff, development/clock-window, development/clock-arm, development/clock-release, development/clock-prefix, development/clock-roll, development/clock-recovery, development/history-release, development/window-reader, development/replay-receipts, development/local-consumer, development/consumer-release, development/interval-match, development/pair-policy, development/pair-release, development/research-handoff, development/research-manifest, development/exchange-release, development/observation-workflow, development/observation-candidate, development/observation-release]
+    branches: [main, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream, development/inbox-candidate, development/senml, development/senml-candidate, development/causal-handoff, development/clock-window, development/clock-arm, development/clock-release, development/clock-prefix, development/clock-roll, development/clock-recovery, development/history-release, development/window-reader, development/replay-receipts, development/local-consumer, development/consumer-release, development/interval-match, development/pair-policy, development/pair-release, development/research-handoff, development/research-manifest, development/exchange-release, development/observation-workflow, development/observation-candidate, development/observation-release, development/desk-timeline]
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,6 +24,26 @@ jobs:
           git fetch --quiet --depth=1 --no-tags https://github.com/Zeruik/Kinet.git "$GITHUB_SHA"
           git checkout --quiet --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Replay independent tabletop sources and verify legacy boundaries
+        if: github.ref == 'refs/heads/development/desk-timeline'
+        shell: bash
+        run: |
+          set -euo pipefail
+          interpreter=python3
+          if [ "$RUNNER_OS" = Windows ]; then interpreter=python; fi
+          echo "$GITHUB_SHA $RUNNER_OS $RUNNER_ARCH"
+          "$interpreter" -I -S -B -c "import sysconfig; print('Python platform',sysconfig.get_platform())"
+          mkdir -p .work
+          base=https://github.com/Zeruik/Kinet/releases/download
+          curl --proto '=https' --proto-redir '=https' -fsSL --max-time 90 "$base/v0.10.0/kinet-0.10.0-sdk.zip" -o .work/sdk.zip
+          curl --proto '=https' --proto-redir '=https' -fsSL --max-time 90 "$base/v0.11.0/kinet-0.11.0.pyz" -o .work/app.pyz
+          "$interpreter" -I -S -B -X utf8 tools/desk_trial.py .work/desk .work/app.pyz .work/sdk.zip
+          if [ "$RUNNER_ARCH" = X64 ]; then
+            export KINET_PYTHON="$("$interpreter" -I -S -B -c 'import sys;print(sys.executable)')"
+            export KINET_DESK=.work/desk/review
+            if [ "$RUNNER_OS" = Windows ]; then export KINET_BROWSER="$(cygpath -m "$PROGRAMFILES")/Google/Chrome/Application/chrome.exe"; else export KINET_BROWSER="$(command -v google-chrome)"; fi
+            node tools/ui-smoke.mjs .work/app.pyz desk
+          fi
       - name: Validate mapped climate observations with released Kinet 0.10.0
         if: github.ref == 'refs/heads/development/observation-workflow'
         shell: bash
@@ -260,7 +280,7 @@ jobs:
           "$interpreter" -I -S -B tools/inbox_stream_trial.py ".work/installed package/kinet.pyz"
           "$interpreter" -I -S -B dist/install.py --target ".work/installed package" --uninstall
       - name: Linux CLI and installation, Chromium on x64
-        if: runner.os == 'Linux' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml' && github.ref != 'refs/heads/development/causal-handoff' && github.ref != 'refs/heads/development/clock-window' && github.ref != 'refs/heads/development/clock-arm' && github.ref != 'refs/heads/development/clock-prefix' && github.ref != 'refs/heads/development/clock-roll' && github.ref != 'refs/heads/development/clock-recovery' && github.ref != 'refs/heads/development/window-reader' && github.ref != 'refs/heads/development/replay-receipts' && github.ref != 'refs/heads/development/local-consumer' && github.ref != 'refs/heads/development/interval-match' && github.ref != 'refs/heads/development/pair-policy' && github.ref != 'refs/heads/development/research-handoff' && github.ref != 'refs/heads/development/research-manifest' && github.ref != 'refs/heads/development/observation-workflow' && github.ref != 'refs/heads/development/observation-candidate'
+        if: runner.os == 'Linux' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml' && github.ref != 'refs/heads/development/causal-handoff' && github.ref != 'refs/heads/development/clock-window' && github.ref != 'refs/heads/development/clock-arm' && github.ref != 'refs/heads/development/clock-prefix' && github.ref != 'refs/heads/development/clock-roll' && github.ref != 'refs/heads/development/clock-recovery' && github.ref != 'refs/heads/development/window-reader' && github.ref != 'refs/heads/development/replay-receipts' && github.ref != 'refs/heads/development/local-consumer' && github.ref != 'refs/heads/development/interval-match' && github.ref != 'refs/heads/development/pair-policy' && github.ref != 'refs/heads/development/research-handoff' && github.ref != 'refs/heads/development/research-manifest' && github.ref != 'refs/heads/development/observation-workflow' && github.ref != 'refs/heads/development/desk-timeline' && github.ref != 'refs/heads/development/observation-candidate'
         shell: bash
         run: |
           set -euo pipefail
@@ -316,7 +336,7 @@ jobs:
           python3 -I -S -B dist/install.py --uninstall --target ".work/installed package"
           test -f .work/demo/recording.json
       - name: Windows CLI, install and real Chromium session
-        if: runner.os == 'Windows' && runner.arch == 'X64' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml' && github.ref != 'refs/heads/development/causal-handoff' && github.ref != 'refs/heads/development/clock-window' && github.ref != 'refs/heads/development/clock-arm' && github.ref != 'refs/heads/development/clock-prefix' && github.ref != 'refs/heads/development/clock-roll' && github.ref != 'refs/heads/development/clock-recovery' && github.ref != 'refs/heads/development/window-reader' && github.ref != 'refs/heads/development/replay-receipts' && github.ref != 'refs/heads/development/local-consumer' && github.ref != 'refs/heads/development/interval-match' && github.ref != 'refs/heads/development/pair-policy' && github.ref != 'refs/heads/development/research-handoff' && github.ref != 'refs/heads/development/research-manifest' && github.ref != 'refs/heads/development/observation-workflow' && github.ref != 'refs/heads/development/observation-candidate'
+        if: runner.os == 'Windows' && runner.arch == 'X64' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml' && github.ref != 'refs/heads/development/causal-handoff' && github.ref != 'refs/heads/development/clock-window' && github.ref != 'refs/heads/development/clock-arm' && github.ref != 'refs/heads/development/clock-prefix' && github.ref != 'refs/heads/development/clock-roll' && github.ref != 'refs/heads/development/clock-recovery' && github.ref != 'refs/heads/development/window-reader' && github.ref != 'refs/heads/development/replay-receipts' && github.ref != 'refs/heads/development/local-consumer' && github.ref != 'refs/heads/development/interval-match' && github.ref != 'refs/heads/development/pair-policy' && github.ref != 'refs/heads/development/research-handoff' && github.ref != 'refs/heads/development/research-manifest' && github.ref != 'refs/heads/development/observation-workflow' && github.ref != 'refs/heads/development/desk-timeline' && github.ref != 'refs/heads/development/observation-candidate'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'

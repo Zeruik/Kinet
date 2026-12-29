@@ -248,6 +248,7 @@ try{
   if(mode==="brand")await brand();
   else if(mode==="site")await site();
   else if(mode==="observations")await observations();
+  else if(mode==="desk")await desk();
   else if(mode==="quality"){
     await enterEnglish();
     const input=path.resolve("examples/figure-eight.csv");
@@ -367,7 +368,7 @@ try{
     await click("#archive-open");await click("#run-query");await shot("second-run");await click("#close");
   }
   if(mode==="profile")await profileUI();
-  if(mode!=="brand"&&mode!=="site"&&mode!=="observations"){
+  if(mode!=="brand"&&mode!=="site"&&mode!=="observations"&&mode!=="desk"){
     await click("#brand");await click("#stop-session");await click("#cancel");
     assert.equal(await visible("#streams .stream"),true);
     await click("#brand");await click("#stop-session");await click("#confirm-stop");
@@ -717,5 +718,42 @@ async function observations(){
   await noOverflow();await resize(390,844);await noOverflow();await shot("restored");
   out("Restored after closing, refused wrong CSV and retained previous, corrected CSV accepted");
   out("Imported, remapped, three downloads matched Python, two failures retained previous report");
+  await closeOnError();
+}
+
+async function desk(){
+  const dir=path.resolve(env.KINET_DESK);
+  const audit=JSON.parse(await fs.readFile(path.join(dir,"audit.json"),"utf8"));
+  await send("Page.navigate",{url:pathToFileURL(path.join(dir,"timeline.html")).href});
+  await wait(()=>visible("#light0"),"desk timeline");
+  assert.equal(await text("#light0"),"2 / 3");
+  assert.ok((await text("#gaps")).includes("#2–2"));
+  await click("#light0");await click("#row2");
+  assert.ok((await text("#detail")).includes("采集区间跨界"));
+  await click("#lang");
+  await click("#light1");
+  const r=audit.rows.find(x=>x.reason==="late");
+  for(const str of ["late",r.row_sha256,r.proof_sha256,"2001",audit.windows[1].sha256])
+    assert.ok((await text("#detail")).includes(str));
+  await upload("#raw",path.resolve(dir,"../future/light.jsonl"));
+  await wait(async()=> (await text("#status")).includes("not verified"),"changed stream rejected");
+  assert.equal(await text("#preview"),"");
+  await upload("#raw",path.resolve(dir,"../sources/light.jsonl"));
+  await wait(async()=> (await text("#status")).includes("matched"),"original row verified");
+  assert.deepEqual(JSON.parse(await text("#preview")),r.record);
+  await shot("late");
+  await click("#mass1");
+  assert.ok((await text("#detail")).includes("unknown confirmation"));
+  assert.equal(await text("#surface1"),"0 / 1");
+  await click("#mass2");
+  assert.ok((await text("#detail")).includes("E1 / seq 0"));
+  await click("#w4");
+  assert.ok((await text("#nothing")).includes("Nothing filled"));
+  assert.equal(await visible("#detail"),false);
+  await click("#all");
+  assert.equal(await dom("document.querySelectorAll('#rows button').length"),14);
+  await click("#binding");
+  assert.ok((await text("#pins")).includes(audit.plan_sha256));
+  await resize(390,844);await noOverflow();await shot("trace");
   await closeOnError();
 }
