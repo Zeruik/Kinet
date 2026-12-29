@@ -74,3 +74,5 @@
 K26 · Inspect always replays the sealed catalog. Only a digest matching the immediate predecessor permits suffix recovery. Unrecognized bytes may belong to another archive. No automatic cleanup or replacement.
 
 K27 · Use a pinned checkpoint at one exact decision. Delivery evidence ordering cannot authorize earlier replay because the clock anchors may have been observed later.
+
+K28 · Single-cut replay accepted the last empty decision in isolation. Keep that behavior for independent reads. Continuous mode requires an ordered predecessor. Validation alone cannot confirm business completion or prevent simultaneous rollback of both cursor and pin.

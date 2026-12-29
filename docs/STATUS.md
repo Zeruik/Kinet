@@ -76,3 +76,5 @@ K25 · Windows 固定 4500 条合成输入，非空窗口 10 条、空尾 8 条�
 K26 · 0.7.0 candidate. Windows x64 upgrade from 0.6.0, migration, rollback and removal retained the synthetic original. Check CI at the exact tag for hosted results. No physical power-loss or ARM GUI claims.
 
 K27 · Synthetic CLI trial on Windows x64 returned 9/10/0 features. Changed future input preserved the early bytes. Hosted checks are recorded separately.
+
+K28 · Local pinned 0.7.0 CLI and Python SDK to Node and back produced 9/10/0/7. Three duplicate suppressions, 13 Node rejections, one mismatched Python receipt refused. Source trial only. No new package.

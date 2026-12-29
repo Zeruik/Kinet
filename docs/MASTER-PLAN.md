@@ -96,3 +96,5 @@ K25 · [持续非空尾段与索引恢复](CLOCK-RECOVERY.md) 要求完整原始
 K26 · Integrate prefix, rolling checkpoints and full archive inspection. Gate release on matching installed CLI restores, old data retention, four full suites and verified assets.
 
 K27 · Exercise a standalone Node reader of pinned public 0.7.0 windows across hosted targets.
+
+K28 · Bind successive decisions to independently retained checkpoint pins and the last committed consumer receipt. Require gap, retry, divergence, restart and future-change controls.

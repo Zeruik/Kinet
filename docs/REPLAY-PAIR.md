@@ -30,3 +30,5 @@ console.table(window.rows.map(({stream,n,predictor_visible_ns,evidence_known_ns}
 - source_ns belongs to its device. capture_ns, ready_ns and upstream_visible_ns are closed reference intervals. The latest capture must precede or equal reception, reception must precede or equal the earliest ready time. Ready and upstream visibility use the same monotonic processor clock. Their intervals may overlap. The upper visibility bound cannot exceed either delivery or evidence time. Both must be known by decision. Maximum age uses the earliest capture and is 35 ms for IMU and 180 ms for vision.
 - 合成样例在 3200、3240、3440 毫秒分别得到 9、10、0 行。首窗 IMU 37 在 3189 毫秒交付，3195 毫秒才有证明。38 缺证据，生产端排除。消费者无法从空窗判断是断流、过期或缺证，不得补零。索引内交付时间为空、跨界、重复、身份或摘要错误均拒绝整个输入。只改第二段的一个值，第一窗输出逐字节不变。
 - Benchmark measures 100 warm in-memory SDK calls after 10 warm-ups including hashing, parsing, validation and sorting. Process peak RSS includes Node. CLI startup, storage, recovery and streaming latency are outside these timings. Synthetic only. No hardware or external application certification.
+
+K28 · [Continuous decisions and validation receipts / 连续窗口与回执](REPLAY-SEQUENCE.md)

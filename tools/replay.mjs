@@ -22,7 +22,7 @@ const pin = x => typeof x === 'string' && /^[a-f0-9]{64}$/.test(x)
 const interval = a => Array.isArray(a) && a.length === 2 && a.every(tick) && a[0] <= a[1]
 const anchors = a => Array.isArray(a) && a.length >= 2 && a.every(label) && new Set(a).size === a.length
 
-export function replay(bytes, expected) {
+function checked(bytes, expected) {
   fields(expected, 'sha256 run_id seq predictor reference epoch as_of_ns')
   requireThat(Buffer.isBuffer(bytes) && bytes.length <= limit && pin(expected.sha256) &&
     createHash('sha256').update(bytes).digest('hex') === expected.sha256, 'checkpoint digest mismatch')
@@ -75,16 +75,74 @@ export function replay(bytes, expected) {
       now - c[0] <= profiles[r.stream].ttl, 'uncertain order, expired or future feature')
   }
   // Emit only after the entire cut passes. Never reinterpret a later cut at an earlier time.
-  return {...w, schema: 'kinet.replay-pair/1', checkpoint_sha256: expected.sha256,
+  const window = {...w, schema: 'kinet.replay-pair/1', checkpoint_sha256: expected.sha256,
     rows: w.rows.map(r => ({...r, delivery_evidence_ns: Math.max(r.evidence_known_ns, r.predictor_visible_ns)}))
       .sort((a,b) => a.delivery_evidence_ns - b.delivery_evidence_ns || (a.stream === b.stream ? a.n - b.n : a.stream < b.stream ? -1 : 1))}
+  return {state, window}
 }
 
-function readFile(path) {
+export function replay(bytes, expected) {
+  return checked(bytes, expected).window
+}
+
+const hash = bytes => createHash('sha256').update(bytes).digest('hex')
+const receiptSchema = 'kinet.replay-receipt/1'
+
+// A receipt confirms validation only. Callers commit it with their own output.
+export function advance(bytes, expected, prior = null) {
+  const {state, window} = checked(bytes, expected)
+  const receipt = {schema: receiptSchema, index: state.index, as_of_ns: window.as_of_ns,
+    identity: state.identity, high: state.high, checkpoint_sha256: expected.sha256,
+    previous: state.previous, inbox_receipt: state.receipt, proof_sha256: state.proof_sha256,
+    count: window.rows.length}
+  const result = {schema: 'kinet.replay-step/1', status: 'accepted', receipt, window}
+  if (prior === null) {
+    requireThat(state.index === 1, 'gap')
+    return result
+  }
+  fields(prior, 'bytes sha256')
+  requireThat(Buffer.isBuffer(prior.bytes) && prior.bytes.length <= 65536 && pin(prior.sha256) &&
+    hash(prior.bytes) === prior.sha256, 'cursor digest mismatch')
+  const last = JSON.parse(new TextDecoder('utf-8', {fatal: true}).decode(prior.bytes))
+  fields(last, Object.keys(receipt).join(' '))
+  requireThat(last.schema === receiptSchema && tick(last.index) && last.index > 0 &&
+    tick(last.as_of_ns) && pin(last.checkpoint_sha256) && pin(last.inbox_receipt) &&
+    pin(last.proof_sha256) && tick(last.count) && last.count <= 4096 &&
+    (last.index === 1 ? last.previous === null : pin(last.previous)), 'invalid cursor')
+  requireThat(same(last.identity, state.identity), 'source mismatch')
+  if (state.index === last.index) {
+    requireThat(same(receipt, last), 'conflicting replay')
+    return {...result, status: 'duplicate', window: null}
+  }
+  requireThat(state.index > last.index, 'late')
+  requireThat(state.index === last.index + 1, 'gap')
+  requireThat(last.checkpoint_sha256 === state.previous && window.as_of_ns > last.as_of_ns,
+    'broken chain')
+  requireThat(last.high && typeof last.high === 'object' && !Array.isArray(last.high))
+  for (const [stream, old] of Object.entries(last.high)) {
+    const next = state.high[stream]
+    requireThat(Object.hasOwn(profiles, stream) && Array.isArray(old) && old.length === 2 &&
+      old.every(tick) && next && (same(old, next) || (next[0] > old[0] && next[1] > old[1])),
+      'source reset')
+  }
+  for (const row of window.rows) {
+    const old = last.high[row.stream]
+    if (row.segment === state.index) {
+      requireThat(row.predictor_visible_ns > last.as_of_ns &&
+        (!old || (row.n > old[0] && row.source_ns > old[1])), 'backdated delivery')
+    } else {
+      requireThat(old && row.n <= old[0] && row.source_ns <= old[1] &&
+        row.delivery_evidence_ns <= last.as_of_ns, 'invalid carry')
+    }
+  }
+  return result
+}
+
+function readFile(path, bound = limit) {
   const fd = openSync(path, 'r')
   try {
     const stat = fstatSync(fd)
-    requireThat(stat.isFile() && stat.size <= limit)
+    requireThat(stat.isFile() && stat.size <= bound)
     const data = Buffer.alloc(stat.size)
     let pos = 0
     while (pos < data.length) {
@@ -101,14 +159,17 @@ function readFile(path) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   try {
-    const [path, sha256, run_id, seq, predictor, reference, epoch, cut] = process.argv.slice(2)
-    requireThat(process.argv.length === 10 && [epoch, cut].every(x => /^(0|[1-9][0-9]*)$/.test(x)),
+    const step = process.argv[2] === '--advance'
+    const args = process.argv.slice(step ? 3 : 2)
+    const [path, sha256, run_id, seq, predictor, reference, epoch, cut, cursor, digest] = args
+    requireThat((args.length === 8 || (step && args.length === 10)) && [epoch, cut].every(x => /^(0|[1-9][0-9]*)$/.test(x)),
       'expected FILE SHA256 RUN SEQ PREDICTOR REFERENCE EPOCH AS_OF_NS')
-    const result = replay(readFile(path), {sha256, run_id, seq, predictor, reference,
-      epoch: Number(epoch), as_of_ns: Number(cut)})
+    const expected = {sha256, run_id, seq, predictor, reference, epoch: Number(epoch), as_of_ns: Number(cut)}
+    const prior = args.length === 10 ? {bytes: readFile(cursor, 65536), sha256: digest} : null
+    const result = step ? advance(readFile(path), expected, prior) : replay(readFile(path), expected)
     console.log(JSON.stringify(result))
   } catch {
-    console.error('Rejected checkpoint. Check digest, source, decision and supported fields.')
+    console.error('Rejected checkpoint. Check digest, source, decision, sequence and prior receipt.')
     process.exitCode = 1
   }
 }
