@@ -86,3 +86,5 @@ K30 · 0.8.0 candidate. Native 0.7.0 upgrade, migration, rollback and removal re
 K31 · Source branch. Local 0.8.0 producer test 125/40 Hz. Python and Node agree across 14 combinations and preserve 28 fixture files. No hardware, timing speed or model claims.
 
 K31 · Run 52430454996 passed semantic checks but Python ended Windows output with CRLF. Replacing that terminator alone reproduced the Linux digest. Emit UTF-8 with a fixed LF and pin both CLI sample hashes independently.
+
+K32 · [Policy trial](PAIR-POLICY.md) on Windows x64 verified 96 records, 13 refusals and 108 unchanged files. Initial audit harness indexed the script instead of the operation. Corrected the offset and separated ten age exclusions from three evidence gaps. A changed second segment changes the later pair only. No packaged release.

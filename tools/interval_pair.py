@@ -24,6 +24,10 @@ def match(root, catalog, *, catalog_sha256, as_of_ns, max_skew_ns):
     if type(max_skew_ns) is not int or not 0 <= max_skew_ns <= 2**53-1:
         raise ValueError("invalid maximum skew")
     w, state = clock_window.recover(root, catalog, catalog_sha256=catalog_sha256, as_of_ns=as_of_ns)
+    return _select(w, state, max_skew_ns)
+
+
+def _select(w, state, max_skew_ns):
     streams = json.loads(state)["identity"]["streams"]
     if set(streams) != set(UNITS) or any(
             s["units"] != UNITS[key] or s["frame"] != "world_xy" for key, s in streams.items()):

@@ -51,3 +51,5 @@ Only matched yields pair. Candidate counters and latest_skew_ns are diagnostics.
 在合成 125 Hz IMU 和 40 Hz 视觉流中，5200 ms 决策的最新两条采样相差 16.765047–17.234953 ms。保持视觉 7 不变，选择 IMU 22 的间隔为 0.766571–1.233429 ms。2 ms 可通过，1 ms 不确定。IMU 22 在 5180 ms 交付，5199 ms 才获知证据。证据未知或晚于决策 1 ns 时排除该行。此时 2 ms 无匹配，8 ms 可选择真实存在的 IMU 21。只改下一段数值，首窗在每种语言中逐字节不变。跨语言比较解析后的 JSON，字段顺序和空白可以不同。这些数据只说明此样例的时间匹配，不衡量速度或模型精度。
 
 Both CLIs emit UTF-8 JSON with one final LF. The fixture checks byte stability per implementation across platforms. The two languages use distinct JSON formatting. Compare parsed fields between them.
+
+See [versioned pairing and audit](PAIR-POLICY.md) for evidence margins and fixed-denominator coverage.

@@ -5,7 +5,11 @@ import {pathToFileURL} from 'node:url'
 
 export function match(bytes, expected, tolerance) {
   if (!Number.isSafeInteger(tolerance) || tolerance < 0) throw new Error('invalid tolerance')
-  const w = replay(bytes, expected)
+  return selectPair(replay(bytes, expected), tolerance)
+}
+
+// Internal selection over rows that have already passed replay validation.
+export function selectPair(w, tolerance) {
   const {run_id, seq, reference, epoch, predictor, as_of_ns, checkpoint_sha256} = w
   const report = {schema: 'kinet.interval-pair/1', run_id, seq, reference, epoch, predictor,
     as_of_ns, checkpoint_sha256, max_skew_ns: tolerance, counts: {imu: 0, vision: 0},
