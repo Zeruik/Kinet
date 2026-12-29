@@ -1,4 +1,4 @@
-"""Assemble the audited 0.6.0 asset set from a completed native build."""
+"""Assemble the audited 0.7.0 asset set from a completed native build."""
 
 from __future__ import annotations
 

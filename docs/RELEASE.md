@@ -1,4 +1,4 @@
-# Kinet 0.6.0 · 发布检查表 / Release checklist
+# Kinet 0.7.0 · 发布检查表 / Release checklist
 
 **Ownership.** Original work belongs to TechABJ, an individual. The only published
 contact address is zeruik@qq.com. Preserve upstream copyright, license files and
@@ -47,3 +47,5 @@ For 0.2.3 preserve 0.2.2, verify both old-reader paths, the receipt trial, inter
 0.5.0 · Check the timing digest on all three predictor paths, the independent Node exchange, older reader, version switch and rollback. Preserve the 0.4.0 release. Verify both automatic source archives, all eight unsigned assets, CycloneDX, notices, and anonymous installations.
 
 0.6.0 · Check the four hosted CLI platforms against one revision, the x64 browser runs, clock trial and 0.5.0 rollback. Verify source archives and all eight unsigned assets.
+
+0.7.0 · Require full tests on four hosted targets, installed history CLI, 0.6.0 upgrade and rollback, source archives, SBOM and anonymous verification of eight assets.

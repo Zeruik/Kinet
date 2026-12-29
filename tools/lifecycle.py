@@ -1,4 +1,4 @@
-"""Kinet 0.6.0 offline release manager. No network, package manager or system registration."""
+"""Kinet 0.7.0 offline release manager. No network, package manager or system registration."""
 
 from __future__ import annotations
 
@@ -19,16 +19,18 @@ import sysconfig
 import tempfile
 from zipfile import BadZipFile, ZIP_DEFLATED, ZIP_STORED, ZipFile
 
-VERSION = "0.6.0"
+VERSION = "0.7.0"
 SCHEMA = "kinet.install/1"
 MIB = 1024 * 1024
 LIMIT = 64 * MIB
 HEX = re.compile(r"[0-9a-f]{64}")
-SLOT = re.compile(r"0\.(?:1\.0|2\.[0123]|[3456]\.0)(?:-windows-x64)?")
-ARCHIVE = re.compile(r"kinet-(0\.(?:1\.0|2\.[0123]|[3456]\.0))-(portable|windows-x64)\.zip")
+SLOT = re.compile(r"0\.(?:1\.0|2\.[0123]|[34567]\.0)(?:-windows-x64)?")
+ARCHIVE = re.compile(r"kinet-(0\.(?:1\.0|2\.[0123]|[34567]\.0))-(portable|windows-x64)\.zip")
 # Historical assets and the embedded runtime are immutable. New releases need
 # their own independently reviewed digest, supplied by the operator.
 PINS = {
+    "0.6.0": "13f8f8efd2f947bedbf4190dd384b1dd0e1501fb81678736f781400734758625",
+    "0.6.0-windows-x64": "8a1f0be854a9d884c1b10bbee949e6f79604dd529effbc7f854b205ef6d571bb",
     "0.5.0": "94a38d37ddc6e4bb69510f3cb76922b8cdede9eb9d020bb7d732d4312d0148ca",
     "0.5.0-windows-x64": "cd63a9e6ae1dcc764b38702b07c149fd8e7e134a1a28bb5025542e76762fe882",
     "0.4.0": "b4ec7b18806b7007486983331e0fb77926687433895a3097898d9d211af32521",
@@ -187,7 +189,7 @@ def review(archive: Path, *, checksums: Path | None = None, digest: str | None =
     """Verify one explicitly trusted archive. No code execution or filesystem writes."""
     archive = _path(archive)
     match = ARCHIVE.fullmatch(archive.name)
-    _check(match, "expected a Kinet 0.1.0, 0.2.0, 0.2.1, 0.2.2, 0.2.3, 0.3.0, 0.4.0, 0.5.0 or 0.6.0 portable or Windows x64 ZIP")
+    _check(match, "expected a Kinet 0.1.0, 0.2.0, 0.2.1, 0.2.2, 0.2.3, 0.3.0, 0.4.0, 0.5.0, 0.6.0 or 0.7.0 portable or Windows x64 ZIP")
     version, kind = match.groups()
     native = kind == "windows-x64"
     slot = version + ("-windows-x64" if native else "")

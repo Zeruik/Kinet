@@ -217,3 +217,5 @@ Windows 已安装包实测 12 条合成测量，2 条交付未知未进入预测
 ## 0.6.0 · Cross-clock windows
 
 [Clock example](CLOCK-WINDOW.md) · [Prior targeted matrix](PLATFORMS.md). The full workflow binds each revision to its portable checksums and synthetic window. Windows x64 standalone verified 8020 events, 1210 frames and nine demo files. Native ARM64 GUI and physical clock calibration remain open.
+
+K26 · Run tools/history_trial.py with the generated even directory and an installed kinet.pyz. Checks truncated cache rejection, existing destination protection, earlier decision recovery and full vs resumed byte equality. Use a fresh trial directory each time.

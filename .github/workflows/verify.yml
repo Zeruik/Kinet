@@ -1,7 +1,7 @@
 name: Kinet cross-platform verification
 on:
   push:
-    branches: [main, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream, development/inbox-candidate, development/senml, development/senml-candidate, development/causal-handoff, development/clock-window, development/clock-arm, development/clock-release, development/clock-prefix, development/clock-roll, development/clock-recovery]
+    branches: [main, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream, development/inbox-candidate, development/senml, development/senml-candidate, development/causal-handoff, development/clock-window, development/clock-arm, development/clock-release, development/clock-prefix, development/clock-roll, development/clock-recovery, development/history-release]
   workflow_dispatch:
 permissions:
   contents: read
@@ -73,7 +73,7 @@ jobs:
           "$interpreter" -B -S -m unittest -q tests.test_clock_prefix tests.test_clock_window tests.test_inbox tests.test_clocks
           "$interpreter" -B -S -X utf8 examples/clock_prefix.py ".work/clock gap" .work/old.pyz
       - name: Complete regression and cross-clock upgrade
-        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/development/clock-release' || github.ref == 'refs/heads/development/senml-candidate' || github.ref == 'refs/heads/development/checkpoints' || github.ref == 'refs/heads/development/online-gate' || github.ref == 'refs/heads/development/delivery-inbox'
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/development/history-release' || github.ref == 'refs/heads/development/clock-release' || github.ref == 'refs/heads/development/senml-candidate' || github.ref == 'refs/heads/development/checkpoints' || github.ref == 'refs/heads/development/online-gate' || github.ref == 'refs/heads/development/delivery-inbox'
         shell: bash
         run: |
           set -euo pipefail
@@ -82,13 +82,18 @@ jobs:
           echo "$GITHUB_SHA $RUNNER_OS $RUNNER_ARCH"
           "$interpreter" -I -S -B -c "import sysconfig,platform; print('Python platform',sysconfig.get_platform(),platform.machine())"
           mkdir -p .work
-          for file in kinet-0.5.0-portable.zip kinet-0.5.0-demo.zip kinet-0.5.0.pyz; do
-            curl --proto '=https' --proto-redir '=https' -fsSL --max-time 90 "https://github.com/Zeruik/Kinet/releases/download/v0.5.0/$file" -o ".work/$file"
+          for file in kinet-0.6.0-portable.zip kinet-0.6.0-demo.zip kinet-0.6.0.pyz; do
+            curl --proto '=https' --proto-redir '=https' -fsSL --max-time 90 "https://github.com/Zeruik/Kinet/releases/download/v0.6.0/$file" -o ".work/$file"
           done
+          curl --proto '=https' --proto-redir '=https' -fsSL --max-time 90 https://github.com/Zeruik/Kinet/releases/download/v0.5.0/kinet-0.5.0.pyz -o .work/kinet-0.5.0.pyz
           KINET_HANDOFF_READER=.work/kinet-0.5.0.pyz "$interpreter" -B -m unittest discover -s tests -q
           "$interpreter" -I -S -B tools/build.py
-          "$interpreter" -I -S -B -X utf8 tools/clock_trial.py .work/clock .work/kinet-0.5.0-portable.zip dist
-      - name: Check clock uncertainty and portable upgrade from the published 0.5.0 demo
+          "$interpreter" -I -S -B -X utf8 tools/clock_trial.py .work/clock .work/kinet-0.6.0-portable.zip dist
+          "$interpreter" -I -S -B tools/recovery_trial.py .work/history .work/kinet-0.6.0.pyz
+          "$interpreter" -I -S -B dist/install.py --target .work/separate
+          "$interpreter" -I -S -B tools/history_trial.py .work/history/even .work/separate/kinet.pyz
+          "$interpreter" -I -S -B dist/install.py --target .work/separate --uninstall
+      - name: Check clock uncertainty and portable upgrade from the published 0.6.0 demo
         if: github.ref == 'refs/heads/development/clock-window' || github.ref == 'refs/heads/development/clock-arm'
         shell: bash
         run: |
@@ -99,10 +104,10 @@ jobs:
           "$interpreter" -B -S -m unittest -q tests.test_clock_window tests.test_clocks tests.test_core tests.test_journal tests.test_packaging tests.test_lifecycle
           "$interpreter" -I -S -B tools/build.py
           mkdir -p .work
-          for archive in kinet-0.5.0-portable.zip kinet-0.5.0-demo.zip; do
-            curl --proto '=https' --proto-redir '=https' -fsSL --max-time 90 "https://github.com/Zeruik/Kinet/releases/download/v0.5.0/$archive" -o ".work/$archive"
+          for archive in kinet-0.6.0-portable.zip kinet-0.6.0-demo.zip; do
+            curl --proto '=https' --proto-redir '=https' -fsSL --max-time 90 "https://github.com/Zeruik/Kinet/releases/download/v0.6.0/$archive" -o ".work/$archive"
           done
-          "$interpreter" -I -S -B -X utf8 tools/clock_trial.py .work/clock .work/kinet-0.5.0-portable.zip dist
+          "$interpreter" -I -S -B -X utf8 tools/clock_trial.py .work/clock .work/kinet-0.6.0-portable.zip dist
       - name: Replay synthetic visual handoff with the pinned public reader
         if: github.ref == 'refs/heads/development/causal-handoff'
         shell: bash
@@ -162,14 +167,14 @@ jobs:
           manager=(python3 -I -S -B tools/lifecycle.py --root .work/slots)
           "${manager[@]}" install "$old" --sha256 "$pin" --activate
           "${manager[@]}" run -- demo -o .work/previous
-          "${manager[@]}" install dist/kinet-0.6.0-portable.zip --checksums dist/SHA256SUMS --activate
+          "${manager[@]}" install dist/kinet-0.7.0-portable.zip --checksums dist/SHA256SUMS --activate
           "${manager[@]}" migrate .work/previous --name retained
           python3 -I -S -B tools/queue_trial.py .work/slots/programs/0.4.0/kinet.pyz ".work/installed package/kinet.pyz"
           python3 -I -S -B tools/senml_trial.py ".work/installed package/kinet.pyz" .work/slots/programs/0.4.0/kinet.pyz
           node tools/senml_peer.mjs python3 ".work/installed package/kinet.pyz"
           "${manager[@]}" rollback
           test "$("${manager[@]}" run -- --version)" = "Kinet 0.4.0"
-          "${manager[@]}" uninstall 0.6.0
+          "${manager[@]}" uninstall 0.7.0
           "${manager[@]}" uninstall 0.4.0 --deactivate
           cmp .work/previous/recording.json .work/slots/data/retained/recording.json
           python3 -I -S -B tools/stop_trial.py ".work/installed package/kinet.pyz" .work/forced

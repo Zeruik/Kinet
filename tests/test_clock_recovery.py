@@ -38,6 +38,23 @@ class Recovery(unittest.TestCase):
         opts = dict(catalog_sha256=digest(data), as_of_ns=(3000 + 40 * count) * MS, resume=prior)
         return clock_window.recover(self.root, data, **dict(opts, **changes))[1]
 
+    def test_read_only_inspection(self):
+        data = raw(dict(schema="kinet.clock-catalog/1", seq="first", epoch=0,
+                        predictor="pose", segments=self.entries))
+        def inspect(candidate):
+            return clock_window.inspect_history(self.root, data, catalog_sha256=digest(data),
+                                                as_of_ns=3120 * MS, candidate=candidate)
+        for item, role in zip([*self.states, None, b"bad"],
+                              ["historical", "predecessor", "current", "not-supplied", "unrecognized"]):
+            result = inspect(item)
+            self.assertEqual(result["role"], role)
+            self.assertEqual(result["can_resume"], role == "predecessor")
+            self.assertEqual(result["checkpoint_sha256"], digest(self.states[-1]))
+            self.assertNotIn("rows", result)
+        (self.root / "proof-0000.json").write_bytes(b"broken")
+        with self.assertRaisesRegex(ValueError, "digest"):
+            inspect(self.states[1])
+
     def test_stale_and_damaged_checkpoint(self):
         for bad in (self.states[0], self.states[1][:-1], self.states[2]):
             with self.assertRaisesRegex(ValueError, "Stale"):

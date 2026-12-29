@@ -117,6 +117,12 @@ def register(sub):
 
     clock = sub.add_parser("clock", help="estimate clock uncertainty from prior sync anchors")
     actions = clock.add_subparsers(dest="operation", required=True)
+    cmd = actions.add_parser("inspect", help="verify originals and classify an optional cache file")
+    cmd.add_argument("path", type=Path, help="directory of numbered inboxes and proofs")
+    cmd.add_argument("--catalog", type=Path, required=True)
+    cmd.add_argument("--catalog-sha256", required=True)
+    cmd.add_argument("--as-of-ns", type=int, required=True)
+    cmd.add_argument("--candidate", type=Path, help="one derived checkpoint to compare")
     cmd = actions.add_parser("recover", help="rebuild a pinned chain or verify its final segment")
     cmd.add_argument("path", type=Path, help="directory of numbered inboxes and proofs")
     cmd.add_argument("--catalog", type=Path, required=True)
@@ -303,7 +309,7 @@ def _records(handle):
 def _clock(a):
     from . import clocks
     from .cli import emit, write
-    if a.operation in ("window", "audit", "prefix", "roll", "recover"):
+    if a.operation in ("window", "audit", "prefix", "roll", "recover", "inspect"):
         from . import archive_store, clock_window
         from .cli import kind
 
@@ -313,6 +319,12 @@ def _clock(a):
             with file.open("rb") as f:
                 return f.read(limit + 1)
 
+        if a.operation == "inspect":
+            emit(clock_window.inspect_history(
+                a.path, source(a.catalog, clock_window.LIMIT), catalog_sha256=a.catalog_sha256,
+                as_of_ns=a.as_of_ns,
+                candidate=source(a.candidate, core.MAX_TEXT_BYTES) if a.candidate else None))
+            return
         if a.operation == "recover":
             from hashlib import sha256
             result, data = clock_window.recover(

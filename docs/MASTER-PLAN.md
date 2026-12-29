@@ -92,3 +92,5 @@ K23 · [跨批次可见窗口](CLOCK-PREFIX.md) 对照增量回执与完整历�
 K24 · [跨段检查点](CLOCK-ROLL.md) 源时钟、交付和证据独立核验，测试空段恢复与有界索引。
 
 K25 · [持续非空尾段与索引恢复](CLOCK-RECOVERY.md) 要求完整原始段链可重建，快捷路径只核对最后一段。
+
+K26 · Integrate prefix, rolling checkpoints and full archive inspection. Gate release on matching installed CLI restores, old data retention, four full suites and verified assets.

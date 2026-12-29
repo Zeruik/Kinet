@@ -334,3 +334,25 @@ def recover(root, catalog, *, catalog_sha256, as_of_ns, resume=None):
         if pin != entry["checkpoint_sha256"]:
             raise ValueError("Rebuilt checkpoint differs from the trusted catalog")
     return view, previous
+
+
+def inspect_history(root, catalog, *, catalog_sha256, as_of_ns, candidate=None):
+    """Check all originals before advising on one optional derived cache file."""
+    window, state = recover(root, catalog, catalog_sha256=catalog_sha256, as_of_ns=as_of_ns)
+    entries = _parse(catalog, catalog_sha256)["segments"]
+    role, digest, matched = "not-supplied", None, None
+    if candidate is not None:
+        if not isinstance(candidate, bytes) or len(candidate) > core.MAX_TEXT_BYTES:
+            raise ValueError("Expected a bounded checkpoint")
+        digest = sha256(candidate).hexdigest()
+        role = "unrecognized"
+        for i, entry in enumerate(entries):
+            if entry["checkpoint_sha256"] == digest:
+                matched = entry["as_of_ns"]
+                role = ("current" if i == len(entries) - 1 else
+                        "predecessor" if i == len(entries) - 2 else "historical")
+                break
+    return dict(schema="kinet.clock-inspection/1", catalog_sha256=catalog_sha256,
+                as_of_ns=as_of_ns, verified_segments=len(entries), count=len(window["rows"]),
+                checkpoint_sha256=sha256(state).hexdigest(), candidate_sha256=digest,
+                role=role, candidate_as_of_ns=matched, can_resume=role == "predecessor")

@@ -72,3 +72,5 @@ K23 · Windows 旧读取器实测第二批新增为零，仍有两条可用特�
 K24 · Windows 4500 条唯一交付，空段单读为零，逐段扫描和索引同为八条。首次基线重复读取证据，保留原结果及更正。跨平台结果见开发分支 CI。
 
 K25 · Windows 固定 4500 条合成输入，非空窗口 10 条、空尾 8 条。首次输入摘要对比失败，已修正分段排序与读取内存并保留历史。扩大验证见分支 CI。
+
+K26 · 0.7.0 candidate. Windows x64 upgrade from 0.6.0, migration, rollback and removal retained the synthetic original. Check CI at the exact tag for hosted results. No physical power-loss or ARM GUI claims.

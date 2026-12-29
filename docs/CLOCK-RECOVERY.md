@@ -1,6 +1,6 @@
 # 从原始段重建窗口 · Recover indexed windows
 
-This development feature uses the original [rolling proofs](CLOCK-ROLL.md). Keep all sealed inboxes, original proof bytes, their exact catalog and its independently retained SHA-256. A checkpoint is a derived cache. A fresh full rebuild requires no previous checkpoint. A fast restart trusts the immediate predecessor and checks the final segment only.
+Kinet 0.7.0 uses the original [rolling proofs](CLOCK-ROLL.md). Keep all sealed inboxes, original proof bytes, their exact catalog and its independently retained SHA-256. A checkpoint is a derived cache. A fresh full rebuild requires no previous checkpoint. A fast restart trusts the immediate predecessor and checks the final segment only.
 
 ### Reproduce / 合成验证
 
@@ -22,6 +22,36 @@ root = Path("corridor/even")
 window, checkpoint = recover(root / "archive", (root / "busy.json").read_bytes(),
                              catalog_sha256=pin, as_of_ns=23000000000)
 ```
+
+### Inspect and restore / 检查、迁移与回退
+
+For the 20-second example, keep the **even idle** catalog digest printed at sealing as IDLE_PIN. Use the busy digest for the earlier command. Run these from the source root, replacing IDLE_PIN with its 64 hex digits. With a portable install, replace `python -B -m kinet` with `python -I -S -B kinet-0.7.0.pyz`.
+
+    python -B -m kinet clock inspect corridor/even/archive --catalog corridor/even/idle.json --catalog-sha256 IDLE_PIN --as-of-ns 23010000000 --candidate corridor/even/recovered.json
+    python -B -m kinet clock recover corridor/even/archive --catalog corridor/even/idle.json --catalog-sha256 IDLE_PIN --as-of-ns 23010000000 --resume corridor/even/recovered.json --checkpoint fast.json
+    python -B -m kinet clock recover corridor/even/archive --catalog corridor/even/idle.json --catalog-sha256 IDLE_PIN --as-of-ns 23010000000 --checkpoint full.json
+
+Inspect replays every original before reporting a matching cache digest. Expect 5 verified segments, 8 rows and predecessor. The fast and full checkpoint files must match byte for byte. Inspect returns success for a valid archive even if the candidate is unrecognized. Check can_resume explicitly. A missing or oversized input file fails. Omit the candidate to check the archive alone.
+
+```python
+from kinet.clock_window import inspect_history
+report = inspect_history(root / "archive", (root / "idle.json").read_bytes(),
+                         catalog_sha256=idle_pin, as_of_ns=23010000000,
+                         candidate=(root / "recovered.json").read_bytes())
+assert report["can_resume"] and report["count"] == 8
+```
+
+| role | Action / 操作 |
+|---|---|
+| current | Already at this cut. 当前结果不能重复接续自身。 |
+| predecessor | Only valid resume input. 仅前一段可接续，仍需独立可信清单。 |
+| historical | Retain for earlier cuts. 回退时换用早期清单、摘要和对应时刻。 |
+| unrecognized | Preserve separately. 未识别可能是其他历史或损坏文件，去掉 resume 另建新文件。 |
+| not-supplied | No cache needed. 直接从原档重建。 |
+
+迁移时先停止写入，复制完整 archive 及各时间点的清单到新的空目录，独立保管封存摘要。使用新目录运行 inspect，再重建到未占用路径。比对 checkpoint_sha256 后才切换。未通过时保持旧目录，缺失的原始证据只能从独立备份恢复。回退程序版本时用旧安装槽读旧档，0.6.0 没有历史命令。程序不会清理原档或任意旧索引。检查结果只反映当次读取，不保证之后文件未变。
+
+Migrate a stopped archive and its catalogs by copy. Check the destination against separately saved pins. Rebuild to a fresh path and compare checkpoint digests before switching. Keep the old directory for rollback. Restore damaged originals from verified backups. Kinet 0.6.0 reads its original archives only. These history commands require 0.7.0.
 
 ### Trust and retention / 证据与保留
 

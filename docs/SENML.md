@@ -1,8 +1,8 @@
-# Kinet 0.6.0 · SenML JSON / 温湿度和惯性数据
+# Kinet 0.7.0 · SenML JSON / 温湿度和惯性数据
 
-Use the [0.6.0 source archive](https://github.com/Zeruik/Kinet/releases/tag/v0.6.0) with Python 3.11+ for these examples. To run the installed CLI, replace each `python3 -B -m kinet` with your installed `kinet.sh` (run via sh), `kinet.cmd`, `Kinet.exe` or `python3 -I -S -B kinet-0.6.0.pyz`. The SenML commands are CLI and Python interfaces. Import the projected imu.json in the desktop client.
+Use the [0.7.0 source archive](https://github.com/Zeruik/Kinet/releases/tag/v0.7.0) with Python 3.11+ for these examples. To run the installed CLI, replace each `python3 -B -m kinet` with your installed `kinet.sh` (run via sh), `kinet.cmd`, `Kinet.exe` or `python3 -I -S -B kinet-0.7.0.pyz`. The SenML commands are CLI and Python interfaces. Import the projected imu.json in the desktop client.
 
-示例从 0.6.0 源码目录运行。也可将命令中的 python3 -B -m kinet 替换为已安装的 Kinet.exe、kinet.cmd 或 sh 加 kinet.sh 的实际路径。桌面端可读取投影后的 imu.json。原始 SenML 使用 CLI 或 Python 接口。
+示例从 0.7.0 源码目录运行。也可将命令中的 python3 -B -m kinet 替换为已安装的 Kinet.exe、kinet.cmd 或 sh 加 kinet.sh 的实际路径。桌面端可读取投影后的 imu.json。原始 SenML 使用 CLI 或 Python 接口。
 
 ## Try it / 动手验证
 
