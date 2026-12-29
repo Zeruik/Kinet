@@ -117,6 +117,13 @@ def register(sub):
 
     clock = sub.add_parser("clock", help="estimate clock uncertainty from prior sync anchors")
     actions = clock.add_subparsers(dest="operation", required=True)
+    cmd = actions.add_parser("recover", help="rebuild a pinned chain or verify its final segment")
+    cmd.add_argument("path", type=Path, help="directory of numbered inboxes and proofs")
+    cmd.add_argument("--catalog", type=Path, required=True)
+    cmd.add_argument("--catalog-sha256", required=True)
+    cmd.add_argument("--as-of-ns", type=int, required=True)
+    cmd.add_argument("--resume", type=Path, help="exact preceding checkpoint, omit for full rebuild")
+    cmd.add_argument("--checkpoint", type=Path, required=True, help="new output file")
     cmd = actions.add_parser("demo", help="generate synthetic inputs without hidden truth")
     cmd.add_argument("--scenario", default="clean")
     cmd.add_argument("--drift-ppm", type=int, default=250)
@@ -296,7 +303,7 @@ def _records(handle):
 def _clock(a):
     from . import clocks
     from .cli import emit, write
-    if a.operation in ("window", "audit", "prefix", "roll"):
+    if a.operation in ("window", "audit", "prefix", "roll", "recover"):
         from . import archive_store, clock_window
         from .cli import kind
 
@@ -306,6 +313,16 @@ def _clock(a):
             with file.open("rb") as f:
                 return f.read(limit + 1)
 
+        if a.operation == "recover":
+            from hashlib import sha256
+            result, data = clock_window.recover(
+                a.path, source(a.catalog, clock_window.LIMIT), catalog_sha256=a.catalog_sha256,
+                as_of_ns=a.as_of_ns, resume=source(a.resume, core.MAX_TEXT_BYTES) if a.resume else None)
+            archive_store.directory(a.checkpoint.parent)
+            write(a.checkpoint, data.decode("utf-8"))
+            emit(dict(checkpoint_sha256=sha256(data).hexdigest(), count=len(result["rows"]),
+                      mode="suffix" if a.resume else "full"))
+            return
         options = dict(evidence=source(a.evidence, clock_window.LIMIT),
                        evidence_sha256=a.evidence_sha256, seq=a.seq, epoch=a.epoch,
                        predictor=a.predictor, as_of_ns=a.as_of_ns)

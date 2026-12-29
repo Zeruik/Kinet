@@ -33,3 +33,5 @@ Use only `window` for features. The checkpoint also stores identity, counters, s
 Windows local trial took 6136 ms for generation, CLI startup, ingestion, verification and checkpoint writes. Files before CSV export totalled 1225246 bytes. Largest checkpoint 6564 bytes. Three sequential warm SDK reads took 719.52, 1070.84, 702.87 ms for scan and 2.75, 2.97, 3.52 ms for recovery. Separate tracemalloc peaks were 4711474 and 61580 bytes. The earlier single scan of 496.67 ms read each proof twice and was superseded. These are small, uncontrolled gap-recovery measurements. The scan verifies original segments and the fast path trusts a retained digest. Timing excludes memory tracing. Python allocation peaks exclude SQLite native memory and child processes. Linux reports maximum CLI child RSS separately.
 
 两份 CSV 在最后一次决策时导出。timestamp_ns 是采集上界，capture_lo_ns 保留另一端，visible_ns 是交接快照的决策时间。不可将其解释为精确采集时刻或原始预测器延迟。对照 [MotriLoom Core v0.1.8](https://github.com/Zeruik/motriloom/tree/v0.1.8/MotriLoom-Core) 只在托管 Linux x64 校验固定摘要的公开读表模块、列值和分组时间概要，不涉及对方工作树、GUI 或训练。No third-party code is bundled.
+
+[重建与显式轮换 / Rebuild and explicit rotation](CLOCK-RECOVERY.md)

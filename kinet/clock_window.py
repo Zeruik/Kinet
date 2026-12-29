@@ -281,3 +281,56 @@ def roll(path, receipt, evidence, *, evidence_sha256, seq, predictor, epoch, as_
     if len(data) > core.MAX_TEXT_BYTES:
         raise ValueError("Checkpoint exceeds 16 MiB")
     return result, data
+
+
+def recover(root, catalog, *, catalog_sha256, as_of_ns, resume=None):
+    """Replay a pinned catalog or verify its last segment from a pinned predecessor.
+
+    The catalog is a trusted, externally retained description of one exact cut.
+    A shortcut verifies the suffix only. No path comes from the catalog.
+    """
+    from . import archive_store as store
+
+    root = store.directory(root)
+    manifest = _parse(catalog, catalog_sha256)
+    core._fields(manifest, {"schema", "seq", "epoch", "predictor", "segments"}, "catalog")
+    segments = manifest["segments"]
+    if (manifest["schema"] != "kinet.clock-catalog/1" or type(segments) is not list
+            or not 1 <= len(segments) <= 4096):
+        raise ValueError("Expected a catalog of 1 to 4096 sealed segments")
+    last = -1
+    for entry in segments:
+        core._fields(entry, {"receipt", "as_of_ns", "proof_sha256", "checkpoint_sha256"}, "segment")
+        last = core._integer(entry["as_of_ns"], "cutoff", last + 1, core._SAFE_INT)
+        if not all(store._digest(entry[k]) for k in ("receipt", "proof_sha256", "checkpoint_sha256")):
+            raise ValueError("Invalid segment digest")
+    if core._integer(as_of_ns, "as_of_ns", 0, core._SAFE_INT) != last:
+        raise ValueError("Catalog does not end at the requested cutoff")
+    index = 0
+    previous = pin = None
+    if resume is not None:
+        if len(segments) < 2 or not isinstance(resume, bytes) or len(resume) > core.MAX_TEXT_BYTES:
+            raise ValueError("Expected a bounded predecessor")
+        index = len(segments) - 1
+        pin = segments[index - 1]["checkpoint_sha256"]
+        if sha256(resume).hexdigest() != pin:
+            raise ValueError("Stale or corrupt predecessor. Rebuild without resume")
+        previous = resume
+    for number in range(index, len(segments)):
+        entry = segments[number]
+        source = root / f"proof-{number:04d}.json"
+        size = store.regular(source).st_size
+        if size > LIMIT:
+            raise ValueError("Clock proof exceeds size limit")
+        with source.open("rb") as f:
+            evidence = f.read(size + 1)
+        if len(evidence) != size:
+            raise ValueError("Clock proof length changed during recovery")
+        view, previous = roll(root / f"box-{number:04d}", entry["receipt"], evidence,
+                              evidence_sha256=entry["proof_sha256"], seq=manifest["seq"],
+                              predictor=manifest["predictor"], epoch=manifest["epoch"],
+                              as_of_ns=entry["as_of_ns"], previous=previous, previous_sha256=pin)
+        pin = sha256(previous).hexdigest()
+        if pin != entry["checkpoint_sha256"]:
+            raise ValueError("Rebuilt checkpoint differs from the trusted catalog")
+    return view, previous
