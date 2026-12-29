@@ -108,3 +108,5 @@ K31 · Match one confirmed visual observation to an already delivered IMU observ
 K32 · Bind offline decisions to thresholds and evidence. Next integrate the SDK distribution and test clean installation before considering a release.
 
 K33 · Ship explicit pairing profiles, failure counts and independent verification in the extracted SDK. Require full platform regression and retained old demo data.
+
+K34 · Transfer research decisions with subject-level grouping, a fixed denominator and independent, read-only CSV verification.

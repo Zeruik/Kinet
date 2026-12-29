@@ -1,7 +1,7 @@
 name: Kinet cross-platform verification
 on:
   push:
-    branches: [main, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream, development/inbox-candidate, development/senml, development/senml-candidate, development/causal-handoff, development/clock-window, development/clock-arm, development/clock-release, development/clock-prefix, development/clock-roll, development/clock-recovery, development/history-release, development/window-reader, development/replay-receipts, development/local-consumer, development/consumer-release, development/interval-match, development/pair-policy, development/pair-release]
+    branches: [main, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream, development/inbox-candidate, development/senml, development/senml-candidate, development/causal-handoff, development/clock-window, development/clock-arm, development/clock-release, development/clock-prefix, development/clock-roll, development/clock-recovery, development/history-release, development/window-reader, development/replay-receipts, development/local-consumer, development/consumer-release, development/interval-match, development/pair-policy, development/pair-release, development/research-handoff]
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,6 +24,29 @@ jobs:
           git fetch --quiet --depth=1 --no-tags https://github.com/Zeruik/Kinet.git "$GITHUB_SHA"
           git checkout --quiet --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Verify research decisions from the published SDK
+        if: github.ref == 'refs/heads/development/research-handoff'
+        shell: bash
+        run: |
+          set -euo pipefail
+          interpreter=python3
+          if [ "$RUNNER_OS" = Windows ]; then interpreter=python; fi
+          echo "$GITHUB_SHA $RUNNER_OS $RUNNER_ARCH"
+          node -p "process.version+' '+process.arch"
+          "$interpreter" -I -S -B -c "import sysconfig; print('Python platform',sysconfig.get_platform())"
+          mkdir -p .work
+          curl --proto '=https' --proto-redir '=https' -fsSL --max-time 90 https://github.com/Zeruik/Kinet/releases/download/v0.9.0/kinet-0.9.0-sdk.zip -o .work/sdk.zip
+          "$interpreter" -I -S -B tools/research_trial.py .work/research .work/sdk.zip
+      - name: Check read-only MotriLoom Core v0.1.11 CSV compatibility
+        if: github.ref == 'refs/heads/development/research-handoff' && runner.os == 'Linux' && runner.arch == 'X64'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir .work/research/motriloom
+          for file in __init__.py tables.py common.py; do
+            curl --proto '=https' -fsS --max-time 45 "https://raw.githubusercontent.com/Zeruik/motriloom/73512ada2b9af735cb7c9f548f403b5686666908/MotriLoom-Core/motriloom/$file" -o ".work/research/motriloom/$file"
+          done
+          env -i PATH="$PATH" python3 -I -S -B tools/research_peer.py .work/research
       - name: Cross-check interval matching with the pinned 0.8.0 producer
         if: github.ref == 'refs/heads/development/interval-match' || github.ref == 'refs/heads/development/pair-policy' || github.ref == 'refs/heads/development/pair-release' || github.ref == 'refs/heads/main'
         shell: bash
@@ -192,7 +215,7 @@ jobs:
           "$interpreter" -I -S -B tools/inbox_stream_trial.py ".work/installed package/kinet.pyz"
           "$interpreter" -I -S -B dist/install.py --target ".work/installed package" --uninstall
       - name: Linux CLI and installation, Chromium on x64
-        if: runner.os == 'Linux' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml' && github.ref != 'refs/heads/development/causal-handoff' && github.ref != 'refs/heads/development/clock-window' && github.ref != 'refs/heads/development/clock-arm' && github.ref != 'refs/heads/development/clock-prefix' && github.ref != 'refs/heads/development/clock-roll' && github.ref != 'refs/heads/development/clock-recovery' && github.ref != 'refs/heads/development/window-reader' && github.ref != 'refs/heads/development/replay-receipts' && github.ref != 'refs/heads/development/local-consumer' && github.ref != 'refs/heads/development/interval-match' && github.ref != 'refs/heads/development/pair-policy'
+        if: runner.os == 'Linux' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml' && github.ref != 'refs/heads/development/causal-handoff' && github.ref != 'refs/heads/development/clock-window' && github.ref != 'refs/heads/development/clock-arm' && github.ref != 'refs/heads/development/clock-prefix' && github.ref != 'refs/heads/development/clock-roll' && github.ref != 'refs/heads/development/clock-recovery' && github.ref != 'refs/heads/development/window-reader' && github.ref != 'refs/heads/development/replay-receipts' && github.ref != 'refs/heads/development/local-consumer' && github.ref != 'refs/heads/development/interval-match' && github.ref != 'refs/heads/development/pair-policy' && github.ref != 'refs/heads/development/research-handoff'
         shell: bash
         run: |
           set -euo pipefail
@@ -247,7 +270,7 @@ jobs:
           python3 -I -S -B dist/install.py --uninstall --target ".work/installed package"
           test -f .work/demo/recording.json
       - name: Windows CLI, install and real Chromium session
-        if: runner.os == 'Windows' && runner.arch == 'X64' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml' && github.ref != 'refs/heads/development/causal-handoff' && github.ref != 'refs/heads/development/clock-window' && github.ref != 'refs/heads/development/clock-arm' && github.ref != 'refs/heads/development/clock-prefix' && github.ref != 'refs/heads/development/clock-roll' && github.ref != 'refs/heads/development/clock-recovery' && github.ref != 'refs/heads/development/window-reader' && github.ref != 'refs/heads/development/replay-receipts' && github.ref != 'refs/heads/development/local-consumer' && github.ref != 'refs/heads/development/interval-match' && github.ref != 'refs/heads/development/pair-policy'
+        if: runner.os == 'Windows' && runner.arch == 'X64' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml' && github.ref != 'refs/heads/development/causal-handoff' && github.ref != 'refs/heads/development/clock-window' && github.ref != 'refs/heads/development/clock-arm' && github.ref != 'refs/heads/development/clock-prefix' && github.ref != 'refs/heads/development/clock-roll' && github.ref != 'refs/heads/development/clock-recovery' && github.ref != 'refs/heads/development/window-reader' && github.ref != 'refs/heads/development/replay-receipts' && github.ref != 'refs/heads/development/local-consumer' && github.ref != 'refs/heads/development/interval-match' && github.ref != 'refs/heads/development/pair-policy' && github.ref != 'refs/heads/development/research-handoff'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'

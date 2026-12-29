@@ -38,3 +38,5 @@ kinet.pair-policy/1 accepts exactly schema, max_skew_ns, max_age_ns, min_lead_ns
 | tight 2/35/0 |21/24|0/24|5/24|1.233049 / 1.233429|
 | age 20/27/0 |11/24|11/24|11/24|7.233811 / 11.234192|
 | lead 20/35/5 |21/24|21/24|21/24|5.233810 / 7.233811|
+
+See [Research decision table / 研究决策表](RESEARCH.md) for group mapping, evidence gaps and independent CSV verification.

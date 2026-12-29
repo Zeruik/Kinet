@@ -92,3 +92,5 @@ K32 · [Policy trial](PAIR-POLICY.md) on Windows x64 verified 96 records, 13 ref
 K33 · Initial 0.9.0 Windows native migration failed. Direct verification of the 0.8.0 demo reproduced the dataset producer rejection. Restored 0.8.0 in the explicit allowlist and pinned the legacy demo and installers for regression. Strict synthetic profile retained only 5/24.
 
 K33 · Running the printed pairing command exposed a rejected parent path after the absolute-path trial passed. Preserve direct-path checks. Run from the parent of sdk and test relative archive paths in the extracted kit.
+
+K34 · [Decision table](RESEARCH.md) from the released 0.9 SDK on Windows x64. Nested pairs lacked group membership and the complete decision list. The fixed synthetic plan retained all 12 windows, 9 matched, 3 blank. Later substitution preserved 11 early rows. 15 refusal checks and 61 unchanged source files. No GUI or training validation.

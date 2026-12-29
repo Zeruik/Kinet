@@ -86,3 +86,5 @@ K31 · Preserve independent latest observations. Offer optional vision-anchored 
 K32 · A checkpoint alone cannot identify a pairing decision. Require explicit policy and trusted pins, publish create-only records separately from the 0.8 consumer database and retain excluded windows in denominators.
 
 K33 · Pairing requires explicit profile selection and a fresh destination. Keep replay storage and pair records separate. Count missing, late and unknown proofs by row and outcomes by window.
+
+K34 · Put membership and policy in a separately pinned plan. Keep each row local to its decision. Never feed the whole-plan digest, group IDs or diagnostics to the predictor. A missing pair alone cannot distinguish absent, unknown or late evidence.
