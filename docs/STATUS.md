@@ -120,3 +120,5 @@ K44 · Single signal 4/6 true and 3/4 false alerts. Corroborated 2/6 true and 0/
 K45 · Six independent synthetic trials. 471/699 accepted with three locked misses. Following a faulty probe adds eight misses. Existing portable 0.10 to 0.11 upgrade, rollback and file retention checked separately on Windows. No new release.
 
 K45 packaging · First four runners agreed on frames but not ZIP bytes. Changing only the creator attribute from 0 to 3 on Windows reproduced the Linux digest. Pin ZIP attributes explicitly.
+
+K46 · K46 local candidate exported 4/0/2/1/0. New branches and rebound future values preserved the first three feature lines. No live identity, timing or hardware claims. K45 false alarm retained.

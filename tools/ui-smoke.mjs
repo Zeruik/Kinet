@@ -49,6 +49,10 @@ async function launch(){
     assert(env.KINET_ARCHIVE&&env.KINET_COPY);
     extra.push("--archive",env.KINET_ARCHIVE,"--run","run1","--copy-to",env.KINET_COPY);
   }
+  let address;
+  if(mode==="workbench"){
+    address=pathToFileURL(path.resolve(archive)).href;
+  } else {
   if(archive.toLowerCase().endsWith(".exe")){
     assert.equal(path.basename(archive),"Kinet-Desktop.exe");
     server=spawn(path.resolve(archive),["--no-browser",...extra],opts);
@@ -66,7 +70,7 @@ async function launch(){
   server.on("error",()=>failed=true);
   server.stdout.on("data",d=>ready+=d);
   server.stderr.on("data",()=>{if(!env.KINET_WSL_DISTRO)failed=true});
-  const address=await wait(()=>ready.match(/http:\/\/127\.0\.0\.1:\d+\/#[\w-]+/)?.[0]||false,"server startup",90000);
+  address=await wait(()=>ready.match(/http:\/\/127\.0\.0\.1:\d+\/#[\w-]+/)?.[0]||false,"server startup",90000);
   assert.equal(failed,false,"Local application did not start cleanly");
   origin=new URL(address).origin;
   closeOnError=async()=>{
@@ -77,6 +81,7 @@ async function launch(){
     await api("stop",{generation,revision,confirm:true});
   };
   await wait(()=>fetch(origin+"/mark.svg").then(r=>r.ok,()=>false),"loopback connectivity",15000);
+  }
   startup.service_ms=+(performance.now()-launched).toFixed(2);
   const display=env.KINET_DISPLAY || "headless";
   if(!["headless","x11","wayland"].includes(display))throw Error("Unknown display backend");
@@ -135,7 +140,7 @@ async function launch(){
   await send("Browser.setDownloadBehavior",{behavior:"allow",downloadPath:downloads,eventsEnabled:true},null);
   await resize(1440,900);
   await send("Page.navigate",{url:address});
-  await wait(()=>visible("#streams .stream"),"rendered stream inspector",40000);
+  await wait(()=>visible(mode==="workbench"?"#open":"#streams .stream"),"rendered stream inspector",40000);
   startup.first_view_ms=+(performance.now()-launched).toFixed(2);
 }
 async function wait(test,label,timeout=10000){
@@ -249,6 +254,7 @@ try{
   else if(mode==="site")await site();
   else if(mode==="observations")await observations();
   else if(mode==="desk")await desk();
+  else if(mode==="workbench")await workbench();
   else if(mode==="assistant-review")await assistantReview();
   else if(mode==="stress-review")await stressReview();
   else if(mode==="reset-review")await resetReview();
@@ -372,7 +378,7 @@ try{
     await click("#archive-open");await click("#run-query");await shot("second-run");await click("#close");
   }
   if(mode==="profile")await profileUI();
-  if(mode!=="brand"&&mode!=="site"&&mode!=="observations"&&mode!=="desk"&&mode!=="clock-review"&&mode!=="reset-review"&&mode!=="stress-review"&&mode!=="assistant-review"){
+  if(mode!=="brand"&&mode!=="site"&&mode!=="observations"&&mode!=="desk"&&mode!=="clock-review"&&mode!=="reset-review"&&mode!=="stress-review"&&mode!=="assistant-review"&&mode!=="workbench"){
     await click("#brand");await click("#stop-session");await click("#cancel");
     assert.equal(await visible("#streams .stream"),true);
     await click("#brand");await click("#stop-session");await click("#confirm-stop");
@@ -910,4 +916,54 @@ async function assistantReview(){
   await resize(390,844);await noOverflow();await shot("assistant");
   out("Assistant manual default, opt-in, reject false alarm, hold, split, download, restore and refusal passed");
   await closeOnError();
+}
+
+async function workbench(){
+  const dir=path.dirname(path.dirname(path.resolve(archive)));
+  const get=async name=>fs.readFile(path.join(dir,name));
+  const open=async()=>{
+    await upload("#input",path.join(dir,"view","validated.json"));await click("#open");
+    await wait(()=>visible("#light-0-anchor"),"import");
+  };
+  const lock=async(i)=>{
+    for(const name of i===5?[]:["light-0-anchor",i<3?"mass-0-anchor":i===3?"mass-1-hold":"mass-1-reset","surface-0-anchor"])
+      await click("#"+name);
+    await click("#lock");
+    await wait(async()=> (await text("#history")).includes(i*1000+" ms"),"lock "+i);
+  };
+  const save=async(i)=>{
+    const bytes=await get(i+".json"),name="receipt-"+sha(bytes).slice(0,16)+".json";
+    await click("#save");assert.deepEqual(await output(name),bytes);
+    return path.join(downloads,name);
+  };
+  await upload("#input",path.join(dir,"bad.json"));await click("#open");
+  await wait(async()=> (await text("#status")).includes("拒绝"),"wrong input");
+  await open();assert.ok(await dom("document.querySelector('#lock').disabled"));
+  await click("#risk");assert.ok((await text("#cards")).includes("可能乱序"));
+  await lock(1);await lock(2);
+  assert.ok(await dom("document.querySelector('#mass-1-reset').disabled"));
+  assert.ok((await text("#cards")).includes("no_anchor"));
+  await lock(3);
+  const saved=await save(3);
+  assert.ok(await dom("document.querySelector('#features').disabled"));
+  await send("Page.navigate",{url:"about:blank"});
+  await wait(()=>dom("location.href==='about:blank'"),"close");
+  await send("Page.navigate",{url:pathToFileURL(path.resolve(archive)).href});
+  await wait(()=>visible("#open"),"reopen");await open();
+  await upload("#file",saved);await click("#restore");
+  await wait(async()=> (await text("#status")).includes("已复算"),"restore");
+  for(const name of ["bad.json","1.json"]){
+    await upload("#file",path.join(dir,name));await click("#restore");
+    await wait(async()=> (await text("#status")).includes("拒绝"),"invalid history");
+    assert.ok((await text("#heading")).includes("4000"));
+  }
+  await lock(4);assert.ok((await text("#cards")).includes("空窗"));await lock(5);
+  const id=sha(await get("5.json")).slice(0,16);
+  await save(5);
+  for(const [kind,ext,button] of [["features","jsonl","features"],["retrospective","json","report"]]){
+    await click("#"+button);
+    assert.deepEqual(await output(kind+"-"+id+"."+ext),await get("export/"+kind+"."+ext));
+  }
+  await resize(390,844);await noOverflow();await shot("workbench");
+  out("Workbench UI input, locked prefix, restore, rollback refusal, features and retrospective matched");
 }
