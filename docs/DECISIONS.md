@@ -94,3 +94,5 @@ K35 · A missing pair is ambiguous. Derive per-stream proof diagnostics offline 
 K36 · A detached receipt verifies the supplied exchange only. Keep original evidence and the reviewed membership plan for a source audit. A verified zero-match bundle returns an empty feature list.
 
 K37 · Keep the 0.10 exchange narrow. Review all planned groups including missing streams. Use confirmed, bounded-age samples only. Separate retrospective diagnostics from model inputs.
+
+K38 · Use a separate browser implementation with integer micro-units. Python independently checks all exported bytes. Keep the previous view on failure and invalidate pending saves. Local profile only, no extension of the 0.10 exchange.

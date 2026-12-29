@@ -2,6 +2,32 @@
 
 Development source only · 开发源码功能。Python 3.11+ 标准库，在仓库根目录运行。Windows 可用 py -3 代替 python3。Use fresh output directories. No device, service or network is needed for review.
 
+## Interactive update · 交互更新
+
+From the source tree install into a new folder beside the old copy. Run the standalone tool from the version you choose. Keep all data outside those folders. Switching back means running the previous path. No automatic migration or system settings. Python 3.11+ and a modern browser with local Web Crypto. No Node needed for ordinary use.
+
+在源码根目录运行。新旧工具并排存放，数据另存，回退时用原目录里的命令。不会改变系统设置或迁移旧数据。普通使用只需 Python 3.11+ 和支持本地 Web Crypto 的现代浏览器。
+
+```sh
+python3 -I -S -B tools/observation_install.py climate-k38
+python3 -I -S -B climate-k38/tools/observations.py studio desk
+```
+
+1. Open desk/review.html. Expand Import and update. Select desk/observations.csv. For this editor use the exact header, unquoted ASCII cells and LF or CRLF. The template fixes groups, clock names, source IDs and decision times. For a different plan start with the review command below.
+2. Set Probe offset to -989 ms and maximum gap to 525 ms. Update. East changes from 6/8 to 7/8. This is a sensitivity exercise. Use only independently established offsets and bounds in research. An input error keeps the previous view and disables saving.
+3. Save mapping.json, quality.json and features.jsonl into a fresh folder named received. The HTML itself stays unchanged. To reopen, regenerate with review using the saved mapping. Check input and mapping hashes independently, then replace DATA_PIN and MAP_PIN below. Verification recomputes the entire report and feature bytes. Empty features are valid with no matches.
+4. Keep the original CSV and prior mapping for rollback. The three exports are separate downloads. Verify before using them together.
+
+打开 desk/review.html，展开“导入与更新”，选择 desk/observations.csv。编辑器仅接收表头完全相同、无引号的 ASCII CSV，分组、时钟标识、源名与决策时刻沿用模板。改 Probe 偏移为 -989 ms、最大采集差为 525 ms，更新后 East 从 6/8 变成 7/8。此处只演示阈值影响，研究时应使用独立校准的参数。失败时保留原显示并禁止下载。
+
+将三个文件保存到新建的 received 目录，保留原 CSV 和旧映射。分别核对原表和新映射的摘要，替换下方占位符。三次下载可能混入旧文件，请先复算再使用。浏览器不会改写 HTML，重开时用 review 和新映射重新生成。
+
+```sh
+python3 -I -S -B climate-k38/tools/observations.py verify desk/observations.csv received/mapping.json received/quality.json received/features.jsonl DATA_PIN MAP_PIN
+```
+
+## Reference run · 复现样例
+
 ```sh
 python3 -I -S -B tools/observations.py demo sample
 python3 -I -S -B tools/observations.py review sample/observations.csv sample/mapping.json 1a56ab29159631ba0ba9f400f54781fcbe646e5a4cf777b50075a91f0a687956 31028180de9e9c2b666182f63dd0112751594cc0ab3d394496681141c8441461 review

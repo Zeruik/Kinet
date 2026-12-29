@@ -664,5 +664,34 @@ async function observations(){
   assert.equal(await dom("document.querySelectorAll('#timeline .matched').length"),0);
   await click("#map");
   await resize(390,844);await noOverflow();await shot("mobile");
+  await resize(1280,820);
+  await click("#open-editor");
+  const parent=path.dirname(path.resolve(env.KINET_REVIEW));
+  const source=path.resolve(parent,"../input/observations.csv");
+  const updated=()=>wait(async()=> (await text("#notice")).startsWith("Updated"),"updated report");
+  await upload("#csv",source);
+  await click("#apply");await updated();
+  assert.ok((await text("#group0")).includes("6 / 8"));
+  await fill("#edit-temperature-offset_ms","-989");
+  await fill("#limits-max_skew_ms","525");
+  await click("#apply");await updated();
+  assert.ok((await text("#group0")).includes("7 / 8"));
+  for(const name of ["mapping.json","quality.json","features.jsonl"]){
+    await click("#get-"+name.split(".")[0]);
+    const bytes=await output(name);
+    assert.deepEqual(bytes,await fs.readFile(path.resolve(parent,"../expected",name)),name);
+  }
+  await fill("#edit-temperature-error_ms","-1");
+  await click("#apply");
+  await wait(async()=> (await text("#notice")).startsWith("Previous"),"invalid bound");
+  assert.ok(await dom("document.querySelector('#save').disabled"));
+  assert.ok((await text("#group0")).includes("7 / 8"));
+  await fill("#edit-temperature-error_ms","5");
+  await upload("#csv",path.resolve(parent,"../input/mapping.json"));
+  await click("#apply");
+  await wait(async()=> (await text("#notice")).startsWith("Previous"),"invalid CSV");
+  assert.ok((await text("#group0")).includes("7 / 8"));
+  await noOverflow();
+  out("Imported, remapped, three downloads matched Python, two failures retained previous report");
   await closeOnError();
 }

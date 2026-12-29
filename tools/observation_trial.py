@@ -36,7 +36,15 @@ def trial(root, archive):
     raw, cfg = csv.read_bytes(), mapping.read_bytes()
     assert pins == {csv.name:sha(raw), mapping.name:sha(cfg)}
     args = (CLI, "review", csv, mapping, sha(raw), sha(cfg))
-    hashes = call(*args, out)
+    install = ROOT/"tools/observation_install.py"
+    target = root/"工具 K38"
+    sums = call(install,target)
+    call(install,target,reject=True)
+    assert all(sha((target/name).read_bytes()) == digest for name,digest in sums.items())
+    installed = target/"tools/observations.py"
+    hashes = call(installed,*args[1:],out)
+    studio = call(installed,"studio",root/"studio")
+    assert studio["review.html"] == hashes["review.html"]
     report, features = sdk(raw, cfg)
     assert report["features_sha256"] == hashes["features.jsonl"]
     assert encode(report) == (out/"quality.json").read_bytes()
@@ -78,6 +86,25 @@ def trial(root, archive):
         except ValueError:
             continue
         raise AssertionError("malformed input accepted")
+    expected = root/"expected"
+    expected.mkdir()
+    revised = json.loads(cfg)
+    revised["sources"]["Probe"]["offset_ms"] = -989
+    revised["max_skew_ms"] = 525
+    spec = encode(revised)
+    updated, matches = sdk(raw,spec)
+    assert updated["groups"][0]["counts"]["matched"] == 7
+    files = (expected/"mapping.json",expected/"quality.json",expected/"features.jsonl")
+    for file, data in zip(files,(spec,encode(updated),b"".join(map(encode,matches)))):
+        file.write_bytes(data)
+    verify = (installed,"verify",csv,*files,sha(raw),sha(spec))
+    assert call(*verify)["verified"] == len(matches)
+    call(*verify[:5],out/"features.jsonl",*verify[-2:],reject=True)
+    call(*verify[:4],out/"quality.json",*verify[5:],reject=True)
+    call(*verify[:-1],sha(cfg),reject=True)
+    for name, data in [("future",future),("unknown",unknown)]:
+        (root/(name+".csv")).write_bytes(data)
+    subprocess.run(["node",ROOT/"tools/observation_peer.mjs",root],check=True,timeout=30)
     assert not denied.exists()
     assert sha(archive.read_bytes()) == PIN
     old = root/"exchange.pyz"

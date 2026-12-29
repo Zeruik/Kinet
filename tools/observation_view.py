@@ -1,10 +1,13 @@
 """Self-contained offline quality review with no remote assets."""
 import json
+from pathlib import Path
 
 
 def page(report):
     data = json.dumps(report, ensure_ascii=True, separators=(",", ":")).replace("<", "\\u003c")
-    return TEMPLATE.replace("__REPORT__", data).encode("utf8")
+    editor = Path(__file__).with_name("observation_editor.mjs").read_text(encoding="utf8")
+    core = Path(__file__).with_name("observation_core.mjs").read_text(encoding="utf8").split("export {")[0]
+    return TEMPLATE.replace("__EDITOR__", core+editor).replace("__REPORT__", data).encode("utf8")
 
 
 TEMPLATE = """<!doctype html>
@@ -32,15 +35,33 @@ article{background:#f6f9fa;margin-top:12px;overflow-wrap:anywhere}
 article strong{font-size:22px;display:block;margin:6px 0}small{display:block}code{overflow-wrap:anywhere}summary{cursor:pointer}
 #issues{padding-left:20px}footer{margin-top:16px;color:#526b75}button:focus-visible{outline:3px solid #316ce7}
 @media(max-width:540px){main,header div,section{padding:14px}h1{font-size:22px}}
+#studio{background:white;border:1px solid #bbd4d5;border-radius:12px;padding:14px;margin-top:18px}
+#studio summary{color:#07685a;font-weight:650}
+#editor input,#editor select{display:block;max-width:100%;padding:8px;border:1px solid #8ea7ae;border-radius:6px;font:inherit}
+#editor fieldset{display:flex;gap:14px;flex-wrap:wrap;min-width:0;border:1px solid #d1dede;border-radius:8px;margin:14px 0;padding:12px}
+#editor label{min-width:0;flex:1 1 180px;color:#39535c}
+#editor legend{font-weight:600}
+#editor p,#csv{margin:12px 0}
+#apply{background:#096655;color:white}
+#save:disabled{opacity:.55}
 </style>
 <header><div><b>Kinet</b><span>OBSERVATIONS / 01</span><button id="lang">English</button></div></header>
-<main><h1 id="title"></h1><p id="intro"></p><nav id="groups"></nav>
+<main><h1 id="title"></h1><p id="intro"></p><details id="studio"><summary id="open-editor">导入与更新 / Import and update</summary>
+<form id="editor">
+<p>沿用下方报告的分组、时钟标识和决策时刻。只处理本地 CSV。<br>Keep the report’s groups, clock IDs and decision times. Local CSV only.</p>
+<input id="csv" type="file" accept=".csv" aria-label="CSV">
+<div id="mapping"></div><fieldset id="limits"></fieldset>
+<button id="apply">更新报告 / Update report</button> <output id="notice" aria-live="polite"></output>
+<fieldset id="save" disabled><legend>保存副本 / Save copies</legend></fieldset>
+</form></details>
+<nav id="groups"></nav>
 <section><div class="bar"><h2 id="summary"></h2><button id="filter"></button></div>
 <div id="timeline"></div><p id="outcome"></p><div id="detail"></div></section>
 <section><h2 id="audit"></h2><ul id="issues"></ul><details><summary id="map"></summary><div id="sources"></div></details></section>
 <footer>TechABJ · Kinet · zeruik@qq.com</footer></main>
 <script>
-const report=__REPORT__,m=report.mapping,q=id=>document.getElementById(id)
+let report=__REPORT__,m=report.mapping
+const q=id=>document.getElementById(id)
 let en=false,group=0,fail=false,selected=0
 const tr=(zh,english)=>en?english:zh
 const names={matched:"配对",outside:"超差",uncertain:"区间跨界",missing:"缺测",ok:"可用",unknown_confirmation:"确认时间未知",
@@ -91,4 +112,5 @@ function render(){
 q("lang").onclick=()=>{en=!en;render()}
 q("filter").onclick=()=>{fail=!fail;selected=0;render()}
 render()
+__EDITOR__
 </script></html>"""

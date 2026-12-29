@@ -102,3 +102,5 @@ K35 · First publication scan blocked all four nested fixtures as unexpected fil
 K36 · The CLI passed but importing replay.mjs through Node eval attempted to resolve the first digest argument as a script pathname. Reproduced ENOENT in the standalone receiver. Use the main-module flag with a URL fallback. Exercise both APIs separately. The previous website assertion omitted the SDK download. Check all five distinct links.
 
 K37 · Synthetic 31 rows, 9/24 eligible. Independently checked CLI and API against hand-computed rows and the published 0.10 reader on its original 9/12 table. Local Edge exited before the automation handshake twice. Cause unknown. Browser checks tracked separately in CI. Source checkpoint only.
+
+K38 · The K37 → K38 → K37 side-by-side Windows source tool check preserved input and result bytes. On local Edge 158.0.4370.61 the blank headless browser also exited 0 before version reply. Even direct hidden dump-dom without a pipe returned no output and only Crashpad initialized. No report JS ran. Root cause unresolved. Hosted x64 UI evidence belongs to CI. No installer release or ARM graphics claim.

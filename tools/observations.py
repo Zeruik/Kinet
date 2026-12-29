@@ -95,7 +95,7 @@ def normalize(row, spec):
     if (spec["kind"] == "humidity" and not 0 <= value <= 100) or (
             spec["kind"] == "temperature" and value < Decimal("-273.15")):
         raise ValueError("bad_value")
-    return format(value.normalize(), "f")
+    return format(value.normalize(), "f") if value else "0"
 
 
 def parse(raw, m):
@@ -242,22 +242,37 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     commands = ap.add_subparsers(dest="op", required=True)
     commands.add_parser("demo").add_argument("out", type=Path)
+    commands.add_parser("studio").add_argument("out", type=Path)
     parser = commands.add_parser("review")
     parser.add_argument("csv", type=Path)
     parser.add_argument("mapping", type=Path)
     parser.add_argument("data_sha256")
     parser.add_argument("map_sha256")
     parser.add_argument("out", type=Path)
+    verify = commands.add_parser("verify")
+    for name in ("csv", "mapping", "quality", "features"):
+        verify.add_argument(name, type=Path)
+    verify.add_argument("data_sha256")
+    verify.add_argument("map_sha256")
     args = ap.parse_args()
     try:
-        if args.op == "demo":
+        if args.op in ("studio", "demo"):
             raw, config = sample()
             args.out.mkdir()
             files = {"observations.csv":raw, "mapping.json":config}
+            if args.op == "studio":
+                report, _ = analyze(raw,config,data_sha256=sha(raw),map_sha256=sha(config))
+                files["review.html"] = page(report)
         else:
             raw, config = bounded(args.csv,1048576), bounded(args.mapping,65536)
             report, features = analyze(raw,config,data_sha256=args.data_sha256,map_sha256=args.map_sha256)
-            files = {"features.jsonl":b"".join(map(encode,features)), "quality.json":encode(report),
+            rows = b"".join(map(encode,features))
+            if args.op == "verify":
+                require(bounded(args.quality, 8388608) == encode(report))
+                require(bounded(args.features, 1048576) == rows)
+                print(json.dumps(dict(verified=len(features), features_sha256=sha(rows))))
+                return
+            files = {"features.jsonl":rows, "quality.json":encode(report),
                      "review.html":page(report)}
             args.out.mkdir()
         for name,data in files.items():

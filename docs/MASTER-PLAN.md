@@ -116,3 +116,5 @@ K35 · [Detached two-file exchange](EXCHANGE.md) for independent evaluation with
 K36 · Integrate exchange production and detached verification into the SDK. Require a fresh receiver folder for each language and preserve the zero-match example.
 
 K37 · Trial an offline two-rate climate profile with explicit clock bounds, separate features and bilingual inspection. See [instructions](OBSERVATIONS.md).
+
+K38 · Validate the offline editable climate tool and detached receiver before considering package integration. Retain original inputs and the previous directory.
