@@ -102,3 +102,5 @@ K39 · Import a saved quality report only as a proposed scalar mapping. Recomput
 K40 · The main application owns observations. Keep the 0.10 research format narrow. Verify downloaded report bytes from the original CSV and independently reviewed mapping before acceptance.
 
 K41 · Use one bounded raw JSONL stream per domain plus a distinct confirmation file. Restrict capture intervals to one half-open bin and require confirmation by its end. No previous-window reuse. Keep 0.10 and 0.11 interfaces independent.
+
+K42 · Place each observation in its receipt bin exactly once. Restrict anchors by tick, reset and confirmation cutoff. Pending evidence does not distinguish late from absent until retrospective review.

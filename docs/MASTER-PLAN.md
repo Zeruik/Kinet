@@ -124,3 +124,5 @@ K39 · Integrate observation review into portable and Windows x64 candidate slot
 K40 · Publish the offline observation workflow with consistent packages, bilingual website and independent recovery checks. Preserve the 0.10 exchange and evidence.
 
 K41 · Develop a [read-only tabletop source timeline](DESK.md). Keep exact rows, receipts and hidden future context separate from the per-decision feature projection.
+
+K42 · Review [Desk clock intervals](DESK-CLOCK.md) by source and epoch. Bind explicit sensitivity changes to saved evidence and verify raw inputs separately.

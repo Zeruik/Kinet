@@ -110,3 +110,5 @@ K39 · Local portable and Windows x64 candidate ZIPs passed cancellation, activa
 K40 · Candidate d4afd60 passed four platforms in run 52441865078. Local Edge still exits on a blank page. ARM64 browser tests remain open. Release evidence is separate from the earlier development trials.
 
 K41 · A three-source synthetic run retained 8 of 14 records. The empty second feature window had three unusable observations. The fifth had no records. Python and Node agreed, including a rebound later value with unchanged first three lines. Legacy readers retained their own examples and rejected Desk inputs. Source-only checkpoint. Edge and ARM GUI limitations remain.
+
+K42 · K41 fixed offsets accepted mass after a reset even though its first anchor was confirmed 1 ms after the deadline. Requiring evidence retains 7/14 and widening the light bound retains 6/14. Known synthetic truth only. No automatic reset detection or hardware claims.

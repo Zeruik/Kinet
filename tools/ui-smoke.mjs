@@ -249,6 +249,7 @@ try{
   else if(mode==="site")await site();
   else if(mode==="observations")await observations();
   else if(mode==="desk")await desk();
+  else if(mode==="clock-review")await clockReview();
   else if(mode==="quality"){
     await enterEnglish();
     const input=path.resolve("examples/figure-eight.csv");
@@ -368,7 +369,7 @@ try{
     await click("#archive-open");await click("#run-query");await shot("second-run");await click("#close");
   }
   if(mode==="profile")await profileUI();
-  if(mode!=="brand"&&mode!=="site"&&mode!=="observations"&&mode!=="desk"){
+  if(mode!=="brand"&&mode!=="site"&&mode!=="observations"&&mode!=="desk"&&mode!=="clock-review"){
     await click("#brand");await click("#stop-session");await click("#cancel");
     assert.equal(await visible("#streams .stream"),true);
     await click("#brand");await click("#stop-session");await click("#confirm-stop");
@@ -755,5 +756,53 @@ async function desk(){
   await click("#binding");
   assert.ok((await text("#pins")).includes(audit.plan_sha256));
   await resize(390,844);await noOverflow();await shot("trace");
+  await closeOnError();
+}
+
+async function clockReview(){
+  const rootDir=path.resolve(env.KINET_CLOCK_DIR);
+  const url=pathToFileURL(path.join(rootDir,"view","review.html")).href;
+  await send("Page.navigate",{url});
+  await wait(()=>visible("#w4"),"clock review");
+  assert.ok(await dom("document.getElementById('save').disabled"));
+  await click("#later");
+  assert.ok((await text("#history")).includes("late · 2001 ms / 2000 ms"));
+  assert.ok((await text("#history")).includes("unknown"));
+  await click("#later");
+  await click("#w1");
+  assert.ok((await text("#rows")).includes("pending_confirmation"));
+  assert.ok(!(await text("#rows")).includes("2001 ms"));
+  assert.ok((await text("#rows")).includes("boundary"));
+  await click("#w2");
+  assert.ok((await text("#rows")).includes("no_anchor"));
+  assert.ok((await text("#w2")).includes("2/3"));
+  await click("#accept");
+  assert.equal(await dom("document.getElementById('save').disabled"),false);
+  await fill("#light","-1");
+  assert.ok((await text("#status")).includes("Invalid"));
+  await fill("#light","30000");
+  assert.ok((await text("#w2")).includes("1/3"));
+  assert.ok(await dom("document.getElementById('save').disabled"));
+  assert.equal(await dom("document.getElementById('accept').checked"),false);
+  await click("#accept");await click("#save");
+  const bytes=await output("approval.json");
+  assert.deepEqual(bytes,await fs.readFile(path.join(rootDir,"expected.json")));
+  await fs.writeFile(path.join(rootDir,"download.json"),bytes,{flag:"wx"});
+  await send("Page.navigate",{url:"about:blank"});
+  await wait(()=>dom("location.href==='about:blank'"),"closed review");
+  await send("Page.navigate",{url});
+  await wait(()=>visible("#w4"),"reopened");
+  assert.ok((await text("#w2")).includes("2/3"));
+  await upload("#file",path.join(downloads,"approval.json"));await click("#restore");
+  await wait(async()=> (await text("#status")).includes("Restored"),"restored");
+  assert.equal(await dom("document.getElementById('light').value"),"30000");
+  assert.ok((await text("#w2")).includes("1/3"));
+  await upload("#file",path.join(rootDir,"other.json"));await click("#restore");
+  await wait(async()=> (await text("#status")).includes("Rejected"),"wrong source");
+  assert.equal(await dom("document.getElementById('light').value"),"30000");
+  await click("#w2");await shot("review");
+  await click("#w4");assert.ok((await text("#rows")).includes("No receipts"));
+  await resize(390,844);await noOverflow();await shot("empty");
+  out("Clock consent invalidated on edit, download matched, restored, wrong source refused");
   await closeOnError();
 }
