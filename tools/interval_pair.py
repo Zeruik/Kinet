@@ -64,7 +64,8 @@ if __name__ == "__main__":
     try:
         with args.catalog.open("rb") as source:
             data = source.read(clock_window.LIMIT + 1)
-        print(json.dumps(match(args.root, data, catalog_sha256=args.pin,
-                               as_of_ns=args.decision, max_skew_ns=args.tolerance), allow_nan=False))
+        result = match(args.root, data, catalog_sha256=args.pin,
+                       as_of_ns=args.decision, max_skew_ns=args.tolerance)
+        sys.stdout.buffer.write(json.dumps(result, allow_nan=False).encode("utf-8") + b"\n")
     except (ValueError, TypeError, KeyError, OSError, sqlite3.Error):
         parser.error("invalid archive, catalog, decision or tolerance")

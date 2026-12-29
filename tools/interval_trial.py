@@ -104,6 +104,8 @@ def run(dest, app):
         return (p, n), want, python, node
 
     early, result, py, js = compare("clean", 0, 2*MS, "matched")
+    assert digest(early[0]) == "12743f5e52674fcde99b7b53c25f4fc97e80d4e0281024255c5a30ba5003b26c"
+    assert digest(early[1]) == "6cd116454316a23d9e865abc084b5d16ba7b30eb58549074dbe9b8f74e74eaf2"
     assert result["candidate"] == {"imu": 22, "vision": 7}
     assert result["pair"]["imu"]["evidence_known_ns"] == 5199*MS
     assert result["latest_skew_ns"][0] > 2*MS

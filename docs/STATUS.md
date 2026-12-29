@@ -84,3 +84,5 @@ K29 · Windows x64 synthetic consumer trial returned four audited results after 
 K30 · 0.8.0 candidate. Native 0.7.0 upgrade, migration, rollback and removal retained old bytes. SDK startup, unavailable Node, gap, resume and audit verified on Windows x64. Hosted and publication evidence is keyed to the exact revision.
 
 K31 · Source branch. Local 0.8.0 producer test 125/40 Hz. Python and Node agree across 14 combinations and preserve 28 fixture files. No hardware, timing speed or model claims.
+
+K31 · Run 52430454996 passed semantic checks but Python ended Windows output with CRLF. Replacing that terminator alone reproduced the Linux digest. Emit UTF-8 with a fixed LF and pin both CLI sample hashes independently.
