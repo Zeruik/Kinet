@@ -127,9 +127,14 @@ def register(sub):
     cmd.add_argument("-o", "--out", type=Path, help="optional new decision log")
     for name, help_text in (("window", "emit only confirmed cross-clock features"),
                             ("audit", "explain clock bounds offline without sensor values"),
-                            ("prefix", "read a confirmed window from a pinned inbox receipt")):
+                            ("prefix", "read a confirmed window from a pinned inbox receipt"),
+                            ("roll", "seal a cross-segment clock checkpoint")):
         cmd = actions.add_parser(name, help=help_text)
-        if name == "prefix":
+        if name == "roll":
+            cmd.add_argument("--previous", type=Path)
+            cmd.add_argument("--previous-sha256")
+            cmd.add_argument("--checkpoint", type=Path, required=True)
+        if name in ("prefix", "roll"):
             cmd.add_argument("path", type=Path, help="Kinet inbox directory")
             cmd.add_argument("--receipt", required=True)
         else:
@@ -140,7 +145,8 @@ def register(sub):
         cmd.add_argument("--epoch", type=int, required=True)
         cmd.add_argument("--predictor", required=True)
         cmd.add_argument("--as-of-ns", type=int, required=True, help="decision on the reference clock")
-        cmd.add_argument("-o", "--out", type=Path, help="optional new JSON file")
+        if name != "roll":
+            cmd.add_argument("-o", "--out", type=Path, help="optional new JSON file")
     actions.add_parser("benchmark", help="measure on synthetic drift and outage scenarios")
 
 
@@ -290,7 +296,7 @@ def _records(handle):
 def _clock(a):
     from . import clocks
     from .cli import emit, write
-    if a.operation in ("window", "audit", "prefix"):
+    if a.operation in ("window", "audit", "prefix", "roll"):
         from . import archive_store, clock_window
         from .cli import kind
 
@@ -303,6 +309,15 @@ def _clock(a):
         options = dict(evidence=source(a.evidence, clock_window.LIMIT),
                        evidence_sha256=a.evidence_sha256, seq=a.seq, epoch=a.epoch,
                        predictor=a.predictor, as_of_ns=a.as_of_ns)
+        if a.operation == "roll":
+            from hashlib import sha256
+            previous = source(a.previous, core.MAX_TEXT_BYTES) if a.previous else None
+            result, data = clock_window.roll(a.path, a.receipt, previous=previous,
+                                             previous_sha256=a.previous_sha256, **options)
+            archive_store.directory(a.checkpoint.parent)
+            write(a.checkpoint, data.decode("utf-8"))
+            emit(dict(checkpoint_sha256=sha256(data).hexdigest(), count=len(result["rows"])))
+            return
         if a.operation == "prefix":
             result = clock_window.prefix(a.path, a.receipt, **options)
         else:

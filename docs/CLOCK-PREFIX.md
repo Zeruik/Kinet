@@ -34,3 +34,5 @@ view = prefix(root / "queue",
 - `kinet.confirmed-prefix/1` adds the first delivery batch index and distinguishes `upstream_visible_ns` (interval), `predictor_visible_ns` and `evidence_known_ns`. Pass the exact original cutoff. There is no latest-head fallback. Only the requested prefix is verified, in a single read transaction. This does not audit the remainder or authenticate timestamp provenance.
 - 证据文件及摘要必须独立留存。上游特征可用区间的上界必须同时不晚于下游实际交付和证据取得时刻，两者都不能超过决策时间。锚点、证据或交付缺失时不能补用采集或接收时间。时钟重置后请换新序列、纪元和收件箱。回执摘要无法证明填写的时间真实。
 - 每次从头验证到指定回执，成本随已确认前缀增长。每段最多 4096 条唯一交付，另受原收件箱 512 批、64 MiB 及证据 2 MiB 限制。保留上段原件。超限需另开段。仅验证本地离线回放，未验证硬件、硬实时或分布式交付。
+
+[跨段恢复 / Continue across segments](CLOCK-ROLL.md)

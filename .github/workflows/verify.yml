@@ -1,7 +1,7 @@
 name: Kinet cross-platform verification
 on:
   push:
-    branches: [main, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream, development/inbox-candidate, development/senml, development/senml-candidate, development/causal-handoff, development/clock-window, development/clock-arm, development/clock-release, development/clock-prefix]
+    branches: [main, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream, development/inbox-candidate, development/senml, development/senml-candidate, development/causal-handoff, development/clock-window, development/clock-arm, development/clock-release, development/clock-prefix, development/clock-roll]
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,6 +24,28 @@ jobs:
           git fetch --quiet --depth=1 --no-tags https://github.com/Zeruik/Kinet.git "$GITHUB_SHA"
           git checkout --quiet --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Reconstruct clock segments and measure recovery
+        if: github.ref == 'refs/heads/development/clock-roll'
+        shell: bash
+        run: |
+          set -euo pipefail
+          interpreter=python3
+          if [ "$RUNNER_OS" = Windows ]; then interpreter=python; fi
+          echo "$GITHUB_SHA $RUNNER_OS $RUNNER_ARCH"
+          "$interpreter" -I -S -B -c "import sysconfig; print('Python platform',sysconfig.get_platform())"
+          mkdir -p .work
+          "$interpreter" -B -S -m unittest -q tests.test_clock_roll tests.test_clock_prefix tests.test_clock_window tests.test_inbox tests.test_clocks
+          "$interpreter" -I -S -B tools/roll_trial.py .work/roll
+      - name: Read synthetic CSV with pinned public MotriLoom table modules
+        if: github.ref == 'refs/heads/development/clock-roll' && runner.os == 'Linux' && runner.arch == 'X64'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir .work/roll/motriloom
+          for file in __init__.py common.py tables.py; do
+            curl --proto '=https' -fsS --max-time 45 "https://raw.githubusercontent.com/Zeruik/motriloom/v0.1.8/MotriLoom-Core/motriloom/$file" -o ".work/roll/motriloom/$file"
+          done
+          env -i PATH="$PATH" python3 -I -S -B tools/roll_peer.py .work/roll
       - name: Verify the historical clock join against public 0.6.0
         if: github.ref == 'refs/heads/development/clock-prefix'
         shell: bash
@@ -110,7 +132,7 @@ jobs:
           "$interpreter" -I -S -B tools/inbox_stream_trial.py ".work/installed package/kinet.pyz"
           "$interpreter" -I -S -B dist/install.py --target ".work/installed package" --uninstall
       - name: Linux CLI and installation, Chromium on x64
-        if: runner.os == 'Linux' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml' && github.ref != 'refs/heads/development/causal-handoff' && github.ref != 'refs/heads/development/clock-window' && github.ref != 'refs/heads/development/clock-arm' && github.ref != 'refs/heads/development/clock-prefix'
+        if: runner.os == 'Linux' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml' && github.ref != 'refs/heads/development/causal-handoff' && github.ref != 'refs/heads/development/clock-window' && github.ref != 'refs/heads/development/clock-arm' && github.ref != 'refs/heads/development/clock-prefix' && github.ref != 'refs/heads/development/clock-roll'
         shell: bash
         run: |
           set -euo pipefail
@@ -165,7 +187,7 @@ jobs:
           python3 -I -S -B dist/install.py --uninstall --target ".work/installed package"
           test -f .work/demo/recording.json
       - name: Windows CLI, install and real Chromium session
-        if: runner.os == 'Windows' && runner.arch == 'X64' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml' && github.ref != 'refs/heads/development/causal-handoff' && github.ref != 'refs/heads/development/clock-window' && github.ref != 'refs/heads/development/clock-arm' && github.ref != 'refs/heads/development/clock-prefix'
+        if: runner.os == 'Windows' && runner.arch == 'X64' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml' && github.ref != 'refs/heads/development/causal-handoff' && github.ref != 'refs/heads/development/clock-window' && github.ref != 'refs/heads/development/clock-arm' && github.ref != 'refs/heads/development/clock-prefix' && github.ref != 'refs/heads/development/clock-roll'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'

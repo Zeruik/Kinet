@@ -173,9 +173,13 @@ def _evaluate(obj, packets, meta, domains, now, audit):
 
 def prefix(path, receipt, evidence, *, evidence_sha256, seq, predictor, epoch, as_of_ns):
     """Join two stages at one externally retained inbox receipt, never at implicit HEAD."""
+    obj = _parse(evidence, evidence_sha256)
+    return _join(path, receipt, obj, seq, predictor, epoch, as_of_ns)[0]
+
+
+def _join(path, receipt, obj, seq, predictor, epoch, as_of_ns):
     from . import inbox
 
-    obj = _parse(evidence, evidence_sha256)
     core._fields(obj, {"schema", "unit", "reference", "seq", "epoch", "predictor", "processor",
                        "run_id", "receipt", "anchors", "receipts"}, "clock prefix")
     for name in ("reference", "seq", "predictor", "run_id"):
@@ -222,4 +226,58 @@ def prefix(path, receipt, evidence, *, evidence_sha256, seq, predictor, epoch, a
             row.update(batch=batch, predictor_visible_ns=stamp)
             confirmed.append(row)
     result["rows"] = confirmed
-    return result
+    return result, identity, packets, delivered
+
+
+def roll(path, receipt, evidence, *, evidence_sha256, seq, predictor, epoch, as_of_ns,
+         previous=None, previous_sha256=None):
+    """Seal one bounded inbox segment. Keep the returned checkpoint bytes and digest together."""
+    from .workspace import encode
+
+    obj = _parse(evidence, evidence_sha256)
+    # The independently pinned producer proof names its predecessor. A caller
+    # cannot substitute an older, but otherwise valid, checkpoint.
+    if not isinstance(obj, dict) or obj.get("schema") != "kinet.clock-roll/1" or "previous" not in obj:
+        raise ValueError("Expected rolling clock evidence")
+    if obj.pop("previous") != previous_sha256 or (previous is None) != (previous_sha256 is None):
+        raise ValueError("Wrong segment predecessor")
+    obj["schema"] = "kinet.clock-prefix/1"
+    result, identity, packets, delivered = _join(path, receipt, obj, seq, predictor, epoch, as_of_ns)
+    identity.update(reference=result["reference"], processor=result["processor"], epoch=epoch)
+    high, retained, index, last = {}, [], 1, -1
+    if previous is not None:
+        if (not isinstance(previous, bytes) or len(previous) > core.MAX_TEXT_BYTES
+                or sha256(previous).hexdigest() != previous_sha256):
+            raise ValueError("Checkpoint digest mismatch")
+        prior = decode(previous.decode("utf-8"))
+        core._fields(prior, {"schema", "identity", "index", "previous", "high",
+                             "receipt", "proof_sha256", "window"}, "checkpoint")
+        if prior["schema"] != "kinet.clock-checkpoint/1" or prior["identity"] != identity:
+            raise ValueError("Changed clock, epoch or source. Start a separate chain")
+        last = prior["window"]["as_of_ns"]
+        if as_of_ns <= last:
+            raise ValueError("Segment cutoffs must strictly increase")
+        index = prior["index"] + 1
+        high = prior["high"]
+        retained = [row for row in prior["window"]["rows"]
+                    if as_of_ns - row["capture_ns"][0] <= clocks.TTL_NS[row["stream"]]]
+    for key, packet in sorted(packets.items()):
+        stream, n = key
+        if delivered[key][1] <= last:
+            raise ValueError("Delivery behind sealed boundary")
+        counter, stamp = high.get(stream, (-1, -1))
+        if n <= counter or packet["source_ns"] <= stamp:
+            raise ValueError("Overlapping counter or clock reset across segments")
+        high[stream] = [n, packet["source_ns"]]
+    for row in result["rows"]:
+        row["segment"] = index
+    if len(retained) + len(result["rows"]) > MAX_ROWS:
+        raise ValueError("Active window exceeds 4096 rows")
+    result.update(schema="kinet.rolling-window/1", rows=retained + result["rows"])
+    state = dict(schema="kinet.clock-checkpoint/1", identity=identity, index=index,
+                 previous=previous_sha256, high=high, receipt=receipt,
+                 proof_sha256=evidence_sha256, window=result)
+    data = encode(state).encode("utf-8")
+    if len(data) > core.MAX_TEXT_BYTES:
+        raise ValueError("Checkpoint exceeds 16 MiB")
+    return result, data
