@@ -138,7 +138,7 @@ export function advance(bytes, expected, prior = null) {
   return result
 }
 
-function readFile(path, bound = limit) {
+export function readFile(path, bound = limit) {
   const fd = openSync(path, 'r')
   try {
     const stat = fstatSync(fd)

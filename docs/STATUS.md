@@ -82,3 +82,5 @@ K28 · Local pinned 0.7.0 CLI and Python SDK to Node and back produced 9/10/0/7.
 K29 · Windows x64 synthetic consumer trial returned four audited results after three child kills. First harness attempts passed an integer to subprocess and expected zero on conflict. Both were corrected. Source integration only.
 
 K30 · 0.8.0 candidate. Native 0.7.0 upgrade, migration, rollback and removal retained old bytes. SDK startup, unavailable Node, gap, resume and audit verified on Windows x64. Hosted and publication evidence is keyed to the exact revision.
+
+K31 · Source branch. Local 0.8.0 producer test 125/40 Hz. Python and Node agree across 14 combinations and preserve 28 fixture files. No hardware, timing speed or model claims.

@@ -102,3 +102,5 @@ K28 · Bind successive decisions to independently retained checkpoint pins and t
 K29 · Persist local application output with the cursor. Exercise competing retries, process termination and independent re-evaluation before any release.
 
 K30 · Integrate independent readers, receipts and local result commits into a deterministic SDK ZIP. Gate on installed runs from an empty directory, hosted full suites and previous-version retention.
+
+K31 · Match one confirmed visual observation to an already delivered IMU observation with explicit error bounds. Compare original evidence replay and independent JS consumption.

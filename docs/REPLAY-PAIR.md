@@ -32,3 +32,5 @@ console.table(window.rows.map(({stream,n,predictor_visible_ns,evidence_known_ns}
 - Benchmark measures 100 warm in-memory SDK calls after 10 warm-ups including hashing, parsing, validation and sorting. Process peak RSS includes Node. CLI startup, storage, recovery and streaming latency are outside these timings. Synthetic only. No hardware or external application certification.
 
 K28 · [Continuous decisions and validation receipts / 连续窗口与回执](REPLAY-SEQUENCE.md)
+
+[Bounded capture skew / 采集时间差区间](INTERVAL-PAIR.md)

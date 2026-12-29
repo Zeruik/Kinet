@@ -80,3 +80,5 @@ K28 · Single-cut replay accepted the last empty decision in isolation. Keep tha
 K29 · Use a short SQLite write transaction after separate Python and Node calculations. Recheck the prior cursor under lock. Use a pinned source for audit because matching local checksums can accompany a replaced result.
 
 K30 · Distribute the SDK independently to avoid requiring a second runtime for desktop users. Only allow four independently pinned example checkpoints into the ZIP. The initial fixture flag was registered after argument parsing. Moved it before parsing and verified assembly.
+
+K31 · Preserve independent latest observations. Offer optional vision-anchored matching with a worst-case skew limit. Never infer older availability from a later decision. Ambiguous matches withhold values.
