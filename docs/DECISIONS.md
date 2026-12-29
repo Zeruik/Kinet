@@ -134,3 +134,5 @@ K55 · [Tabletop recipient](TABLETOP-RECEIVER.md) · Require separate authorizat
 K56 · [Tabletop source candidate](TABLETOP-PACKAGE.md) · Use separate retained trust records, no migration or replacement of stable assets. Limit hosted tests on this branch to synthetic data-only trials.
 
 K57 · [Environmental observation pages](ENVIRONMENT-PAGES.md) · Keep original pages as default. Compression saves logical disk bytes on this sample but uses more traced memory. No filling missing values or accepting history.
+
+K58 · [Observation reader](ENVIRONMENT-READER.md) · Report unselected page integrity as unknown. Recover only to a new location from pinned original records. Keep full read available without an index.

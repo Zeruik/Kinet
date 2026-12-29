@@ -144,3 +144,5 @@ K55 · [Tabletop recipient](TABLETOP-RECEIVER.md) · K55 local receiver, Windows
 K56 · [Tabletop source candidate](TABLETOP-PACKAGE.md) · Local candidate ZIP 146904 bytes, SHA-256 9bf696455f72265bfc06d060e169b2fed6f092777a3168473e9775c1acd5e834. Windows Tk with controlled filenames and Python/Node, WSL Ubuntu x64 Python, 27 refusals per CLI including five external legacy probes. Rebuilds match. Native dialogs, Linux GUI and ARM GUI unverified.
 
 K57 · [Environmental observation pages](ENVIRONMENT-PAGES.md) · Windows Tk and CLI plus WSL CLI recovered from a killed import after 256 rows to 8192 and refused 34 cases each on CLI. Local development only. No release.
+
+K58 · [Observation reader](ENVIRONMENT-READER.md) · Windows CLI and Tk development checks passed. Native Linux CLI is separately exercised on the public development branch. No release.

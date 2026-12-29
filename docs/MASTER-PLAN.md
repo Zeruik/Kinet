@@ -156,3 +156,5 @@ K55 · [Tabletop recipient](TABLETOP-RECEIVER.md) · Standalone data-only recipi
 K56 · [Tabletop source candidate](TABLETOP-PACKAGE.md) · Combine the K54 sender and K55 receiver into a reproducible offline source package. Independent channel only.
 
 K57 · [Environmental observation pages](ENVIRONMENT-PAGES.md) · K57 bounded, append-only synthetic observation pages. Separate from the research-cut receiver. Next investigate slow filesystems and safe progress without a full prefix scan.
+
+K58 · [Observation reader](ENVIRONMENT-READER.md) · Scoped archive reads with a separately pinned rebuildable checkpoint, measured against full verification.
