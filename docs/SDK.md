@@ -30,9 +30,9 @@ Only world_xy IMU acceleration and vision coordinates are supported. Unknown evi
 
 ## Cross-rate pairing / 跨频率配对
 
-From the extracted SDK choose exactly one policy per new output directory. Each run generates the same 24 synthetic windows. Use Python 3.11+ with SQLite and Node.js 22+. Windows users may replace python with py -3.
+For pairing, name the extracted folder sdk and run from its parent. Use direct paths without .. components. Choose exactly one policy per new output directory. Each run generates the same 24 synthetic windows. Use Python 3.11+ with SQLite and Node.js 22+. Windows users may replace python with py -3.
 
-解压后，每次明确选择一种策略和一个新目录。四种策略生成相同的 24 个合成窗口。按采集差上限、年龄上限、最短证据提前量排列，单位毫秒。
+配对时将解压目录命名为 sdk，在其上一级目录运行，路径不能包含父目录跳转。每次明确选择一种策略和一个新目录。四种策略生成相同的 24 个合成窗口。按采集差上限、年龄上限、最短证据提前量排列，单位毫秒。
 
 | policy | skew / age / lead (ms) |
 |---|---|
@@ -41,10 +41,10 @@ From the extracted SDK choose exactly one policy per new output directory. Each 
 | age |20 / 27 / 0|
 | lead |20 / 35 / 5|
 
-    python -I -S -B pair.pyz demo wide ../wide-results
-    python -I -S -B pair.pyz demo tight ../tight-results
-    python -I -S -B pair.pyz audit ../wide-results/0 ../wide-results/0/catalog0 41a5377536c52f21378bb3915346cdc2227e8f565e98ac32e9ae12372ebea60a 5200000000 kinet.pair-policy/1 20000000 35000000 0 ../wide-results/0/pair.json
-    node pair_policy.mjs ../wide-results/0/cut0 1a56f9534578fe42fd4da5f990e44fd7b8bacceec8cc79a26eb6b4ddb2fb25ef bench first pose trial-host 0 5200000000 kinet.pair-policy/1 20000000 35000000 0 41a5377536c52f21378bb3915346cdc2227e8f565e98ac32e9ae12372ebea60a ../wide-results/0/pair.json 7d150b8bf4d271c8ce67045680b66d4425d26dff4c15f2c32658cb1e2a2bc44e
+    python -I -S -B sdk/pair.pyz demo wide wide-results
+    python -I -S -B sdk/pair.pyz demo tight tight-results
+    python -I -S -B sdk/pair.pyz audit wide-results/0 wide-results/0/catalog0 41a5377536c52f21378bb3915346cdc2227e8f565e98ac32e9ae12372ebea60a 5200000000 kinet.pair-policy/1 20000000 35000000 0 wide-results/0/pair.json
+    node sdk/pair_policy.mjs wide-results/0/cut0 1a56f9534578fe42fd4da5f990e44fd7b8bacceec8cc79a26eb6b4ddb2fb25ef bench first pose trial-host 0 5200000000 kinet.pair-policy/1 20000000 35000000 0 41a5377536c52f21378bb3915346cdc2227e8f565e98ac32e9ae12372ebea60a wide-results/0/pair.json 7d150b8bf4d271c8ce67045680b66d4425d26dff4c15f2c32658cb1e2a2bc44e
 
 report.json lists receipts and counts. Divide eligible (coverage) and usable (matches) by total. upper_ns gives matched capture-gap upper bounds at p50 and p95. proof_rows counts individual absent, unknown and late confirmations. Window outcomes distinguish missing evidence, filtered samples and excess skew. Never compare quantiles without coverage. Keep the printed report digest separately. A partial directory is incomplete. Retry in a new directory. To save a custom policy use save in place of audit with a new output file and integer nanoseconds. Requires local hard links. Never use the replay database as the output. See [contract](https://github.com/Zeruik/Kinet/blob/v0.9.0/docs/PAIR-POLICY.md).
 
