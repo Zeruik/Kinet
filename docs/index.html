@@ -8,7 +8,7 @@
   <meta name="referrer" content="no-referrer">
   <link rel="icon" href="images/mark.png">
   <link rel="stylesheet" href="site.css">
-  <title>Kinet 0.10.0 · TechABJ</title>
+  <title>Kinet 0.11.0 · TechABJ</title>
   <script src="site.js" defer></script>
 </head>
 <body>
@@ -18,7 +18,7 @@
     <button id="lang" type="button">中文</button></nav>
 </header>
 <main>
-  <div class="kicker"><i></i> KINET 0.10.0 <span>/</span> <b data-zh="本机离线运行">OFFLINE RUNTIME</b></div>
+  <div class="kicker"><i></i> KINET 0.11.0 <span>/</span> <b data-zh="本机离线运行">OFFLINE RUNTIME</b></div>
   <div class="hero">
     <h1 data-zh="重看预测前的每一帧。">Replay the data your model actually saw.</h1>
     <div class="intro"><p data-zh="把视觉、惯性测量、编码器和遥测放在同一条时间轴上。追查每条消息的接收时刻，标记异常，用独立轨迹检验预测。">Align vision, IMU, encoder and telemetry streams. Inspect arrival times, label a gap and test a motion forecast on a trajectory the model has never seen.</p>
@@ -47,18 +47,21 @@
       <p data-zh="可移植数值模型只做软件推理。应用不连接传感器或执行器，开发板支持仍待独立验证。">A portable numerical bundle runs offline. Kinet does not connect to sensors or actuators. Board deployments still require separate validation.</p></div>
   </section>
   <section id="downloads"><div>
-    <div class="kicker">KINET 0.10.0</div>
+    <div class="kicker">KINET 0.11.0</div>
     <h2 data-zh="选择运行方式">Choose your build</h2>
     <p data-zh="发布包未签名，请先核对文件摘要。Windows x64 版自带 Python。便携版需要 CPython 3.11 或以上版本。">Verify the unsigned packages against the published checksums. The Windows build includes Python. The portable application needs CPython 3.11 or newer.</p>
-    <div class="links"><a href="https://github.com/Zeruik/Kinet/releases/download/v0.10.0/SHA256SUMS">SHA256SUMS ↗</a>
+    <p id="climate" data-zh="用主程序导入合成温湿度 CSV，检查缺测与确认迟到，再用原表复验并恢复报告。研究 SDK 只交换平面加速度与视觉坐标。">Use the app to inspect gaps and late confirmations in a synthetic climate CSV. Reopen the report with the original data. The research SDK exchanges planar acceleration and vision coordinates only.</p>
+    <a href="https://github.com/Zeruik/Kinet/blob/v0.11.0/docs/OBSERVATIONS.md" data-zh="温湿度观测指南 ↗">Climate walkthrough ↗</a>
+    <div class="links"><a href="https://github.com/Zeruik/Kinet/releases/download/v0.11.0/SHA256SUMS">SHA256SUMS ↗</a>
       <a href="https://github.com/Zeruik/Kinet/blob/main/docs/VALIDATION.md" data-zh="查看实测记录 ↗">Validation record ↗</a></div>
   </div>
   <div class="files">
-    <a href="https://github.com/Zeruik/Kinet/releases/download/v0.10.0/kinet-0.10.0-windows-x64.zip"><strong>Windows x64</strong><span>ZIP ↓</span></a>
-    <a href="https://github.com/Zeruik/Kinet/releases/download/v0.10.0/kinet-0.10.0.pyz"><strong>Linux / Windows · Python</strong><span>PYZ ↓</span></a>
-    <a href="https://github.com/Zeruik/Kinet/releases/download/v0.10.0/kinet-0.10.0-sdk.zip"><strong data-zh="研究交换 SDK">Research exchange SDK</strong><span>ZIP ↓</span></a>
-    <a href="https://github.com/Zeruik/Kinet/releases/download/v0.10.0/kinet-0.10.0-demo.zip"><strong data-zh="合成演示数据与模型">Synthetic data & model</strong><span>ZIP ↓</span></a>
-    <a href="https://github.com/Zeruik/Kinet/releases/tag/v0.10.0"><strong data-zh="全部发布物">All release files</strong><span>GitHub ↗</span></a>
+    <a href="https://github.com/Zeruik/Kinet/releases/download/v0.11.0/kinet-0.11.0-portable.zip"><strong data-zh="便携版 · 需 Python">Portable · Python required</strong><span>ZIP ↓</span></a>
+    <a href="https://github.com/Zeruik/Kinet/releases/download/v0.11.0/kinet-0.11.0-windows-x64.zip"><strong>Windows x64</strong><span>ZIP ↓</span></a>
+    <a href="https://github.com/Zeruik/Kinet/releases/download/v0.11.0/kinet-0.11.0.pyz"><strong>Linux / Windows · Python</strong><span>PYZ ↓</span></a>
+    <a href="https://github.com/Zeruik/Kinet/releases/download/v0.11.0/kinet-0.11.0-sdk.zip"><strong data-zh="研究交换 SDK">Research exchange SDK</strong><span>ZIP ↓</span></a>
+    <a href="https://github.com/Zeruik/Kinet/releases/download/v0.11.0/kinet-0.11.0-demo.zip"><strong data-zh="合成演示数据与模型">Synthetic data & model</strong><span>ZIP ↓</span></a>
+    <a href="https://github.com/Zeruik/Kinet/releases/tag/v0.11.0"><strong data-zh="全部发布物">All release files</strong><span>GitHub ↗</span></a>
   </div></section>
 </main>
 <footer><span>© 2026 TechABJ</span><a href="mailto:zeruik@qq.com">zeruik@qq.com</a><a href="https://github.com/Zeruik/Kinet/blob/main/LICENSE" data-zh="项目许可">Project terms</a></footer>

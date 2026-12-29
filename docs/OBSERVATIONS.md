@@ -1,6 +1,6 @@
 # Offline climate observations · 离线温湿度复核
 
-## 0.11.0 candidate · 候选包
+## 0.11.0 · Installed application / 安装版
 
 Use a fresh data directory outside the installation. With the portable app, run the following in a work directory and supply the path to the installed kinet.pyz. Windows x64 users can replace the Python command through kinet.pyz with the installed Kinet.exe. Keep 0.10.0 available for rollback. This workflow uses the application. The separate research SDK still accepts only its documented exchange.
 

@@ -1,7 +1,7 @@
 name: Kinet cross-platform verification
 on:
   push:
-    branches: [main, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream, development/inbox-candidate, development/senml, development/senml-candidate, development/causal-handoff, development/clock-window, development/clock-arm, development/clock-release, development/clock-prefix, development/clock-roll, development/clock-recovery, development/history-release, development/window-reader, development/replay-receipts, development/local-consumer, development/consumer-release, development/interval-match, development/pair-policy, development/pair-release, development/research-handoff, development/research-manifest, development/exchange-release, development/observation-workflow, development/observation-candidate]
+    branches: [main, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream, development/inbox-candidate, development/senml, development/senml-candidate, development/causal-handoff, development/clock-window, development/clock-arm, development/clock-release, development/clock-prefix, development/clock-roll, development/clock-recovery, development/history-release, development/window-reader, development/replay-receipts, development/local-consumer, development/consumer-release, development/interval-match, development/pair-policy, development/pair-release, development/research-handoff, development/research-manifest, development/exchange-release, development/observation-workflow, development/observation-candidate, development/observation-release]
   workflow_dispatch:
 permissions:
   contents: read
@@ -46,7 +46,7 @@ jobs:
             node tools/ui-smoke.mjs .work/old.pyz observations
           fi
       - name: Verify research decisions from the published SDK
-        if: github.ref == 'refs/heads/development/research-handoff' || github.ref == 'refs/heads/development/research-manifest' || github.ref == 'refs/heads/development/exchange-release' || github.ref == 'refs/heads/development/observation-candidate' || github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/development/research-handoff' || github.ref == 'refs/heads/development/research-manifest' || github.ref == 'refs/heads/development/exchange-release' || github.ref == 'refs/heads/development/observation-candidate' || github.ref == 'refs/heads/development/observation-release' || github.ref == 'refs/heads/main'
         shell: bash
         run: |
           set -euo pipefail
@@ -74,7 +74,7 @@ jobs:
           done
           env -i PATH="$PATH" python3 -I -S -B tools/research_peer.py .work/research
       - name: Cross-check interval matching with the pinned 0.8.0 producer
-        if: github.ref == 'refs/heads/development/interval-match' || github.ref == 'refs/heads/development/pair-policy' || github.ref == 'refs/heads/development/exchange-release' || github.ref == 'refs/heads/development/observation-candidate' || github.ref == 'refs/heads/development/pair-release' || github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/development/interval-match' || github.ref == 'refs/heads/development/pair-policy' || github.ref == 'refs/heads/development/exchange-release' || github.ref == 'refs/heads/development/observation-candidate' || github.ref == 'refs/heads/development/observation-release' || github.ref == 'refs/heads/development/pair-release' || github.ref == 'refs/heads/main'
         shell: bash
         run: |
           set -euo pipefail
@@ -90,7 +90,7 @@ jobs:
             "$interpreter" -I -S -B tools/policy_trial.py .work/policy .work/producer80.pyz
           fi
       - name: Read pinned Kinet 0.7.0 checkpoints with the independent Node consumer
-        if: github.ref == 'refs/heads/development/window-reader' || github.ref == 'refs/heads/development/replay-receipts' || github.ref == 'refs/heads/development/local-consumer' || github.ref == 'refs/heads/development/exchange-release' || github.ref == 'refs/heads/development/observation-candidate' || github.ref == 'refs/heads/development/pair-release' || github.ref == 'refs/heads/development/consumer-release' || github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/development/window-reader' || github.ref == 'refs/heads/development/replay-receipts' || github.ref == 'refs/heads/development/local-consumer' || github.ref == 'refs/heads/development/exchange-release' || github.ref == 'refs/heads/development/observation-candidate' || github.ref == 'refs/heads/development/observation-release' || github.ref == 'refs/heads/development/pair-release' || github.ref == 'refs/heads/development/consumer-release' || github.ref == 'refs/heads/main'
         shell: bash
         run: |
           set -euo pipefail
@@ -110,7 +110,7 @@ jobs:
           if [ "$GITHUB_REF_NAME" != development/window-reader ]; then
             "$interpreter" -I -S -B tools/sequence_trial.py .work/replay-sequence .work/producer.pyz
           fi
-          if [ "$GITHUB_REF_NAME" = main ] || [ "$GITHUB_REF_NAME" = development/consumer-release ] || [ "$GITHUB_REF_NAME" = development/pair-release ] || [ "$GITHUB_REF_NAME" = development/exchange-release ] || [ "$GITHUB_REF_NAME" = development/observation-candidate ]; then
+          if [ "$GITHUB_REF_NAME" = main ] || [ "$GITHUB_REF_NAME" = development/consumer-release ] || [ "$GITHUB_REF_NAME" = development/pair-release ] || [ "$GITHUB_REF_NAME" = development/exchange-release ] || [ "$GITHUB_REF_NAME" = development/observation-candidate ] || [ "$GITHUB_REF_NAME" = development/observation-release ]; then
             "$interpreter" -I -S -B tools/consumer_trial.py .work/local .work/replay-sequence
             "$interpreter" -I -S -B -X utf8 tools/sdk_trial.py .work/installed-sdk .work/replay-sequence/base
           fi
@@ -163,7 +163,7 @@ jobs:
           "$interpreter" -B -S -m unittest -q tests.test_clock_prefix tests.test_clock_window tests.test_inbox tests.test_clocks
           "$interpreter" -B -S -X utf8 examples/clock_prefix.py ".work/clock gap" .work/old.pyz
       - name: Complete regression and cross-clock upgrade
-        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/development/exchange-release' || github.ref == 'refs/heads/development/observation-candidate' || github.ref == 'refs/heads/development/pair-release' || github.ref == 'refs/heads/development/consumer-release' || github.ref == 'refs/heads/development/history-release' || github.ref == 'refs/heads/development/clock-release' || github.ref == 'refs/heads/development/senml-candidate' || github.ref == 'refs/heads/development/checkpoints' || github.ref == 'refs/heads/development/online-gate' || github.ref == 'refs/heads/development/delivery-inbox'
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/development/exchange-release' || github.ref == 'refs/heads/development/observation-candidate' || github.ref == 'refs/heads/development/observation-release' || github.ref == 'refs/heads/development/pair-release' || github.ref == 'refs/heads/development/consumer-release' || github.ref == 'refs/heads/development/history-release' || github.ref == 'refs/heads/development/clock-release' || github.ref == 'refs/heads/development/senml-candidate' || github.ref == 'refs/heads/development/checkpoints' || github.ref == 'refs/heads/development/online-gate' || github.ref == 'refs/heads/development/delivery-inbox'
         shell: bash
         run: |
           set -euo pipefail
@@ -185,7 +185,7 @@ jobs:
           "$interpreter" -I -S -B tools/history_trial.py .work/history/even .work/separate/kinet.pyz
           "$interpreter" -I -S -B dist/install.py --target .work/separate --uninstall
       - name: Install observation candidate and restore downloaded reports
-        if: github.ref == 'refs/heads/development/observation-candidate' || github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/development/observation-candidate' || github.ref == 'refs/heads/development/observation-release' || github.ref == 'refs/heads/main'
         shell: bash
         run: |
           set -euo pipefail

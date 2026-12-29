@@ -392,6 +392,7 @@ async function site(){
   await send("Page.navigate",{url:pathToFileURL(path.join(root,"docs","index.html")).href});
   await wait(()=>dom("document.readyState==='complete' && typeof document.getElementById('lang')?.onclick==='function' && document.getElementById('screen')?.naturalWidth===1440"),"homepage");
   await enterEnglish();
+  assert.ok((await text("#climate")).includes("climate CSV"));
   await noOverflow();await shot("site-desktop");
   for(const view of ["timing","dataset","learning","deployment","replay"]){
     await click("[data-view="+view+"]");
@@ -402,12 +403,13 @@ async function site(){
   await wait(async()=>await attr("html","lang")==="zh-CN","Chinese site");
   assert.equal(await attr("#full","href"),"images/replay-labeled-zh.png");
   const downloads=await dom("Array.from(document.querySelectorAll('#downloads a[href*=\"/releases/download/\"]'), a=>a.href)");
-  assert.equal(downloads.length,5);
-  assert.equal(new Set(downloads).size,5);
+  assert.ok((await text("#climate")).includes("温湿度"));
+  assert.equal(downloads.length,6);
+  assert.equal(new Set(downloads).size,6);
   for(const link of downloads){
-    assert.ok(link.startsWith("https://github.com/Zeruik/Kinet/releases/download/v0.10.0/"));
+    assert.ok(link.startsWith("https://github.com/Zeruik/Kinet/releases/download/v0.11.0/"));
     const artifact=path.basename(new URL(link).pathname);
-    assert.ok(["SHA256SUMS","kinet-0.10.0.pyz","kinet-0.10.0-windows-x64.zip","kinet-0.10.0-demo.zip","kinet-0.10.0-sdk.zip"].includes(artifact));
+    assert.ok(["SHA256SUMS","kinet-0.11.0-portable.zip","kinet-0.11.0.pyz","kinet-0.11.0-windows-x64.zip","kinet-0.11.0-demo.zip","kinet-0.11.0-sdk.zip"].includes(artifact));
   }
   await resize(390,844);await noOverflow();await shot("site-narrow");
   await click(".button");await wait(()=>dom("location.hash==='#downloads'"),"download section");

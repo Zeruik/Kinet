@@ -7,13 +7,14 @@
 
 [跨频率配对指南](docs/SDK.md#cross-rate-pairing--跨频率配对)。明确选择策略，同一组 24 个合成窗口同时比较覆盖率与采集差上界。
 
-0.11.0 候选版新增[离线温湿度工作流](docs/OBSERVATIONS.md)。下方下载链接仍指向 0.10.0 正式版。
 
-**Kinet 0.10.0** · 多模态机器人数据与离线学习运行时 · [English](README.md)
+[离线温湿度观测](docs/OBSERVATIONS.md) · 选择 CSV，校正时钟与单位，检查缺测，再用原表复验并恢复报告。请使用主程序，研究交换 SDK 只接受平面加速度和视觉坐标。
 
-[下载](https://github.com/Zeruik/Kinet/releases/tag/v0.10.0) · [操作手册](docs/GUIDE.md) · [开源样例](examples/) · [验收记录](docs/VALIDATION.md) · [施工书](docs/MASTER-PLAN.md)
+**Kinet 0.11.0** · 多模态机器人数据与离线学习运行时 · [English](README.md)
 
-[下载独立 Python 与 Node.js SDK](https://github.com/Zeruik/Kinet/releases/download/v0.10.0/kinet-0.10.0-sdk.zip) · [四个合成窗口与断流重启演练](docs/SDK.md)
+[下载](https://github.com/Zeruik/Kinet/releases/tag/v0.11.0) · [操作手册](docs/GUIDE.md) · [开源样例](examples/) · [验收记录](docs/VALIDATION.md) · [施工书](docs/MASTER-PLAN.md)
+
+[下载独立 Python 与 Node.js SDK](https://github.com/Zeruik/Kinet/releases/download/v0.11.0/kinet-0.11.0-sdk.zip) · [四个合成窗口与断流重启演练](docs/SDK.md)
 
 [恢复历史决策窗口](docs/CLOCK-RECOVERY.md) · 用原始分段和清单核验缓存，损坏后可以另建索引。
 
@@ -45,12 +46,12 @@
 
 ## 启动
 
-**Windows x64** 可直接下载[独立运行包](https://github.com/Zeruik/Kinet/releases/download/v0.10.0/kinet-0.10.0-windows-x64.zip)，对照 [SHA256SUMS](https://github.com/Zeruik/Kinet/releases/download/v0.10.0/SHA256SUMS) 校验后完整解压。双击 **Kinet-Desktop.exe** 进入工作台，命令行入口是 `Kinet.exe`。无需另装 Python。自研启动器未签名。
+**Windows x64** 可直接下载[独立运行包](https://github.com/Zeruik/Kinet/releases/download/v0.11.0/kinet-0.11.0-windows-x64.zip)，对照 [SHA256SUMS](https://github.com/Zeruik/Kinet/releases/download/v0.11.0/SHA256SUMS) 校验后完整解压。双击 **Kinet-Desktop.exe** 进入工作台，命令行入口是 `Kinet.exe`。无需另装 Python。自研启动器未签名。
 
-**Linux 或已有 CPython 3.11+ 的 Windows** 可下载[便携应用](https://github.com/Zeruik/Kinet/releases/download/v0.10.0/kinet-0.10.0.pyz)。校验后运行以下命令。Windows 请把 `python3` 换成 `py -3`。
+**Linux 或已有 CPython 3.11+ 的 Windows** 可下载[便携应用](https://github.com/Zeruik/Kinet/releases/download/v0.11.0/kinet-0.11.0.pyz)。校验后运行以下命令。Windows 请把 `python3` 换成 `py -3`。
 
 ```sh
-python3 -I -S -B kinet-0.10.0.pyz desktop
+python3 -I -S -B kinet-0.11.0.pyz desktop
 ```
 
 从源码运行时，在仓库根目录执行以下命令。只使用 Python 标准库。
@@ -102,7 +103,7 @@ flowchart LR
 | 恒速基线 | 45.014 毫米 | 43.139 毫米 |
 | 时序岭回归 | 1.237 毫米 | 1.089 毫米 |
 
-只提供两条各一秒的样本时，模型曾落后于恒速基线。以上指标仅适用于对应的合成数据。[学习与输入约束](docs/LEARNING.md) · [可重算演示包](https://github.com/Zeruik/Kinet/releases/download/v0.10.0/kinet-0.10.0-demo.zip)
+只提供两条各一秒的样本时，模型曾落后于恒速基线。以上指标仅适用于对应的合成数据。[学习与输入约束](docs/LEARNING.md) · [可重算演示包](https://github.com/Zeruik/Kinet/releases/download/v0.11.0/kinet-0.11.0-demo.zip)
 
 ## 已验范围
 

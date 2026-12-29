@@ -26,7 +26,7 @@ For research-exchange/1, source_ns uses each device clock. All other times use t
 
 时间单位为整数纳秒。原始时间属于各自设备，其他时间按运行、参考轴和重置周期解释。用采集区间最早端计算年龄，采集差取最坏上界，联合可用时刻取两路实际交付和证据确认的最晚值。缺失、未知与迟到证据不能补值。诊断只供离线研究。
 
-The independent digest binds bytes and the declared policy. The receiver checks internal consistency. Only a producer with the pinned catalog, proofs and original boxes can replay the source. Neither role can establish true identity, completeness of an externally supplied plan, consent or actual sensor accuracy. MotriLoom native manifest support and training are unverified. [Contract and field reference](https://github.com/Zeruik/Kinet/blob/v0.10.0/docs/EXCHANGE.md).
+The independent digest binds bytes and the declared policy. The receiver checks internal consistency. Only a producer with the pinned catalog, proofs and original boxes can replay the source. Neither role can establish true identity, completeness of an externally supplied plan, consent or actual sensor accuracy. MotriLoom native manifest support and training are unverified. [Contract and field reference](https://github.com/Zeruik/Kinet/blob/v0.11.0/docs/EXCHANGE.md).
 
 摘要绑定内容和策略。接收端只核对内部一致性。复核原件需要生产端保留可信目录、证据和原始档案。不能由此证明身份、授权、外部清单的完整性或设备精度。未验证 MotriLoom 原生清单导入与训练。
 
@@ -36,7 +36,7 @@ The independent digest binds bytes and the declared policy. The receiver checks 
     python -I -S -B sdk/exchange.pyz pack source 07fa5a0b6e09523598fbbaf5a99b9bd2f882e9eeffe43f28ac13026d456ec38e transfer
     node sdk/exchange.mjs transfer 1f3c4500a6f887a5d031cb95d7edd91bcdfe7c66b76880c6af0428b61d0613b8
 
-This synthetic transfer yields 5/24. Use the independently reviewed plan_sha256 and manifest_sha256 for your own data. Keep a stable snapshot on a local filesystem with hard links. Preserve partial directories for diagnosis and retry in a fresh directory. The original 0.9 pairing report stays unchanged. Older sources require a [separate reviewed plan](https://github.com/Zeruik/Kinet/blob/v0.10.0/docs/RESEARCH.md). There is no automatic migration.
+This synthetic transfer yields 5/24. Use the independently reviewed plan_sha256 and manifest_sha256 for your own data. Keep a stable snapshot on a local filesystem with hard links. Preserve partial directories for diagnosis and retry in a fresh directory. The original 0.9 pairing report stays unchanged. Older sources require a [separate reviewed plan](https://github.com/Zeruik/Kinet/blob/v0.11.0/docs/RESEARCH.md). There is no automatic migration.
 
 本合成示例为 5/24。其他数据必须使用各自独立核实的清单摘要。在支持硬链接的本地目录中使用稳定快照。中断后保留原目录，换新目录重试。旧 0.9 配对报告不变，旧原档需另备经过核对的分组计划，不自动迁移。
 
@@ -72,7 +72,7 @@ verified means computed only. lookup before commit returns unknown. A lost reply
 
 已验证不代表已保存。无回执先查询，查到已保存再独立复算。相同输入可重试，冲突需核对输入链，遇损坏保留原档。结果和恢复游标只在同一本地 SQLite 事务内提交。不能据此判断外部系统操作、数据库整体回退或物理断电后的状态。
 
-Only world_xy IMU acceleration and vision coordinates are supported. Unknown evidence is excluded. Each cut uses an exact reference decision and conservative clock bounds. Never use capture or receipt alone as feature availability. A digest must come from an independently trusted producer. For custom integrations see the [protocol](https://github.com/Zeruik/Kinet/blob/v0.10.0/docs/REPLAY-SEQUENCE.md) and [storage guide](https://github.com/Zeruik/Kinet/blob/v0.10.0/docs/LOCAL-CONSUMER.md). In the ZIP, omit the tools/ prefix in those examples.
+Only world_xy IMU acceleration and vision coordinates are supported. Unknown evidence is excluded. Each cut uses an exact reference decision and conservative clock bounds. Never use capture or receipt alone as feature availability. A digest must come from an independently trusted producer. For custom integrations see the [protocol](https://github.com/Zeruik/Kinet/blob/v0.11.0/docs/REPLAY-SEQUENCE.md) and [storage guide](https://github.com/Zeruik/Kinet/blob/v0.11.0/docs/LOCAL-CONSUMER.md). In the ZIP, omit the tools/ prefix in those examples.
 
 ## Cross-rate pairing / 跨频率配对
 
@@ -92,6 +92,6 @@ For pairing, name the extracted folder sdk and run from its parent. Use direct p
     python -I -S -B sdk/pair.pyz audit wide-results/0 wide-results/0/catalog0 41a5377536c52f21378bb3915346cdc2227e8f565e98ac32e9ae12372ebea60a 5200000000 kinet.pair-policy/1 20000000 35000000 0 wide-results/0/pair.json
     node sdk/pair_policy.mjs wide-results/0/cut0 1a56f9534578fe42fd4da5f990e44fd7b8bacceec8cc79a26eb6b4ddb2fb25ef bench first pose trial-host 0 5200000000 kinet.pair-policy/1 20000000 35000000 0 41a5377536c52f21378bb3915346cdc2227e8f565e98ac32e9ae12372ebea60a wide-results/0/pair.json 7d150b8bf4d271c8ce67045680b66d4425d26dff4c15f2c32658cb1e2a2bc44e
 
-report.json lists receipts and counts. Divide eligible (coverage) and usable (matches) by total. upper_ns gives matched capture-gap upper bounds at p50 and p95. proof_rows counts individual absent, unknown and late confirmations. Window outcomes distinguish missing evidence, filtered samples and excess skew. Never compare quantiles without coverage. Keep the printed report digest separately. A partial directory is incomplete. Retry in a new directory. To save a custom policy use save in place of audit with a new output file and integer nanoseconds. Requires local hard links. Never use the replay database as the output. See [contract](https://github.com/Zeruik/Kinet/blob/v0.10.0/docs/PAIR-POLICY.md).
+report.json lists receipts and counts. Divide eligible (coverage) and usable (matches) by total. upper_ns gives matched capture-gap upper bounds at p50 and p95. proof_rows counts individual absent, unknown and late confirmations. Window outcomes distinguish missing evidence, filtered samples and excess skew. Never compare quantiles without coverage. Keep the printed report digest separately. A partial directory is incomplete. Retry in a new directory. To save a custom policy use save in place of audit with a new output file and integer nanoseconds. Requires local hard links. Never use the replay database as the output. See [contract](https://github.com/Zeruik/Kinet/blob/v0.11.0/docs/PAIR-POLICY.md).
 
 report.json 列出回执与统计。eligible、usable 分别除以 total 得到覆盖率、配对可用率。upper_ns 为成功配对采集差上界的 p50、p95，必须结合覆盖率解读。proof_rows 按单条证据统计缺失、时间未知和迟到。窗口另列缺证、策略过滤、超差。单独保存终端输出的报告摘要。中断后保留残留文件，换新目录重试。自定义策略可把 audit 改为 save，使用纳秒整数和新文件名，要求本地硬链接支持。配对记录与旧回放数据库分开保存。

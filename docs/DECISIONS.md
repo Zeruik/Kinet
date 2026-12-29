@@ -98,3 +98,5 @@ K37 · Keep the 0.10 exchange narrow. Review all planned groups including missin
 K38 · Use a separate browser implementation with integer micro-units. Python independently checks all exported bytes. Keep the previous view on failure and invalidate pending saves. Local profile only, no extension of the 0.10 exchange.
 
 K39 · Import a saved quality report only as a proposed scalar mapping. Recompute every byte with the original CSV and fixed template before rendering. Keep the research SDK profile unchanged.
+
+K40 · The main application owns observations. Keep the 0.10 research format narrow. Verify downloaded report bytes from the original CSV and independently reviewed mapping before acceptance.

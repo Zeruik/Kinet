@@ -1,34 +1,31 @@
-# Kinet 0.10.0 · Research exchange SDK / 研究交换 SDK
+# Kinet 0.11.0 · Offline climate observations / 离线温湿度观测
 
-[SDK instructions / 双语指南](https://github.com/Zeruik/Kinet/blob/v0.10.0/docs/SDK.md) · [Contract / 交换契约](https://github.com/Zeruik/Kinet/blob/v0.10.0/docs/EXCHANGE.md) · [Installation / 安装](https://github.com/Zeruik/Kinet/blob/v0.10.0/docs/GUIDE.md)
+[Walkthrough / 双语操作](https://github.com/Zeruik/Kinet/blob/v0.11.0/docs/OBSERVATIONS.md) · [Upgrade / 升级回退](https://github.com/Zeruik/Kinet/blob/v0.11.0/docs/RUNTIME.md) · [Research SDK / 研究交换](https://github.com/Zeruik/Kinet/blob/v0.11.0/docs/SDK.md)
 
-Extract kinet-0.10.0-sdk.zip into a fresh folder named sdk. Run from its parent with CPython 3.11+ including SQLite. Recipients may instead verify the two files using Node.js 22+ and a separately trusted manifest digest.
+Generate a fresh synthetic workspace with CPython 3.11+ or the extracted Windows x64 application. Run one command from a writable directory. Open desk/review.html and select desk/observations.csv. Review uncertain timestamps and late confirmations. Download the mapping, report and features separately. Reopen with the original CSV and quality.json to recompute before restoring.
 
-    python -I -S -B sdk/exchange.pyz sample walk walk
-    python -I -S -B sdk/exchange.pyz verify walk eee159eac737854f75022dd5c7a7450d5ab0062adc9e4cf237fa49b1d5173b3d
-    node sdk/exchange.mjs walk eee159eac737854f75022dd5c7a7450d5ab0062adc9e4cf237fa49b1d5173b3d
+在可写目录中任选一条命令，创建新的合成样例目录。打开 desk/review.html，选择 desk/observations.csv。核对采集区间与迟到确认，分别下载映射、质量报告和特征。恢复时用原 CSV 与 quality.json 重新计算，错配时保留原显示。
 
-The producer replays catalog-pinned originals. The recipient checks manifest.json and decisions.csv without the database. Only world_xy acceleration and visual coordinates are supported. Neither hashes nor matching rows prove source authenticity, identity, consent or accuracy. Keep the original catalogs, receipts and archives.
+    python3 -I -S -B -X utf8 kinet-0.11.0.pyz observations studio desk
+    .\Kinet.exe observations studio desk
 
-将独立 SDK 解压到 sdk 新目录，在上一级执行命令。每条决策保留分组、时钟域、策略与来源摘要。配对时使用采集误差区间以及实际交付和证据确认的最晚时刻。未知或迟到不得填补。接收方核对两份文件和独立摘要，不能替代原档审计。
+The synthetic example retains all 24 planned windows across three groups. East matches 6/8, West 3/8 and Spare 0/8. A changed offset and tolerance produce 7/8 in East. This demonstrates sensitivity to assumptions. Only eligible feature rows belong in causal analysis. Retrospective reports include information from later in the file.
 
-Synthetic matched windows / 合成配对窗口
+合成样例三组共 24 个计划窗口。初始配对为 6/8、3/8、0/8。修改偏移与容差后第一组变为 7/8，仅演示参数影响。质量报告含事后信息，因果分析只能使用经确认且满足阈值的特征。摘要不能证明数据来源或授权。
 
-- Walk 9/12. Three missing, unknown or late vision confirmations.
-- Cart 2/6. Four held out by uncertainty, skew, missing proof or policy.
-- Expired 0/6. A valid empty feature set. Changing synthetic phase does not establish a performance gain.
+The 0.10 research exchange remains limited to world_xy acceleration and visual coordinates. Neither the climate CSV nor its report is a research exchange manifest. Preserve old archives and keep projects outside the program directory. Packages are unsigned. Check the hashes and CycloneDX inventory. Hosted x64 Chromium was exercised. Local Edge exited even on a blank page, cause unknown. ARM64 graphics, physical sensors and external training are unverified.
 
-Preserve the previous package for rollback. Existing 0.9.0 data is never migrated automatically. Unsigned, verify hashes below. No native ARM desktop, physical device, MotriLoom manifest import or training validation.
+旧研究交换仍限于 world_xy 平面加速度和视觉坐标。请勿把温湿度文件当作研究交换清单。请保留旧版本和原件，数据另存。包未签名，请核对摘要和 SBOM。图形交互限托管 x64 Chromium。本地 Edge 空白页也退出，原因未明。未验证 ARM64 图形、实体设备或外部训练。
 
-请保留旧包用于回退。原档不自动迁移。发行物未签名，请核对摘要。未验证原生 ARM 桌面、实体设备、MotriLoom 原生清单导入或训练。
+## SHA-256
 
 ```
-f07752ecd1b9ad29a1a777f076f62fefb4624080270d9d26700329de72e107f2  install.py
-6b17575515f486eec6ef15a9912399d6dee74ad5d9841090ff81388d494d1bce  kinet-0.10.0-demo.zip
-a05af2815a2c8100898bc680432bb4b13bfb5df2c876de43be3777cca98fea1c  kinet-0.10.0-portable.zip
-b695dd836c9fbb92247115880c082a260ce516a9dbfa30c8abb7c69f6ec8b1aa  kinet-0.10.0-sdk.zip
-d012928bb59dfe62fb2f38e32eeb9ee991c64400c02ebe05c7e6ee4d5ce42ea5  kinet-0.10.0-windows-x64.zip
-1022a8d3336a41288f80f4f61d458a30598d38f33286b159596f53d8af1ff2fe  kinet-0.10.0.cdx.json
-2720a263a4bdc3e1aa53d4ed7b1abc74c9729ca5ceec801ccc2fde2b8c674fe4  kinet-0.10.0.pyz
-f2428a49f8637db9ada79f9406080901534c106eb0037711b5f6a3c678704207  lifecycle.py
+09c8137d842a39936918ebb4bed375640fa05ebf488c0d41fe450ba637ee5e58  install.py
+77ef577ffc8940582ccc6e8af6c0c38c72de396e9e34828013db16678808ec34  kinet-0.11.0-demo.zip
+c63a893b5849ab4a441f09341b61a78115aa4b79e32c64a86e1a1929cff0f614  kinet-0.11.0-portable.zip
+4d6776fcb08369efc5e54ef42dc30be31c2d957b1150968b4c94a17db4bdd65e  kinet-0.11.0-sdk.zip
+bcd0f91a4e99fd14cc154e74fdc332d3745b4281ad06771706c60a5603423745  kinet-0.11.0-windows-x64.zip
+479984a8501c1ea86e2e54c2b2a737be72e1005616773b2c5fbdd9e5a01d6899  kinet-0.11.0.cdx.json
+d4c1e6bff777c1b81e287cf6df8e22246245445c8146165b16b845ac5a275d2b  kinet-0.11.0.pyz
+a178d31a9332c0106c54dce4057792097bfa8553c409f4909530d3c88278593a  lifecycle.py
 ```

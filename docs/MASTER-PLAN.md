@@ -120,3 +120,5 @@ K37 · Trial an offline two-rate climate profile with explicit clock bounds, sep
 K38 · Validate the offline editable climate tool and detached receiver before considering package integration. Retain original inputs and the previous directory.
 
 K39 · Integrate observation review into portable and Windows x64 candidate slots. Require actual 0.10 rollback, independent download verification and recovery after closing the page.
+
+K40 · Publish the offline observation workflow with consistent packages, bilingual website and independent recovery checks. Preserve the 0.10 exchange and evidence.

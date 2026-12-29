@@ -106,3 +106,5 @@ K37 · Synthetic 31 rows, 9/24 eligible. Independently checked CLI and API again
 K38 · The K37 → K38 → K37 side-by-side Windows source tool check preserved input and result bytes. On local Edge 158.0.4370.61 the blank headless browser also exited 0 before version reply. Even direct hidden dump-dom without a pipe returned no output and only Crashpad initialized. No report JS ran. Root cause unresolved. Hosted x64 UI evidence belongs to CI. No installer release or ARM graphics claim.
 
 K39 · Local portable and Windows x64 candidate ZIPs passed cancellation, activation, rollback, reactivation, mixed-output rejection and removal with preserved data against pinned 0.10.0 archives. Local Edge remains unresolved. Hosted interaction and regression evidence is tracked in CI. No ARM GUI claim or release.
+
+K40 · Candidate d4afd60 passed four platforms in run 52441865078. Local Edge still exits on a blank page. ARM64 browser tests remain open. Release evidence is separate from the earlier development trials.

@@ -1,4 +1,6 @@
-# Kinet 0.10.0 · Operator guide / 使用说明
+# Kinet 0.11.0 · Operator guide / 使用说明
+
+[Import climate CSV and restore a report / 导入温湿度表与复验恢复](OBSERVATIONS.md) · [Research SDK / 研究交换](SDK.md)
 
 
 [SDK and predictor replay / 增量交付与因果回放](DELIVERY.md)
@@ -132,10 +134,10 @@ creates a fresh session.
 
 [采集回执与断点核对 / Checkpoints and reconnect](CHECKPOINTS.md) · CLI and SDK only. 仅命令行和开发接口提供。
 
-[Kinet 0.10.0 local inbox / 预测器收件箱、回执丢失与恢复](INBOX.md) · [Streaming / 逐批确认与取消](INBOX-STREAM.md)
+[Kinet 0.11.0 local inbox / 预测器收件箱、回执丢失与恢复](INBOX.md) · [Streaming / 逐批确认与取消](INBOX-STREAM.md)
 
 [SenML JSON · 温湿度和惯性数据 / Measurement exchange and delivery windows](SENML.md)
 
-[历史窗口恢复 / Recover historical windows](CLOCK-RECOVERY.md) · 0.10.0 CLI and Python SDK.
+[历史窗口恢复 / Recover historical windows](CLOCK-RECOVERY.md) · 0.11.0 CLI and Python SDK.
 
 [Offline SDK / 独立离线 SDK](SDK.md) · Extract the separate ZIP and keep the database outside the application directory.

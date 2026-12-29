@@ -1,4 +1,10 @@
-# Kinet 0.2.0 · Validation record / 实测记录
+# Kinet 0.11.0 · Validation record / 实测记录
+
+[Candidate d4afd60 · hosted checks](https://github.com/Zeruik/Kinet/actions/runs/52441865078) exercised 215 tests each on Windows and Linux x64 and ARM64. All four produced portable SHA-256 c63a893b5849ab4a441f09341b61a78115aa4b79e32c64a86e1a1929cff0f614. Both hosted x64 browsers imported, corrected, saved and restored a synthetic CSV. The Python receiver verified the three downloaded files. The Windows x64 standalone ZIP also passed a local CLI installation cycle with 0.10.0. Unknown confirmation and later changes left earlier features unchanged.
+
+四平台使用 0.10.0 实包验证安装取消、升级、回退、重新启用、卸载和数据保留。温湿度模板只处理固定偏移与误差，时钟重置应另起一批。原始 31 行合成记录产生 9 条特征，示例参数改变后产生 10 条。旧 Python 和 Node SDK 可读候选研究表 5/24，拒绝改名的温湿度文件。本地 Edge 空白页退出原因未明，未测 ARM64 图形和真实设备。
+
+## Kinet 0.2.0 · Validation record / 实测记录
 
 [0.2.0 additions / 本版新增](RUNTIME.md) · Earlier 0.1.0 evidence is retained below. / 历史结果按原版本保留。
 
