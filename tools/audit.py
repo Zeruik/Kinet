@@ -5,6 +5,7 @@ It reports rule names and file names, never matched material.
 """
 
 import argparse
+from hashlib import sha256
 from pathlib import Path
 import re
 import struct
@@ -84,8 +85,19 @@ def inspect_text(text, forbidden=()):
     return errors
 
 
+# Only these reproducible synthetic bytes are eligible for the nested example paths.
+SAMPLES = {
+    "examples/exchange/cart/decisions.csv": "473b881c9066f831f3bcd355ea3134ead5fff3144a9e53b702cfa536c56cc090",
+    "examples/exchange/cart/manifest.json": "926bcade295760a824d544e4678322d1f80c662caa8ed3bbebcb8e78d7553884",
+    "examples/exchange/walk/decisions.csv": "acf1c9fb020d785cbcb458ddbd82406e599f91c0a7b625d5efcac384ea0aee8f",
+    "examples/exchange/walk/manifest.json": "eee159eac737854f75022dd5c7a7450d5ab0062adc9e4cf237fa49b1d5173b3d",
+}
+
+
 def inspect_file(path, raw, forbidden=()):
-    if not ALLOWED.fullmatch(path) or len(raw) > 2_000_000:
+    if path in SAMPLES and sha256(raw).hexdigest() != SAMPLES[path]:
+        return ["unexpected-sample"]
+    if (path not in SAMPLES and not ALLOWED.fullmatch(path)) or len(raw) > 2_000_000:
         return ["unexpected-file"]
     if path.endswith(".png"):
         return [] if png(raw) else ["png-integrity-or-metadata"]

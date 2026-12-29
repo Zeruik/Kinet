@@ -88,3 +88,5 @@ K32 · A checkpoint alone cannot identify a pairing decision. Require explicit p
 K33 · Pairing requires explicit profile selection and a fresh destination. Keep replay storage and pair records separate. Count missing, late and unknown proofs by row and outcomes by window.
 
 K34 · Put membership and policy in a separately pinned plan. Keep each row local to its decision. Never feed the whole-plan digest, group IDs or diagnostics to the predictor. A missing pair alone cannot distinguish absent, unknown or late evidence.
+
+K35 · A missing pair is ambiguous. Derive per-stream proof diagnostics offline from the sealed prefix. Keep explanations out of causal feature values and preserve empty decisions. Reject unknown schema and policy versions.

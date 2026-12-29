@@ -94,3 +94,7 @@ K33 · Initial 0.9.0 Windows native migration failed. Direct verification of the
 K33 · Running the printed pairing command exposed a rejected parent path after the absolute-path trial passed. Preserve direct-path checks. Run from the parent of sdk and test relative archive paths in the extracted kit.
 
 K34 · [Decision table](RESEARCH.md) from the released 0.9 SDK on Windows x64. Nested pairs lacked group membership and the complete decision list. The fixed synthetic plan retained all 12 windows, 9 matched, 3 blank. Later substitution preserved 11 early rows. 15 refusal checks and 61 unchanged source files. No GUI or training validation.
+
+K35 · Windows x64 detached Python and Node. Walk 9/12. Initial cart 0/6 with expired IMU, retained via --expired. Alternative phase 2/6 with identical limits. First 11 and 5 rows stable after final value changes. Each reader refused 11 invalid bundles. No device or training evidence.
+
+K35 · First publication scan blocked all four nested fixtures as unexpected files. Limit inclusion to the exact reviewed paths and byte hashes. Text scanning remains mandatory.

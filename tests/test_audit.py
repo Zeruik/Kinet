@@ -27,6 +27,12 @@ class Audit(unittest.TestCase):
         self.assertEqual(audit.inspect_text("private", ["PRIVATE"]), ["private-term"])
 
     def test_deny_unsigned_file_types_and_metadata(self):
+        for path in audit.SAMPLES:
+            raw = (audit.ROOT / path).read_bytes()
+            self.assertEqual(audit.inspect_file(path, raw), [])
+            self.assertEqual(audit.inspect_file(path, raw+b" "), ["unexpected-sample"])
+            self.assertEqual(audit.inspect_file(path+".bak", raw), ["unexpected-file"])
+            self.assertIn("private-term", audit.inspect_file(path, raw, ["subject"]))
         self.assertEqual(audit.inspect_file("data/secret.txt", b"ok"), ["unexpected-file"])
         self.assertTrue(audit.inspect_file("assets/kinet.ico", b"unknown"))
         icon = audit.ROOT / "assets" / "kinet.ico"

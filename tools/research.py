@@ -38,19 +38,14 @@ def token(value):
     return value
 
 
-def export(root, pin, out):
-    data = read(root/"plan.json")
-    check(digest(data) == pin, "wrong plan digest")
-    plan = json.loads(data)
-    check(data == encode(plan) and set(plan) == {"schema", "policy", "windows"} and plan["schema"] == SCHEMA)
+def validate_plan(plan):
+    check(set(plan) == {"schema", "policy", "windows"} and plan["schema"] == SCHEMA)
     rules = plan["policy"]
     check(policy(rules["schema"], rules["max_skew_ns"], rules["max_age_ns"], rules["min_lead_ns"]) == rules)
     windows = plan["windows"]
     check(type(windows) is list and 1 <= len(windows) <= 512)
     owners, groups, last = {}, {}, {}
-    counts = Counter()
-    lines = [",".join(HEADER)]
-    for i, w in enumerate(windows):
+    for w in windows:
         check(set(w) == set(IDS + PINS + ["epoch", "decision_ns"]))
         labels = tuple(token(w[k]) for k in IDS)
         check(all(re.fullmatch("[0-9a-f]{64}", w[k]) for k in PINS))
@@ -62,6 +57,20 @@ def export(root, pin, out):
               "group or clock reset requires a distinct run and experiment")
         check(now > last.get(group, -1), "duplicate or reordered decision")
         last[group] = now
+
+
+def render(root, pin):
+    data = read(root/"plan.json")
+    check(digest(data) == pin, "wrong plan digest")
+    plan = json.loads(data)
+    check(data == encode(plan))
+    validate_plan(plan)
+    rules = plan["policy"]
+    counts = Counter()
+    lines = [",".join(HEADER)]
+    for i, w in enumerate(plan["windows"]):
+        labels = tuple(w[k] for k in IDS)
+        now = w["decision_ns"]
         directory = root/str(i)
         check(not directory.is_symlink())
         file = directory/"pair.json"
@@ -91,8 +100,13 @@ def export(root, pin, out):
         check(len(row) == len(HEADER))
         lines.append(",".join(map(str, row)))
     csv = ("\n".join(lines)+"\n").encode("ascii")
+    return csv, plan, ack["policy_sha256"], dict(counts)
+
+
+def export(root, pin, out):
+    csv, plan, policy_pin, counts = render(root, pin)
     return dict(schema="kinet.research-table/1", status=persist(out, csv), table_sha256=digest(csv),
-                plan_sha256=pin, policy_sha256=ack["policy_sha256"], windows=len(windows), outcomes=dict(counts))
+                plan_sha256=pin, policy_sha256=policy_pin, windows=len(plan["windows"]), outcomes=dict(counts))
 
 
 if __name__ == "__main__":

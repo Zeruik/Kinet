@@ -30,3 +30,5 @@ Provide plan.json in tools.pair_policy.encode format (ASCII JSON, sorted keys, c
 Each numbered folder starting at 0 contains one standalone sealed prefix, its original boxes and proofs, catalog0, cut0 and pair.json. Python audits originals and publishes an ASCII LF CSV without replacement using local hard links. Node checks pinned cuts and pair records, reconstructs each row, and checks the expected table digest. The kinet.research-table/1 receipt binds the plan, policy, row count and table. Preserve it separately. Use a trusted local snapshot without concurrent writers. The producer must attest the intended membership and aliases. Neither verifier can detect an omission already present in a trusted plan. Hashes do not authenticate its author.
 
 从可信渠道取得固定清单摘要，另存表格回执。每个编号目录从 0 开始，按示例提供完整档案前缀和配对记录。Python 复核原档，Node 独立从检查点复算。使用独占本地快照和新输出路径。清单定义应有窗口与分组，验证器无法识别清单本身已缺失的窗口或虚假身份。摘要不证明作者身份。勿把整表摘要反馈进早期窗口。
+
+[Detached verification and public samples / 独立清单与合成样例](EXCHANGE.md)

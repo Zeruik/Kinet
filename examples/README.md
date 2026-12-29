@@ -39,3 +39,5 @@ Run `python3 causal.py` alongside [causal.csv](causal.csv). At 1,000 ms only 20�
 [Clock-window example / 跨时钟样例](../docs/CLOCK-WINDOW.md) · Generate two reset segments and compare the audit to confirmed features on the 0.9.0 candidate.
 
 [恢复断流后的历史窗口 · Replay across gaps](../docs/CLOCK-PREFIX.md) · Development source and a pinned 0.9.0 reader.
+
+[Research exchange / 研究交换](../docs/EXCHANGE.md) · Synthetic walk and cart manifest + CSV fixtures. MIT, see LICENSE.

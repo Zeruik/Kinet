@@ -110,3 +110,5 @@ K32 · Bind offline decisions to thresholds and evidence. Next integrate the SDK
 K33 · Ship explicit pairing profiles, failure counts and independent verification in the extracted SDK. Require full platform regression and retained old demo data.
 
 K34 · Transfer research decisions with subject-level grouping, a fixed denominator and independent, read-only CSV verification.
+
+K35 · [Detached two-file exchange](EXCHANGE.md) for independent evaluation without a source database. Keep full-source audit available separately.

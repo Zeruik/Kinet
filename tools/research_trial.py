@@ -48,6 +48,12 @@ def sample(folder, index, app, shift=0):
                 r["known_ns"] += MS
     if index == 7:
         proof["receipts"] = [r for r in proof["receipts"] if r["stream"] == "imu"]
+    return seal_sample(folder, app, batch, proof, RULES, ("Fern","Fern","Oak","Pine")[session],
+                       f"visit{session}", "Walk")
+
+
+def seal_sample(folder, app, batch, proof, rules, subject, session, experiment):
+    now = batch["as_of_ns"]
     box = folder/"box-0000"
     inbox.create(box)
     receipt = proof["receipt"] = inbox.commit(box, batch)["receipt"]
@@ -60,9 +66,10 @@ def sample(folder, index, app, shift=0):
         segments=[dict(receipt=receipt, as_of_ns=now, proof_sha256=digest(evidence), checkpoint_sha256=digest(state))]))
     (folder/"catalog0").write_bytes(catalog)
     ack = execute([*PY, app, "save", folder, folder/"catalog0", digest(catalog), str(now),
-                   RULES["schema"], "6000000", "40000000", "0", folder/"pair.json"])
-    return dict(subject=("Fern","Fern","Oak","Pine")[session], session=f"visit{session}",
-                experiment="Walk", run_id=batch["run_id"], seq="first", reference="trial-host",
+                   rules["schema"], str(rules["max_skew_ns"]), str(rules["max_age_ns"]),
+                   str(rules["min_lead_ns"]), folder/"pair.json"])
+    return dict(subject=subject, session=session,
+                experiment=experiment, run_id=batch["run_id"], seq="first", reference="trial-host",
                 predictor="pose", epoch=0, decision_ns=now, catalog_sha256=digest(catalog),
                 checkpoint_sha256=digest(state), record_sha256=ack["record_sha256"])
 
