@@ -148,3 +148,5 @@ K51 · [Evidence book](EVIDENCE-BOOK.md) · Append-only evidence changes, verifi
 K52 · [Indoor workbench](INDOOR-CHECKS.md) · Integrate K48–51 as an offline workbench. Keep the portable candidate separate until broader distribution review.
 
 K53 · [Indoor K52-rc1](INDOOR-START.md) · Verify the unchanged portable Indoor ZIP against one source revision on independent hosted runners and check anonymous downloads. Keep the stable application separate.
+
+K54 · [Tabletop dataset](DESK-DATASET.md) · K53 completed as an independent prerelease. Next data-only scope uses existing Desk locks, grouped causal cuts and separately retained retrospective evidence.

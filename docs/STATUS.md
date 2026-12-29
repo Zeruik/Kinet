@@ -136,3 +136,5 @@ K51 · [Evidence book](EVIDENCE-BOOK.md) · Windows Tk and CLI plus running Ubun
 K52 · [Indoor workbench](INDOOR-CHECKS.md) · Windows packaged Tk/CLI and WSL CLI passed. Two builds identical, six results matched, 18 legacy isolation checks. WSL configuration warning retained, native dialogs and ARM GUI pending.
 
 K53 · [Indoor K52-rc1](INDOOR-START.md) · Local integrated package retained. Added bilingual quick start and hosted verification gates. Independent runner results and public readback must be verified against the final commit.
+
+K54 · [Tabletop dataset](DESK-DATASET.md) · Four synthetic sessions, three groups. K42 confirmation boundary reproduced at handoff. Fixed cross-record anchor conflicts. Python and Node each refused 22 negative cuts. Local Tk and CLI passed. No release.
