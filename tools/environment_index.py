@@ -6,13 +6,14 @@ import sys
 
 if not __package__:
     sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from tools.environment_pages import (ERRORS, UNITS, SIZE, LIMIT, check, decode, fields,
+from tools.environment_pages import (guard_output, ERRORS, UNITS, SIZE, LIMIT, check, decode, fields,
     number, pack, parse, read, rows, save, scan, sha, unpack)
 
 VERSION="kinet.environment-index/1"
 
 
 def outside(path,*roots):
+    guard_output(path)
     for root in roots:
         check(not path.resolve().is_relative_to(root.resolve()),"choose a separate destination")
 

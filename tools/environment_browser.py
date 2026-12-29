@@ -5,8 +5,6 @@ import tkinter as tk
 from tkinter import ttk,filedialog
 
 from tools.environment_index import inspect,load,query,restore,ERRORS,check
-
-
 from tools.environment_result import reconcile,pack
 
 
@@ -72,6 +70,7 @@ class Browser:
             b.pack(side="left",padx=8)
             self.widgets.append(b)
             self.buttons[key]=b
+        self.original=None
         self.task=None
         w.protocol("WM_DELETE_WINDOW",self.close)
 
@@ -140,6 +139,9 @@ class Browser:
             if op=="bounded" or (op=="inspect" and (d["index"] or d["digest"])):
                 check(d["index"] and d["digest"],"need detached index and digest")
                 index=load(Path(d["index"]),d["digest"],pin)
+            if op=="save" and self.original:
+                from tools.environment_index import outside
+                outside(Path(out),self.original)
             if op in ("inspect","save"):
                 return inspect(store,pin,Path(out) if out else None,index)
             return query(store,pin,d["group"],d["session"],d["source"],
@@ -172,15 +174,28 @@ class Browser:
                     detail+=f" · 原件和全部 {r['pages']} 页核验一致 · {status}"
                 else:
                     skipped=ranges(i for i in range(r["pages"]) if i not in checked)
-                    detail+=f" · 核验 {len(checked)}/{r['pages']} 页 · 未核实页 {skipped} · {r['integrity']}"
+                    detail+=f" · 核验 {len(checked)}/{r['pages']} 页 · 未核实页 {skipped}"
+                    if skipped!="无":
+                        detail+=" · 其余页是否损坏仍未知 (unknown)，交接前请完整核验"
                 self.message.set(f"{len(data['items'])} 条 · {data['unit']} · {detail}")
             else:
                 if "checkpoint" in r:
                     self.values["index"].set(self.output)
                     self.values["digest"].set(r["checkpoint"])
-                self.message.set(f"{r['state']} · 已核验 {r['verified']}/{r['total']} · 临时文件 {r['temporary_files']} · 请独立保存摘要")
+                advice={
+                    "complete":"完整 · 全部归档页与清单一致",
+                    "partial":"未完成 · 尾页缺失，回到导入页续传",
+                    "gap":"中间缺页 · 保留原档，从原件恢复到新目录",
+                    "damaged":"页面损坏或不可读 · 停止交接，核实原件",
+                    "truncated":"相对已保存的检查点，页面缺失或变短 · 请从原件另建副本",
+                }[r["state"]]
+                if self.operation=="restore":
+                    advice=f"已恢复到 {self.output} · 原目录未变。请打开新目录并另存检查点"
+                if "checkpoint" in r:
+                    advice+=" · 已另存检查点，请分开保管摘要"
+                self.message.set(f"{r['state']} · 核验 {r['verified']}/{r['total']} · 临时文件 {r['temporary_files']} · {advice}")
         except ERRORS as exc:
-            self.message.set("unknown / 拒绝 · "+str(exc))
+            self.message.set("unknown / 拒绝 · "+str(exc)+" · 核对原件与独立摘要，勿覆盖或重签旧结果")
         finally:
             self.task=None
             for widget in self.widgets:

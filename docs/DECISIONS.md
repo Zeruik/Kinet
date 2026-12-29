@@ -138,3 +138,5 @@ K57 · [Environmental observation pages](ENVIRONMENT-PAGES.md) · Keep original 
 K58 · [Observation reader](ENVIRONMENT-READER.md) · Report unselected page integrity as unknown. Recover only to a new location from pinned original records. Keep full read available without an index.
 
 K59 · [Verified selection handoff](ENVIRONMENT-RESULT.md) · Separate scoped preview from whole-source reconciliation on export and reopen. No implicit trust in incoming index or result digests.
+
+K60 · [Environment studio](ENVIRONMENT-STUDIO.md) · Block writes inside raw and archive roots before publication. Do not migrate or reuse former release channels.

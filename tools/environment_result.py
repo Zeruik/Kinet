@@ -56,7 +56,7 @@ def reconcile(store,pin,original,index_path,key,scope,path,expected=None,preview
     return dict(**view,result_sha256=sha(blob),verified=expected is not None)
 
 
-if __name__=="__main__":
+def main():
     c=argparse.ArgumentParser(description=__doc__)
     c.add_argument("op",choices=["save","verify"])
     for k in ("store","pin","original","index","key","group","session","source","start","end","at","path"):
@@ -71,3 +71,7 @@ if __name__=="__main__":
         sys.stdout.buffer.write(pack(result))
     except ERRORS as e:
         sys.exit("unknown / refused: "+str(e))
+
+
+if __name__=="__main__":
+    main()

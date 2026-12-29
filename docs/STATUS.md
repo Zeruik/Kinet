@@ -148,3 +148,5 @@ K57 · [Environmental observation pages](ENVIRONMENT-PAGES.md) · Windows Tk and
 K58 · [Observation reader](ENVIRONMENT-READER.md) · Windows CLI and Tk development checks passed. Native Linux CLI is separately exercised on the public development branch. No release.
 
 K59 · [Verified selection handoff](ENVIRONMENT-RESULT.md) · Windows Tk and CLI, Ubuntu WSL CLI. Identical 1623-byte result, 22 negative cases per CLI. Local checkpoint only.
+
+K60 · [Environment studio](ENVIRONMENT-STUDIO.md) · K60 portable Windows CLI and mapped Tk, Ubuntu WSL CLI. No standalone Ubuntu host or external service used. ZIP 382a6182c92e4ea91f0eb16e1f83ddfbd4ed83d5dc0bf28892b2a9a17882d802, local only.

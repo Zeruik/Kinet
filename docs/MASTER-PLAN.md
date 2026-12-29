@@ -160,3 +160,5 @@ K57 · [Environmental observation pages](ENVIRONMENT-PAGES.md) · K57 bounded, a
 K58 · [Observation reader](ENVIRONMENT-READER.md) · Scoped archive reads with a separately pinned rebuildable checkpoint, measured against full verification.
 
 K59 · [Verified selection handoff](ENVIRONMENT-RESULT.md) · Reopen a read-only synthetic observation selection against independent pins and original records.
+
+K60 · [Environment studio](ENVIRONMENT-STUDIO.md) · Single offline portable app for K57–59. Independent Ubuntu remains a release prerequisite.

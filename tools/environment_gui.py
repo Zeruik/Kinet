@@ -7,8 +7,13 @@ from tools.environment_pages import scan,ERRORS
 
 
 class Importer:
-    def __init__(self,w):
+    def __init__(self,w,on_ready=None):
         self.w=w
+        self.ready=None
+        if on_ready:
+            self.ready=ttk.Button(w,text="打开已核验归档 → 查询",state="disabled",
+                                  command=lambda:on_ready(*[v.get() for v in self.vars]))
+            self.ready.grid(row=7,columnspan=3,pady=10)
         w.title("Kinet  ·  环境观测归档")
         w.columnconfigure(1,weight=1)
         self.stream=None
@@ -52,6 +57,8 @@ class Importer:
             self.vars[i].set(path)
 
     def clear(self,*args):
+        if self.ready:
+            self.ready.state(["disabled"])
         self.message.set("设置已变更，请重新核对。归档目录须为新路径或同一归档。")
         self.progress["value"]=0
 
@@ -75,6 +82,8 @@ class Importer:
             text=f"{label}  {r['rows']} / {r['total']}"
             if "missing" in r:
                 self.finish()
+                if self.ready and r["state"]=="complete":
+                    self.ready.state(["!disabled"])
                 text+=f"    缺值 {r['missing']}    可见时间未知 {r['unknown']}   ·   {r['codec']}"
             else:
                 self.pending=self.w.after(8,self.step)

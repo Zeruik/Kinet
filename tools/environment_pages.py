@@ -17,7 +17,16 @@ FORM = "kinet.environment-pages/1"
 ERRORS = (OSError, ValueError, TypeError, KeyError, RecursionError, zlib.error)
 
 
+def guard_output(path):
+    # A separate CLI process may not have a source path from the import screen.
+    parent=path.parent.resolve()
+    check(not (parent/"archive.json").exists() and
+          not ((parent/"manifest.json").exists() and (parent/"raw.jsonl").exists()),
+          "choose a destination outside raw and archive folders")
+
+
 def sample(folder, count, future=0):
+    guard_output(folder)
     number(count, 1, SIZE*256)
     folder.mkdir()
     plan = dict(schema=FORM, group="bench-a", session="day1", clock="sim-ms",
@@ -87,6 +96,9 @@ def scan(store, pin, source=None, codec=None, selection=None):
     importing=source is not None
     check(not store.is_symlink(),"archive link")
     if importing:
+        guard_output(store)
+        check(not store.resolve().is_relative_to(source.resolve()),
+              "choose an archive outside the original folder")
         original=read(source,"manifest.json",32768)
         p=parse(original,pin)
         check(codec in ("plain","zlib"),"choose storage")
