@@ -130,3 +130,5 @@ K48 · Synthetic RN1 reconstruction matches the published 389-byte archive diges
 K49 · [Rove delivery](ROVE-DELIVERY.md) · Windows local synthetic Preview 2 journal controls passed in Python and Node. Both refused 22 invalid cases. Cached 0.10 exchange, 0.11 observations and 0.12 Desk refused the report. Upstream runtime and ARM GUI untested.
 
 K50 · [Clock evidence](CLOCK-EVIDENCE.md) · Windows offline CLI, Tk widget automation, Fraction controls and independent Node fixture passed. Missing or late mapping gives empty windows. Local branch only, no network or release.
+
+K51 · [Evidence book](EVIDENCE-BOOK.md) · Windows Tk and CLI plus running Ubuntu WSL x64 CLI checked seven decisions. All 14 locks/windows matched byte for byte and Windows Node independently recomputed both sets. Native dialogs substituted. Local only, no release.
