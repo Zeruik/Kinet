@@ -114,3 +114,5 @@ K41 · A three-source synthetic run retained 8 of 14 records. The empty second f
 K42 · K41 fixed offsets accepted mass after a reset even though its first anchor was confirmed 1 ms after the deadline. Requiring evidence retains 7/14 and widening the light bound retains 6/14. Known synthetic truth only. No automatic reset detection or hardware claims.
 
 K43 · Local synthetic replay found one true alarm, one reordered false alarm and one silent restart missed. Four choices share a locked prefix. Two accepted intervals still miss truth. No release.
+
+K44 · Single signal 4/6 true and 3/4 false alerts. Corroborated 2/6 true and 0/4 false, 795/1147 accepted versus manual 1035. Three prior misses remain. Hold rule selected on the same set. No release.

@@ -106,3 +106,5 @@ K41 · Use one bounded raw JSONL stream per domain plus a distinct confirmation 
 K42 · Place each observation in its receipt bin exactly once. Restrict anchors by tick, reset and confirmation cutoff. Pending evidence does not distinguish late from absent until retrospective review.
 
 K43 · Require explicit split or keep. Lock held observations without backfill. Grade header regressions only. Review cannot establish an undetected epoch change.
+
+K44 · Require a timely disjoint probe plus repeated excess delay to suggest splitting. Surface isolated conflicts and unknown probes separately. Never infer restart from queue delay alone.
