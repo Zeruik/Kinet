@@ -1,5 +1,6 @@
 """Local latest-pair consumer for trusted Kinet v0.7.0 checkpoints."""
 import argparse
+import os
 from base64 import b64encode
 from contextlib import closing
 from hashlib import sha256
@@ -112,6 +113,18 @@ def latest(window):
     return dict(schema="kinet.latest-pair/1", as_of_ns=window["as_of_ns"], streams=streams)
 
 
+def node_path():
+    """Find an explicitly installed runtime, never an implicit current-directory executable."""
+    for entry in os.environ.get("PATH", "").split(os.pathsep):
+        folder = Path(entry.strip('"'))
+        if not folder.is_absolute() or folder.resolve() == Path.cwd().resolve():
+            continue
+        exe = folder / ("node.exe" if os.name == "nt" else "node")
+        if exe.is_file() and os.access(exe, os.X_OK):
+            return str(exe.resolve())
+    raise FileNotFoundError("Node.js 22+ required on PATH")
+
+
 def validate(data, pin, prior, saved=None):
     if len(data) > 16 * 1024**2 or digest(data) != pin:
         raise ValueError("wrong checkpoint")
@@ -120,7 +133,7 @@ def validate(data, pin, prior, saved=None):
     expected = {k: window[k] for k in ("run_id", "seq", "reference", "predictor", "epoch", "as_of_ns")}
     expected["sha256"] = pin
     request = raw(dict(checkpoint=b64(data), expected=expected, prior=prior, saved=saved))
-    child = subprocess.run(["node", Path(__file__).with_name("consumer.mjs")],
+    child = subprocess.run([node_path(), Path(__file__).with_name("consumer.mjs")],
                            input=request, capture_output=True, timeout=30)
     if child.returncode:
         raise ValueError("Node rejected checkpoint or saved result")

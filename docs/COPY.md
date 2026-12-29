@@ -9,9 +9,9 @@ Kinet 0.2.1 新增。请在自己管理的本地工程目录中放入已核验�
 然后预览新目录。预览不写文件。原始档案始终保留，副本不会自动用于训练或回放。
 
 ```sh
-python -I -S -B kinet-0.7.0.pyz archive pack demo-source examples/figure-eight.csv --block-events 128
-python -I -S -B kinet-0.7.0.pyz archive storage demo-source --copy-to "demo copy"
-python -I -S -B kinet-0.7.0.pyz desktop --archive demo-source --run run1 --copy-to "demo copy"
+python -I -S -B kinet-0.8.0.pyz archive pack demo-source examples/figure-eight.csv --block-events 128
+python -I -S -B kinet-0.8.0.pyz archive storage demo-source --copy-to "demo copy"
+python -I -S -B kinet-0.8.0.pyz desktop --archive demo-source --run run1 --copy-to "demo copy"
 ```
 
 1. Open **Archive → Archive storage**. Review the destination leaf name, volume
@@ -24,7 +24,7 @@ python -I -S -B kinet-0.7.0.pyz desktop --archive demo-source --run run1 --copy-
    unrelated target or mismatched bytes block reuse. No existing directory is
    overwritten. Choose another new destination on restart.
 4. Open the verified copy in a separate session with
-   `python -I -S -B kinet-0.7.0.pyz desktop --archive "demo copy" --run run1`.
+   `python -I -S -B kinet-0.8.0.pyz desktop --archive "demo copy" --run run1`.
 
 打开 **档案 → 档案存储**，核对启动时指定的目标名、卷提示、容量和来源摘要。
 不指定目标时只能诊断。点击 **创建校验副本** 才开始写入。提交前可点 **取消复制**，
@@ -36,9 +36,9 @@ For CLI-only copying, use this **instead of** creating the copy in the UI.
 Without `--confirm` this command only previews the plan.
 
 ```sh
-python -I -S -B kinet-0.7.0.pyz archive storage demo-source --copy-to "demo copy" --confirm
-python -I -S -B kinet-0.7.0.pyz archive storage demo-source --copy-to "demo copy"
-python -I -S -B kinet-0.7.0.pyz archive inspect "demo copy" --deep
+python -I -S -B kinet-0.8.0.pyz archive storage demo-source --copy-to "demo copy" --confirm
+python -I -S -B kinet-0.8.0.pyz archive storage demo-source --copy-to "demo copy"
+python -I -S -B kinet-0.8.0.pyz archive inspect "demo copy" --deep
 ```
 
 ## Safety and limits / 边界

@@ -219,3 +219,5 @@ Windows 已安装包实测 12 条合成测量，2 条交付未知未进入预测
 [Clock example](CLOCK-WINDOW.md) · [Prior targeted matrix](PLATFORMS.md). The full workflow binds each revision to its portable checksums and synthetic window. Windows x64 standalone verified 8020 events, 1210 frames and nine demo files. Native ARM64 GUI and physical clock calibration remain open.
 
 K26 · Run tools/history_trial.py with the generated even directory and an installed kinet.pyz. Checks truncated cache rejection, existing destination protection, earlier decision recovery and full vs resumed byte equality. Use a fresh trial directory each time.
+
+K30 · Windows x64 isolated extraction, synthetic only. The SDK walkthrough took 1384 ms to process and audit three cuts and 917 ms on restart through cut four. Lookup took 158–390 ms and audit 329 ms. These are single wall-clock observations including process startup, with normal OS caching. All 14 extracted files remained unchanged. The store occupied 24576 logical bytes. See the pinned CI logs for platform-specific timings and Linux maximum child RSS. No ARM GUI or hardware timing claim.

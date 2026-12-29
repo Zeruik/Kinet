@@ -100,3 +100,5 @@ K27 · Exercise a standalone Node reader of pinned public 0.7.0 windows across h
 K28 · Bind successive decisions to independently retained checkpoint pins and the last committed consumer receipt. Require gap, retry, divergence, restart and future-change controls.
 
 K29 · Persist local application output with the cursor. Exercise competing retries, process termination and independent re-evaluation before any release.
+
+K30 · Integrate independent readers, receipts and local result commits into a deterministic SDK ZIP. Gate on installed runs from an empty directory, hosted full suites and previous-version retention.

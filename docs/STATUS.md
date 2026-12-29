@@ -80,3 +80,5 @@ K27 · Synthetic CLI trial on Windows x64 returned 9/10/0 features. Changed futu
 K28 · Local pinned 0.7.0 CLI and Python SDK to Node and back produced 9/10/0/7. Three duplicate suppressions, 13 Node rejections, one mismatched Python receipt refused. Source trial only. No new package.
 
 K29 · Windows x64 synthetic consumer trial returned four audited results after three child kills. First harness attempts passed an integer to subprocess and expected zero on conflict. Both were corrected. Source integration only.
+
+K30 · 0.8.0 candidate. Native 0.7.0 upgrade, migration, rollback and removal retained old bytes. SDK startup, unavailable Node, gap, resume and audit verified on Windows x64. Hosted and publication evidence is keyed to the exact revision.

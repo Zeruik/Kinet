@@ -1,4 +1,4 @@
-"""Assemble the audited 0.7.0 asset set from a completed native build."""
+"""Assemble the audited 0.8.0 asset set from a completed native build."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 ROOT = Path(__file__).absolute().parent.parent
 sys.path.insert(0, str(ROOT))
 from kinet import __version__, cli
-from tools import build, install
+from tools import build, install, sdk
 from tools.windows import FILENAME, PINS, RUNTIME, runtime_files
 
 STEM = f"kinet-{__version__}"
@@ -66,16 +66,25 @@ def inventory():
     return {
         "bomFormat": "CycloneDX", "specVersion": "1.5", "version": 1,
         "metadata": {"component": application},
-        "components": [runtime, {"type": "data", "name": "Kinet synthetic examples",
+        "components": [runtime,
+                       {"type": "library", "name": "Kinet consumer SDK", "version": __version__,
+                        "bom-ref": "sdk", "licenses": application["licenses"]},
+                       {"type": "platform", "name": "Node.js", "scope": "optional", "bom-ref": "node",
+                        "description": "User-provided Node.js 22+ for the SDK only, not distributed"},
+                       {"type": "platform", "name": "CPython", "scope": "optional", "bom-ref": "sdk-python",
+                        "description": "User-provided Python 3.11+ with SQLite for the SDK"},
+                        {"type": "data", "name": "Kinet synthetic examples",
                                 "version": __version__, "bom-ref": "examples",
                                 "licenses": [{"license": {"id": "MIT"}}]}],
         "dependencies": [{"ref": "kinet", "dependsOn": ["python-windows"]},
                          {"ref": "python-windows", "dependsOn": []},
-                         {"ref": "examples", "dependsOn": []}],
+                         {"ref": "examples", "dependsOn": []},
+                         {"ref": "sdk", "dependsOn": ["node", "sdk-python"]},
+                         {"ref": "node", "dependsOn": []}, {"ref": "sdk-python", "dependsOn": []}],
     }
 
 
-def assemble(out: Path, folder: Path):
+def assemble(out: Path, folder: Path, fixture: Path):
     out = install.checked(out)
     if ROOT not in out.parents or out.relative_to(ROOT).parts[0] not in ("dist", ".work"):
         raise ValueError("Use dist or .work")
@@ -102,10 +111,11 @@ def assemble(out: Path, folder: Path):
         if hashes.encode() != package.read("SHA256SUMS"):
             raise ValueError("Windows internal checksum mismatch")
     files[DEMO] = demo_archive(folder)
+    files[sdk.NAME] = sdk.archive(fixture)
     files[BOM] = (json.dumps(inventory(), indent=2, sort_keys=True) + "\n").encode()
     files["SHA256SUMS"] = "".join(f"{sha(data)}  {name}\n" for name, data in sorted(files.items())).encode()
     with tempfile.TemporaryDirectory(dir=out) as tmp:
-        for name in (DEMO, BOM, "lifecycle.py", "SHA256SUMS"):
+        for name in (DEMO, sdk.NAME, BOM, "lifecycle.py", "SHA256SUMS"):
             staged = Path(tmp) / name
             staged.write_bytes(files[name])
             staged.replace(install.checked(out / name))
@@ -117,5 +127,6 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--out", type=Path, default=ROOT / "dist")
     p.add_argument("--demo", type=Path, required=True)
+    p.add_argument("--fixture", type=Path, required=True)
     args = p.parse_args()
-    assemble(args.out, args.demo)
+    assemble(args.out, args.demo, args.fixture)

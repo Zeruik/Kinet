@@ -18,6 +18,7 @@ export function latest(window) {
 }
 
 export function processCut(request) {
+  assert.ok(Number(process.versions.node.split('.')[0]) >= 22)
   const {checkpoint, expected, prior, saved} = request
   const step = advance(Buffer.from(checkpoint, 'base64'), expected,
     prior && {bytes: Buffer.from(prior.receipt, 'base64'), sha256: prior.pin})
