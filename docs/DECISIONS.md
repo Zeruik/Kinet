@@ -118,3 +118,5 @@ K47 · Use the installed desk command for offline review. Do not change browser 
 K48 · Preserve source visibility in simulation ns. Never substitute it for consumer receipt or processing. Validate file and data-line digests separately. Keep historical imports out of causal datasets.
 
 K49 · [Rove delivery](ROVE-DELIVERY.md) · Retain simulated handoff and writer elapsed clocks separately. Require independent slot pins and explicit historical review. No timestamp conversion, replay, current state assertion or causal features.
+
+K50 · [Clock evidence](CLOCK-EVIDENCE.md) · Require direct queue availability plus decision-observer confirmation, outward-rounded intervals and calibration knowledge. Keep full review separate from time-limited output.

@@ -140,3 +140,5 @@ K47 · [Installed Desk candidate](DESK-SYSTEM.md) using the verified 0.11 slot, 
 K48 · [Rove Preview 1 history](ROVE-HISTORY.md) as a separate, bounded historical format with independent verification.
 
 K49 · [Rove delivery](ROVE-DELIVERY.md) · Review pinned, closed, single-reader RDJ1 evidence. Require independently mapped predictor readiness before any future causal integration.
+
+K50 · [Clock evidence](CLOCK-EVIDENCE.md) · Independent offline receipt-to-decision mapping for synthetic rooms. Retain zero causal output for both historical profiles.
