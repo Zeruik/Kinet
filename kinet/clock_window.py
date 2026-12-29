@@ -14,12 +14,16 @@ def _domain(obj):
             core._identifier(obj["clock"], "clock"))
 
 
-def _proof(raw, digest, seq, predictor, epoch, recording):
+def _parse(raw, digest):
     if not isinstance(raw, bytes) or len(raw) > LIMIT or raw.count(b"{") > MAX_ROWS + 128:
         raise ValueError("Expected bounded clock evidence")
     if sha256(raw).hexdigest() != digest:
         raise ValueError("Clock evidence digest mismatch")
-    obj = decode(raw.decode("utf-8"))
+    return decode(raw.decode("utf-8"))
+
+
+def _proof(raw, digest, seq, predictor, epoch, recording):
+    obj = _parse(raw, digest)
     core._fields(obj, {"schema", "unit", "reference", "seq", "epoch", "predictor", "processor",
                        "recording_sha256", "anchors", "receipts"}, "clock evidence")
     core._identifier(obj["reference"], "reference")
@@ -132,8 +136,14 @@ def window(recording, evidence, *, evidence_sha256, seq, predictor, epoch, as_of
     if not 1 <= len(packets) <= MAX_ROWS:
         raise ValueError("Expected 1 to 4096 packets in the selected sequence")
     meta = data["streams"]
+    domains = {_domain(meta[s]) for s, _ in packets}
+    return _evaluate(obj, packets, meta, domains, now, audit)
+
+
+def _evaluate(obj, packets, meta, domains, now, audit):
+    epoch, seq, predictor = obj["epoch"], obj["seq"], obj["predictor"]
     processor = _domain(obj["processor"])
-    domains = {_domain(meta[s]) for s, _ in packets} | {processor}
+    domains = domains | {processor}
     fits = _models(obj["anchors"], domains, epoch, now)
     receipts = _receipts(obj["receipts"], packets, epoch)
     results = []
@@ -159,3 +169,57 @@ def window(recording, evidence, *, evidence_sha256, seq, predictor, epoch, as_of
     return dict(schema="kinet.clock-audit/1" if audit else "kinet.clock-window/1",
                 seq=seq, epoch=epoch, predictor=predictor, reference=obj["reference"],
                 processor=obj["processor"], as_of_ns=now, rows=results)
+
+
+def prefix(path, receipt, evidence, *, evidence_sha256, seq, predictor, epoch, as_of_ns):
+    """Join two stages at one externally retained inbox receipt, never at implicit HEAD."""
+    from . import inbox
+
+    obj = _parse(evidence, evidence_sha256)
+    core._fields(obj, {"schema", "unit", "reference", "seq", "epoch", "predictor", "processor",
+                       "run_id", "receipt", "anchors", "receipts"}, "clock prefix")
+    for name in ("reference", "seq", "predictor", "run_id"):
+        core._identifier(obj[name], name)
+    core._integer(obj["epoch"], "epoch", 0, 2**32 - 1)
+    core._integer(epoch, "epoch", 0, 2**32 - 1)
+    now = core._integer(as_of_ns, "as_of_ns", 0, core._SAFE_INT)
+    if (obj["schema"], obj["unit"], obj["seq"], obj["predictor"], obj["epoch"], obj["receipt"]) != (
+            "kinet.clock-prefix/1", "ns", seq, predictor, epoch, receipt):
+        raise ValueError("Mismatched prefix evidence")
+    core._fields(obj["processor"], {"device", "clock"}, "processor")
+    identity, cutoff, packets, delivered = inbox._clock_prefix(path, receipt, MAX_ROWS)
+    if (identity["run_id"], identity["seq"], identity["predictor"], cutoff) != (
+            obj["run_id"], seq, predictor, now):
+        raise ValueError("Wrong run, sequence, predictor or receipt cutoff")
+    streams = identity["streams"]
+    domains = {_domain(meta) for meta in streams.values()}
+    # Upstream evidence can reach the consumer after the actual data.
+    # A later proof must not retroactively authorize a historical decision.
+    proofs = obj["receipts"]
+    if not isinstance(proofs, list) or len(proofs) > MAX_ROWS:
+        raise ValueError("Expected bounded prefix receipts")
+    known = {}
+    for proof in proofs:
+        core._fields(proof, {"stream", "n", "epoch", "ready_ns", "visible_ns", "known_ns"},
+                     "prefix receipt")
+        stamp = proof.pop("known_ns")
+        key = (core._identifier(proof["stream"], "stream"),
+               core._integer(proof["n"], "n", 0, 2**32 - 1))
+        if stamp is not None:
+            known[key] = core._integer(stamp, "known_ns", 0, core._SAFE_INT)
+    result = _evaluate(obj, packets, streams, domains, now, False)
+    result.update(schema="kinet.confirmed-prefix/1", run_id=obj["run_id"])
+    confirmed = []
+    for row in result["rows"]:
+        batch, stamp = delivered[row["stream"], row["n"]]
+        # The producer's local availability interval must finish before the
+        # independently observed downstream delivery on the reference timeline.
+        seen = known.get((row["stream"], row["n"]))
+        if (seen is not None and row["visible_ns"][1] <= seen <= now
+                and row["visible_ns"][1] <= stamp <= now):
+            row["evidence_known_ns"] = seen
+            row["upstream_visible_ns"] = row.pop("visible_ns")
+            row.update(batch=batch, predictor_visible_ns=stamp)
+            confirmed.append(row)
+    result["rows"] = confirmed
+    return result

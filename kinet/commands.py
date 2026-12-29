@@ -126,9 +126,14 @@ def register(sub):
     cmd.add_argument("file", type=Path, help="NDJSON events and anchors")
     cmd.add_argument("-o", "--out", type=Path, help="optional new decision log")
     for name, help_text in (("window", "emit only confirmed cross-clock features"),
-                            ("audit", "explain clock bounds offline without sensor values")):
+                            ("audit", "explain clock bounds offline without sensor values"),
+                            ("prefix", "read a confirmed window from a pinned inbox receipt")):
         cmd = actions.add_parser(name, help=help_text)
-        cmd.add_argument("file", type=Path, help="Kinet/1 recording (JSON or CSV)")
+        if name == "prefix":
+            cmd.add_argument("path", type=Path, help="Kinet inbox directory")
+            cmd.add_argument("--receipt", required=True)
+        else:
+            cmd.add_argument("file", type=Path, help="Kinet/1 recording (JSON or CSV)")
         cmd.add_argument("--evidence", type=Path, required=True)
         cmd.add_argument("--evidence-sha256", required=True, help="independently retained evidence digest")
         cmd.add_argument("--seq", required=True)
@@ -285,7 +290,7 @@ def _records(handle):
 def _clock(a):
     from . import clocks
     from .cli import emit, write
-    if a.operation in ("window", "audit"):
+    if a.operation in ("window", "audit", "prefix"):
         from . import archive_store, clock_window
         from .cli import kind
 
@@ -295,10 +300,14 @@ def _clock(a):
             with file.open("rb") as f:
                 return f.read(limit + 1)
 
-        result = clock_window.window(
-            source(a.file, core.MAX_TEXT_BYTES), source(a.evidence, clock_window.LIMIT),
-            evidence_sha256=a.evidence_sha256, seq=a.seq, epoch=a.epoch, predictor=a.predictor,
-            as_of_ns=a.as_of_ns, kind=kind(a.file), audit=a.operation == "audit")
+        options = dict(evidence=source(a.evidence, clock_window.LIMIT),
+                       evidence_sha256=a.evidence_sha256, seq=a.seq, epoch=a.epoch,
+                       predictor=a.predictor, as_of_ns=a.as_of_ns)
+        if a.operation == "prefix":
+            result = clock_window.prefix(a.path, a.receipt, **options)
+        else:
+            result = clock_window.window(source(a.file, core.MAX_TEXT_BYTES), kind=kind(a.file),
+                                         audit=a.operation == "audit", **options)
         if a.out:
             archive_store.directory(a.out.parent)
             write(a.out, encode(result))

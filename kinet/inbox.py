@@ -267,3 +267,23 @@ def reconcile(path, batch, *, anchor=None):
             state.apply(decode(request.decode("ascii")), request)
             result = "absent"
         return dict(schema="kinet.inbox-check/1", status=result, head=head, receipt=receipt)
+
+def _clock_prefix(path, receipt, limit):
+    """Verify exactly one prefix in a read transaction. Keep only fresh packets."""
+    require(store._digest(receipt) and receipt != START, "Expected a batch receipt digest")
+    state = _Prefix()
+    packets, delivered = {}, {}
+    with _transaction(path) as conn:
+        for _, rows in _verified(conn, state):
+            require(state.total <= limit, "Clock prefix too large. Start a new segment")
+            for event in rows:
+                key = event["stream"], event["n"]
+                # DeliveryGate adds arrival diagnostics after raw validation.
+                # Do not feed its derived flags back as raw source flags.
+                packet = {k: event[k] for k in core._PACKET}
+                packet["flags"] = [f for f in event["flags"] if f not in ("gap", "late")]
+                packets[key] = packet
+                delivered[key] = state.count, event["predictor_visible_ns"]
+            if state.head == receipt:
+                return store.decode(state.identity), state.gate.watermark, packets, delivered
+    raise ValueError("Receipt absent from this inbox")

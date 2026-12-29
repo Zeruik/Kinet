@@ -64,3 +64,5 @@
 34. [Synthetic handoff](HANDOFF.md) separates capture, reception, feature readiness and actual delivery. Corroborate the two tables with a separate synthetic predictor log. Keep the newest delivered capture per subject, session and segment, bound its age and split by subject only. Reuse the published reader and leave the archive format unchanged.
 
 35. [Cross-clock windows](CLOCK-WINDOW.md) keep the Kinet/1 wire format. A pinned sidecar binds exact bytes, sequence, reset epoch and predictor. The feature view excludes unknown delivery and intervals crossing a cutoff. Keep the offline timing audit separate. Preserve 0.5.0 as a historical producer during the candidate version change.
+
+36. [Receipt-bound windows](CLOCK-PREFIX.md) keep the original inbox format. Require upstream interval confirmation, evidence availability and downstream delivery. Verify only the selected prefix and retain its original external pins. A window is a reusable snapshot and must never be counted as a batch delta.
