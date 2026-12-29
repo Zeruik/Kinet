@@ -128,3 +128,5 @@ K52 · [Indoor workbench](INDOOR-CHECKS.md) · Historical and evidence modes hav
 K53 · [Indoor K52-rc1](INDOOR-START.md) · Use a separate Indoor source prerelease only after reproducibility and compatibility gates. Preserve the stable release and Desk preview. No native installer or signature claims.
 
 K54 · [Tabletop dataset](DESK-DATASET.md) · Use fixed elapsed-ms Desk evidence. Only accept a pinned causal profile. No retrospective conversion, model fitting or external importer claim. Session evidence withdrawal is distinct from legal permission.
+
+K55 · [Tabletop recipient](TABLETOP-RECEIVER.md) · Require separate authorization confirmation, a trusted roster digest and a pinned ticket. Revisions check a retained predecessor and exact old cuts. Historical inputs remain excluded.

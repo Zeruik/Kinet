@@ -87,6 +87,11 @@ def inspect_text(text, forbidden=()):
 
 # Only these reproducible synthetic bytes are eligible for the nested example paths.
 SAMPLES = {
+    "examples/tabletop/first/ticket.json": "85b37732f208413a55a6ccff72830941de6ac39e43667052eaf34ce88f50f6e6",
+    "examples/tabletop/first/causal.json": "720d6b489ad8c3b34ccfd5a70692ce2bdf1f53d33264ce7091a4c93c91707751",
+    "examples/tabletop/next/ticket.json": "1a675bbc7985a233f9f6add78cb69c7cecff7c54644e7865acd7fbed0d70cd48",
+    "examples/tabletop/next/causal.json": "e0e5b7c5f2352b940e69d6977b023bae6e4ada13645e27c2c10eb2e144a93f81",
+    "examples/tabletop/receipt.json": "dad266b1b6b297f84d467885ba4ddf81c298d9e050d6983af4c3ae537e8bdb68",
     "examples/indoor/ordinary.jsonl": "4f94a683cf086b256f2f30ec46003664bc2a2afbe1fb058555cdf5d5cc3e8804",
     "examples/exchange/expired/decisions.csv": "4706bd197a991fc88601939d0d9032072293229dd79fb591d4b4dd3ca31aab48",
     "examples/exchange/expired/manifest.json": "28ffbc39a5e09635431b78f217c83730f44839f05e0b7d945875bdc8326508e0",

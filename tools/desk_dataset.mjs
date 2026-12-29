@@ -1,4 +1,5 @@
 // Offline consumer. Only the causal cut and independently supplied digest are needed.
+import {pathToFileURL} from "node:url"
 import {readFileSync,lstatSync} from "node:fs"
 import {createHash} from "node:crypto"
 import {canonical,project} from "./desk_projection.mjs"
@@ -88,7 +89,7 @@ export function checkCut(raw,pin){
   need(new Set(groups.values()).size===2,"split")
   return {groups:groups.size,sessions:sessions.size,count}
 }
-try{
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)try{
   const [path,pin]=process.argv.slice(2)
   const st=lstatSync(path)
   need(st.isFile()&&st.size<=4194304,"file")

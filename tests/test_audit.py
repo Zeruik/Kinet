@@ -34,6 +34,8 @@ class Audit(unittest.TestCase):
             self.assertEqual(audit.inspect_file(path+".bak", raw), ["unexpected-file"])
             # The indoor slot journal has a reader and session, no human subject.
             probes = ("reader", "session") if path == "examples/indoor/ordinary.jsonl" else ("subject",)
+            if path.startswith("examples/tabletop/"):
+                probes = ("group", "session")
             for probe in probes:
                 with self.subTest(sample=path, term=probe):
                     self.assertIn(probe.encode(), raw)
