@@ -72,3 +72,5 @@
 38. [Recovery](CLOCK-RECOVERY.md) uses immutable raw inboxes, proofs and a per-cut catalog. Explicit two-slot rotation applies only to example-owned derived files. Full rebuild is the integrity check. A suffix read depends on external trust in its predecessor.
 
 K26 · Inspect always replays the sealed catalog. Only a digest matching the immediate predecessor permits suffix recovery. Unrecognized bytes may belong to another archive. No automatic cleanup or replacement.
+
+K27 · Use a pinned checkpoint at one exact decision. Delivery evidence ordering cannot authorize earlier replay because the clock anchors may have been observed later.

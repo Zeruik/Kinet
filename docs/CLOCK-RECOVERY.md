@@ -74,3 +74,5 @@ Migrate a stopped archive and its catalogs by copy. Check the destination agains
 Both busy windows returned 10 rows and both gap windows 8. The two runs used 1215465 and 1226904 logical file bytes including exports. The two-slot caches each used 12302 bytes. Through the busy cut, old CLI ingest plus proof writes took 3714 and 4382 ms. SDK index creation with rotation took 643 and 629 ms. Fresh-process busy recovery with output took 555 and 361 ms. Timings include normal filesystem caching and startup where applicable. Python allocation peaks exclude native SQLite and child processes. Linux separately reports process and maximum child RSS. This is synthetic replay, with no sustained real-time or physical power-loss claim.
 
 The first experiment failed input-hash comparison because packets were concatenated by stream inside each segment. The generator now orders unique inputs by delivery time, stream and counter. The original 2 MiB fixed read allocation also inflated small-tail memory. Reads now check file size and reject length changes.
+
+K27 · [Node.js replay / 独立消费者](REPLAY-PAIR.md)
