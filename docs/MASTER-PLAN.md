@@ -130,3 +130,5 @@ K42 · Review [Desk clock intervals](DESK-CLOCK.md) by source and epoch. Bind ex
 K43 · [Review offline reset hints](DESK-RESET.md) against fixed offsets and operator marks with an immutable prefix.
 
 K44 · [Stress offline clock review](DESK-STRESS.md) against repeated disorder, silent resets, missing probes, gaps and drift.
+
+K45 · [Manual clock review](DESK-ASSISTANT.md) with optional frozen hints, independent fixtures, explicit reasons and a standalone source preview.

@@ -249,6 +249,7 @@ try{
   else if(mode==="site")await site();
   else if(mode==="observations")await observations();
   else if(mode==="desk")await desk();
+  else if(mode==="assistant-review")await assistantReview();
   else if(mode==="stress-review")await stressReview();
   else if(mode==="reset-review")await resetReview();
   else if(mode==="clock-review")await clockReview();
@@ -371,7 +372,7 @@ try{
     await click("#archive-open");await click("#run-query");await shot("second-run");await click("#close");
   }
   if(mode==="profile")await profileUI();
-  if(mode!=="brand"&&mode!=="site"&&mode!=="observations"&&mode!=="desk"&&mode!=="clock-review"&&mode!=="reset-review"&&mode!=="stress-review"){
+  if(mode!=="brand"&&mode!=="site"&&mode!=="observations"&&mode!=="desk"&&mode!=="clock-review"&&mode!=="reset-review"&&mode!=="stress-review"&&mode!=="assistant-review"){
     await click("#brand");await click("#stop-session");await click("#cancel");
     assert.equal(await visible("#streams .stream"),true);
     await click("#brand");await click("#stop-session");await click("#confirm-stop");
@@ -869,5 +870,44 @@ async function stressReview(){
   assert.ok((await text("#summary")).includes("109/115"));
   await resize(390,844);await noOverflow();await shot("stress");
   out("Stress locked decisions, keep/hold/split, download, restored, bad receipt rejected");
+  await closeOnError();
+}
+
+async function assistantReview(){
+  const dir=path.resolve(env.KINET_CLOCK_DIR);
+  const url=pathToFileURL(path.join(dir,"review.html")).href;
+  await send("Page.navigate",{url});
+  await wait(()=>visible("#r0"),"manual review");
+  assert.ok(await dom("!document.querySelector('#assist').checked && document.querySelector('#save').disabled"));
+  assert.ok(!(await visible("#hint")));
+  await click("#r5");await click("#assist");
+  assert.ok((await text("#hint")).includes("可能重启"));
+  assert.equal(await dom("document.querySelector('#choice').value"),"");
+  for(const [i,n] of [3,5,2,5,2,3].entries()){
+    await click("#r"+i);
+    if(i===2||i===4)assert.ok(await dom("document.querySelector('#choice').options[5].disabled"));
+    await click("#choice");
+    for(let j=0;j<n;j++)await key("ArrowDown","ArrowDown",40);
+    await key("Enter","Enter",13);await idle();
+    assert.equal(await dom("document.querySelector('#choice').selectedIndex"),n);
+  }
+  assert.ok((await text("#summary")).includes("111/117"));
+  await click("#save");
+  const bytes=await output("approval.json");
+  assert.deepEqual(bytes,await fs.readFile(path.join(dir,"expected.json")));
+  await fs.writeFile(path.join(dir,"download.json"),bytes,{flag:"wx"});
+  await send("Page.navigate",{url:"about:blank"});
+  await wait(()=>dom("location.href==='about:blank'"),"closed");
+  await send("Page.navigate",{url});
+  await wait(()=>visible("#file"),"reopened");
+  await upload("#file",path.join(downloads,"approval.json"));await click("#restore");
+  await wait(async()=> (await text("#status")).includes("Restored"),"restored");
+  await click("#r5");
+  assert.ok((await text("#summary")).includes("111/117"));
+  await upload("#file",path.join(dir,"other.json"));await click("#restore");
+  await wait(async()=> (await text("#status")).includes("Rejected"),"rejected");
+  assert.ok((await text("#summary")).includes("111/117"));
+  await resize(390,844);await noOverflow();await shot("assistant");
+  out("Assistant manual default, opt-in, reject false alarm, hold, split, download, restore and refusal passed");
   await closeOnError();
 }

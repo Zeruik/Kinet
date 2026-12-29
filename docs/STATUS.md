@@ -116,3 +116,5 @@ K42 · K41 fixed offsets accepted mass after a reset even though its first ancho
 K43 · Local synthetic replay found one true alarm, one reordered false alarm and one silent restart missed. Four choices share a locked prefix. Two accepted intervals still miss truth. No release.
 
 K44 · Single signal 4/6 true and 3/4 false alerts. Corroborated 2/6 true and 0/4 false, 795/1147 accepted versus manual 1035. Three prior misses remain. Hold rule selected on the same set. No release.
+
+K45 · Six independent synthetic trials. 471/699 accepted with three locked misses. Following a faulty probe adds eight misses. Existing portable 0.10 to 0.11 upgrade, rollback and file retention checked separately on Windows. No new release.

@@ -108,3 +108,5 @@ K42 · Place each observation in its receipt bin exactly once. Restrict anchors 
 K43 · Require explicit split or keep. Lock held observations without backfill. Grade header regressions only. Review cannot establish an undetected epoch change.
 
 K44 · Require a timely disjoint probe plus repeated excess delay to suggest splitting. Surface isolated conflicts and unknown probes separately. Never infer restart from queue delay alone.
+
+K45 · Start every review blank. Allow manual overrides without changing the early prefix. A hint is never a decision. Refuse splits without timely anchors.

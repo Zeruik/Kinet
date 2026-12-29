@@ -5,7 +5,8 @@ from tools.desk import pack
 
 def render(data):
     runtime = Path(__file__).with_name("desk_stress.mjs").read_text(encoding="utf8")
-    return PAGE.replace("/*runtime*/",runtime[runtime.index("const pin="):runtime.index("const [src,file]")]).replace(
+    core = Path(__file__).with_name("desk_signal.mjs").read_text(encoding="utf8").split("export {")[0]
+    return PAGE.replace("/*runtime*/",core+runtime[runtime.index("const pin="):runtime.index("const [src,file]")]).replace(
         "/*dataset*/",pack(data).decode())
 
 
