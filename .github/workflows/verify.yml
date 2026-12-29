@@ -1,11 +1,50 @@
 name: Kinet cross-platform verification
 on:
   push:
-    branches: [main, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream, development/inbox-candidate, development/senml, development/senml-candidate, development/causal-handoff, development/clock-window, development/clock-arm, development/clock-release, development/clock-prefix, development/clock-roll, development/clock-recovery, development/history-release, development/window-reader, development/replay-receipts, development/local-consumer, development/consumer-release, development/interval-match, development/pair-policy, development/pair-release, development/research-handoff, development/research-manifest, development/exchange-release, development/observation-workflow, development/observation-candidate, development/observation-release, development/desk-timeline, development/desk-clock-review, development/desk-reset-review, development/desk-stress, development/desk-assistant, development/desk-workbench, development/desk-system, development/rove-history, development/indoor-candidate, development/tabletop-receiver, development/environment-reader]
+    branches: [main, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream, development/inbox-candidate, development/senml, development/senml-candidate, development/causal-handoff, development/clock-window, development/clock-arm, development/clock-release, development/clock-prefix, development/clock-roll, development/clock-recovery, development/history-release, development/window-reader, development/replay-receipts, development/local-consumer, development/consumer-release, development/interval-match, development/pair-policy, development/pair-release, development/research-handoff, development/research-manifest, development/exchange-release, development/observation-workflow, development/observation-candidate, development/observation-release, development/desk-timeline, development/desk-clock-review, development/desk-reset-review, development/desk-stress, development/desk-assistant, development/desk-workbench, development/desk-system, development/rove-history, development/indoor-candidate, development/tabletop-receiver, development/environment-reader, development/environment-studio]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  environment-studio:
+    if: github.repository == 'Zeruik/Kinet' && github.event.repository.private == false && github.ref == 'refs/heads/development/environment-studio'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - name: Fetch exact K60 source on network-enabled GitHub Ubuntu
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init --quiet
+          git fetch --quiet --depth=2 --no-tags https://github.com/Zeruik/Kinet.git "$GITHUB_SHA"
+          git checkout --quiet --detach FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          candidate=ef621cfa9903d865ed6979c9332f7ee1233a26e5
+          git diff --exit-code "$candidate" HEAD -- tools docs/ENVIRONMENT-STUDIO.md LICENSE
+          echo "workflow=$GITHUB_SHA source=$candidate runner=$RUNNER_OS arch=$RUNNER_ARCH"
+          grep '^PRETTY_NAME=' /etc/os-release
+          python3 -I -S -B -c "import platform,sysconfig; print(platform.python_version(),sysconfig.get_platform())"
+      - name: Reproduce the portable package using the installed standard library
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir .work
+          python3 -I -S -B tools/build_environment.py .work/Environment.pyz
+          python3 -I -S -B tools/environment_bundle.py .work/Environment.pyz .work/Kinet-Environment-K60.zip
+          cd .work
+          echo '382a6182c92e4ea91f0eb16e1f83ddfbd4ed83d5dc0bf28892b2a9a17882d802  Kinet-Environment-K60.zip' | sha256sum -c -
+          python3 -I -S -B -m zipfile -e Kinet-Environment-K60.zip package
+          cd package
+          sha256sum -c SHA256SUMS
+      - name: Run bundled synthetic CLI acceptance in a fresh portable slot (network not isolated)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd .work/package
+          python3 -I -S -B environment_install_trial.py Environment.pyz e06672f5a2dae4c02c8cd0dd3871be1bca0ad1d2a179366d0bfcc716d83859e3 ../case
+          cd ../case
+          python3 -I -S -B portable/Environment.pyz --version
+          echo '8ef2a2f06c72d3dae1b9534249239168585d74bb6689aa1f8f9029aeffb96da4  result.json' | sha256sum -c -
   environment-reader:
     if: github.repository == 'Zeruik/Kinet' && github.event.repository.private == false && github.ref == 'refs/heads/development/environment-reader'
     runs-on: ubuntu-24.04
@@ -59,7 +98,7 @@ jobs:
           "$interpreter" -I -S -B -X utf8 tools/tabletop_trial.py ../isolated
           echo 'dad266b1b6b297f84d467885ba4ddf81c298d9e050d6983af4c3ae537e8bdb68  ../isolated/receiver/receipt.json' | sha256sum -c -
   workstation:
-    if: github.ref != 'refs/heads/development/environment-reader' && github.ref != 'refs/heads/development/tabletop-receiver' && github.repository == 'Zeruik/Kinet' && github.event.repository.private == false
+    if: github.ref != 'refs/heads/development/environment-studio' && github.ref != 'refs/heads/development/environment-reader' && github.ref != 'refs/heads/development/tabletop-receiver' && github.repository == 'Zeruik/Kinet' && github.event.repository.private == false
     strategy:
       fail-fast: false
       matrix:
