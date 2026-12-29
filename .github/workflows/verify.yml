@@ -1,7 +1,7 @@
 name: Kinet cross-platform verification
 on:
   push:
-    branches: [main, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream, development/inbox-candidate, development/senml, development/senml-candidate, development/causal-handoff, development/clock-window]
+    branches: [main, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream, development/inbox-candidate, development/senml, development/senml-candidate, development/causal-handoff, development/clock-window, development/clock-arm]
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-24.04, windows-2025, ubuntu-24.04-arm]
+        runner: ${{ fromJSON(github.ref == 'refs/heads/development/clock-arm' && '["windows-11-arm"]' || '["ubuntu-24.04","windows-2025","ubuntu-24.04-arm"]') }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     steps:
@@ -25,12 +25,13 @@ jobs:
           git checkout --quiet --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - name: Check clock uncertainty and portable upgrade from the published 0.5.0 demo
-        if: github.ref == 'refs/heads/development/clock-window'
+        if: github.ref == 'refs/heads/development/clock-window' || github.ref == 'refs/heads/development/clock-arm'
         shell: bash
         run: |
           set -euo pipefail
           interpreter=python3
           if [ "$RUNNER_OS" = Windows ]; then interpreter=python; fi
+          "$interpreter" -I -S -B -c "import sysconfig, platform; print('Python platform', sysconfig.get_platform(), platform.machine())"
           "$interpreter" -B -S -m unittest -q tests.test_clock_window tests.test_clocks tests.test_core tests.test_journal tests.test_packaging tests.test_lifecycle
           "$interpreter" -I -S -B tools/build.py
           mkdir -p .work
@@ -80,7 +81,7 @@ jobs:
           "$interpreter" -I -S -B tools/inbox_stream_trial.py ".work/installed package/kinet.pyz"
           "$interpreter" -I -S -B dist/install.py --target ".work/installed package" --uninstall
       - name: Linux CLI and installation, Chromium on x64
-        if: runner.os == 'Linux' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml' && github.ref != 'refs/heads/development/causal-handoff' && github.ref != 'refs/heads/development/clock-window'
+        if: runner.os == 'Linux' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml' && github.ref != 'refs/heads/development/causal-handoff' && github.ref != 'refs/heads/development/clock-window' && github.ref != 'refs/heads/development/clock-arm'
         shell: bash
         run: |
           set -euo pipefail
@@ -137,7 +138,7 @@ jobs:
           python3 -I -S -B dist/install.py --uninstall --target ".work/installed package"
           test -f .work/demo/recording.json
       - name: Windows CLI, install and real Chromium session
-        if: runner.os == 'Windows' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml' && github.ref != 'refs/heads/development/causal-handoff' && github.ref != 'refs/heads/development/clock-window'
+        if: runner.os == 'Windows' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml' && github.ref != 'refs/heads/development/causal-handoff' && github.ref != 'refs/heads/development/clock-window' && github.ref != 'refs/heads/development/clock-arm'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'

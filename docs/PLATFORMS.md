@@ -74,3 +74,9 @@ a virtual display only. Native X11, Wayland and ARM graphics remain open.
 该结果仅涵盖此次输入及软件环境。
 
 [Linux storage probes / 文件系统对照](STORAGE.md) · Ubuntu 24.04 x64 hosted ext-family storage and WSL v9fs, Python 3.12.3. Hosted runner results do not predict desktop latency. WSL 挂载卷不保证 50 ms 查询。
+
+### Clock candidate · 时钟候选
+
+[Run 52415178153](https://github.com/Zeruik/Kinet/actions/runs/52415178153) tested the portable candidate at 0c7702a on hosted Windows x64, Ubuntu x64 and Ubuntu ARM64. Each ran 88 targeted tests. Each installed 0.5.0, cancelled an upgrade, activated 0.6.0, migrated the pinned old demo, rolled back, verified the retained project and removed both slots. All three produced the same confirmed window SHA-256 `d053dd4136c2cf8fbf93c37a308d2598d6f02cbe96793c455b719eaa9496c205`. The Windows ARM job reports the Python platform separately. Only a win-arm64 interpreter counts as native Python.
+
+三个托管环境的便携程序、旧工程迁移和回退检查通过。另行验证 Windows ARM 时须核对解释器架构。仅覆盖软件命令行，未验原生 ARM 图形、真实时钟或实体设备。
