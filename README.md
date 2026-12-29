@@ -7,6 +7,8 @@
 
 [Download](https://github.com/Zeruik/Kinet/releases/tag/v0.5.0) · [Walkthrough](docs/GUIDE.md) · [Open examples](examples/) · [Validation](docs/VALIDATION.md) · [Roadmap](docs/MASTER-PLAN.md)
 
+[Two-table visual latency lesson](docs/HANDOFF.md) · Compare capture, readiness and delivery using synthetic CSVs and the published reader.
+
 [SenML JSON](docs/SENML.md) · Import temperature, relative humidity and acceleration. Export only measurements visible at a cutoff using a separately saved timing digest.
 [Local delivery inbox](docs/INBOX.md) · [Batch streaming and cancellation](docs/INBOX-STREAM.md) · Save requests and reconcile lost replies before retrying.
 

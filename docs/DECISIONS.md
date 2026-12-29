@@ -60,3 +60,5 @@
 32. [SenML windows](SENML.md) require independent timing pins. Preserve measurement times in SenML. Keep delivery evidence outside that exchange. Empty selections produce no SenML file. Independent verification uses fixed-point Node built-ins only.
 
 33. [SenML 0.5.0](SENML.md) requires independent timing pins for every predictor path. Humidity uses %RH with a local 0 to 100 inclusive limit. Keep full measurement export separate from predictor output.
+
+34. [Synthetic handoff](HANDOFF.md) separates capture, reception, feature readiness and actual delivery. Corroborate the two tables with a separate synthetic predictor log. Keep the newest delivered capture per subject, session and segment, bound its age and split by subject only. Reuse the published reader and leave the archive format unchanged.

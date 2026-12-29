@@ -7,6 +7,8 @@
 
 [下载](https://github.com/Zeruik/Kinet/releases/tag/v0.5.0) · [操作手册](docs/GUIDE.md) · [开源样例](examples/) · [验收记录](docs/VALIDATION.md) · [施工书](docs/MASTER-PLAN.md)
 
+[双表视觉延迟实操](docs/HANDOFF.md) · 用合成 CSV 和已发布的读取器检查采集、特征完成和实际交付时刻。
+
 [SenML JSON 使用指南](docs/SENML.md) · 读取温度、相对湿度和加速度。凭独立保存的时间文件摘要，按预测可见时间导出窗口。
 [本地交付收件箱](docs/INBOX.md) · [流式批次与取消](docs/INBOX-STREAM.md) · 先保存请求，丢失回执后可只读核对再重试。
 

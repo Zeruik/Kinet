@@ -1,7 +1,7 @@
 name: Kinet cross-platform verification
 on:
   push:
-    branches: [main, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream, development/inbox-candidate, development/senml, development/senml-candidate]
+    branches: [main, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream, development/inbox-candidate, development/senml, development/senml-candidate, development/causal-handoff]
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,6 +24,18 @@ jobs:
           git fetch --quiet --depth=1 --no-tags https://github.com/Zeruik/Kinet.git "$GITHUB_SHA"
           git checkout --quiet --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Replay synthetic visual handoff with the pinned public reader
+        if: github.ref == 'refs/heads/development/causal-handoff'
+        shell: bash
+        run: |
+          set -euo pipefail
+          interpreter=python3
+          if [ "$RUNNER_OS" = Windows ]; then interpreter=python; fi
+          mkdir -p .work
+          export KINET_HANDOFF_READER=.work/reader.pyz
+          curl --proto '=https' --proto-redir '=https' -fsSL --max-time 90 https://github.com/Zeruik/Kinet/releases/download/v0.5.0/kinet-0.5.0.pyz -o "$KINET_HANDOFF_READER"
+          echo "a4d551711544b35d832bca146a31f049840d8e925e7fbc6e2e088d241f8a5604  $KINET_HANDOFF_READER" | sha256sum -c -
+          "$interpreter" -B -S -m unittest -v tests.test_handoff
       - name: Check installed SenML conversion against the public 0.4.0 reader
         if: github.ref == 'refs/heads/development/senml'
         shell: bash
@@ -54,7 +66,7 @@ jobs:
           "$interpreter" -I -S -B tools/inbox_stream_trial.py ".work/installed package/kinet.pyz"
           "$interpreter" -I -S -B dist/install.py --target ".work/installed package" --uninstall
       - name: Linux CLI and installation, Chromium on x64
-        if: runner.os == 'Linux' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml'
+        if: runner.os == 'Linux' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml' && github.ref != 'refs/heads/development/causal-handoff'
         shell: bash
         run: |
           set -euo pipefail
@@ -111,7 +123,7 @@ jobs:
           python3 -I -S -B dist/install.py --uninstall --target ".work/installed package"
           test -f .work/demo/recording.json
       - name: Windows CLI, install and real Chromium session
-        if: runner.os == 'Windows' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml'
+        if: runner.os == 'Windows' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml' && github.ref != 'refs/heads/development/causal-handoff'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'

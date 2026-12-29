@@ -1,0 +1,13 @@
+subject,session,segment,n,time_base,time_unit,timestamp_ms,received_ms,ready_ms,visible_ms,motor_deg,imu_ax_m_s2,imu_ay_m_s2,target_deg
+P1,S1,A,0,trial,ms,140,140,140,140,20,0.2,0.1,21
+P1,S1,A,1,trial,ms,160,160,160,160,21,0.3,0.1,22
+P1,S1,A,2,trial,ms,180,180,180,180,22,0.4,0.1,23
+P1,S1,A,3,trial,ms,240,240,240,240,23,0.5,0.1,24
+P1,S1,A,4,trial,ms,260,260,260,260,24,0.6,0.1,25
+P1,S1,A,5,trial,ms,440,440,440,440,25,0.7,0.1,26
+P1,S1,A,6,trial,ms,441,441,441,441,26,0.8,0.1,27
+P1,S1,B,0,trial,ms,180,180,180,180,30,0.5,0.2,31
+P1,S2,A,0,trial,ms,180,180,180,180,35,0.2,0.3,36
+P2,S1,A,0,trial,ms,180,180,180,180,10,0.1,0.5,11
+P2,S1,A,1,trial,ms,190,190,190,190,11,0.1,0.6,12
+P3,S1,A,0,trial,ms,180,180,180,,15,0.3,0.4,16

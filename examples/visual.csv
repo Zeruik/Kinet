@@ -1,0 +1,8 @@
+subject,session,segment,n,time_base,time_unit,timestamp_ms,received_ms,ready_ms,visible_ms,cx_m,cy_m
+P1,S1,A,0,trial,ms,100,120,160,160,1.1,0.3
+P1,S1,A,1,trial,ms,130,140,145,,9.9,9.8
+P1,S1,A,2,trial,ms,170,180,190,260,1.2,0.4
+P1,S1,A,3,trial,ms,200,210,220,240,1.3,0.5
+P1,S1,B,0,trial,ms,100,110,120,,2.2,0.2
+P2,S1,A,0,trial,ms,100,120,160,190,3.1,0.2
+P3,S1,A,0,trial,ms,100,120,160,160,4.1,0.2
