@@ -98,3 +98,5 @@ K26 · Integrate prefix, rolling checkpoints and full archive inspection. Gate r
 K27 · Exercise a standalone Node reader of pinned public 0.7.0 windows across hosted targets.
 
 K28 · Bind successive decisions to independently retained checkpoint pins and the last committed consumer receipt. Require gap, retry, divergence, restart and future-change controls.
+
+K29 · Persist local application output with the cursor. Exercise competing retries, process termination and independent re-evaluation before any release.

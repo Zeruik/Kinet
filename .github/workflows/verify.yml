@@ -1,7 +1,7 @@
 name: Kinet cross-platform verification
 on:
   push:
-    branches: [main, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream, development/inbox-candidate, development/senml, development/senml-candidate, development/causal-handoff, development/clock-window, development/clock-arm, development/clock-release, development/clock-prefix, development/clock-roll, development/clock-recovery, development/history-release, development/window-reader, development/replay-receipts]
+    branches: [main, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream, development/inbox-candidate, development/senml, development/senml-candidate, development/causal-handoff, development/clock-window, development/clock-arm, development/clock-release, development/clock-prefix, development/clock-roll, development/clock-recovery, development/history-release, development/window-reader, development/replay-receipts, development/local-consumer]
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,7 +25,7 @@ jobs:
           git checkout --quiet --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - name: Read pinned Kinet 0.7.0 checkpoints with the independent Node consumer
-        if: github.ref == 'refs/heads/development/window-reader' || github.ref == 'refs/heads/development/replay-receipts' || github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/development/window-reader' || github.ref == 'refs/heads/development/replay-receipts' || github.ref == 'refs/heads/development/local-consumer' || github.ref == 'refs/heads/main'
         shell: bash
         run: |
           set -euo pipefail
@@ -35,11 +35,18 @@ jobs:
           "$interpreter" -I -S -B -c "import sysconfig; print('Python platform',sysconfig.get_platform())"
           mkdir -p .work
           curl --proto '=https' --proto-redir '=https' -fsSL --max-time 90 https://github.com/Zeruik/Kinet/releases/download/v0.7.0/kinet-0.7.0.pyz -o .work/producer.pyz
+          if [ "$GITHUB_REF_NAME" = development/local-consumer ]; then
+            "$interpreter" -I -S -B tools/consumer_trial.py .work/local .work/producer.pyz
+            exit 0
+          fi
           if [ "$GITHUB_REF_NAME" != development/replay-receipts ]; then
             "$interpreter" -I -S -B tools/replay_trial.py .work/replay-pair .work/producer.pyz
           fi
           if [ "$GITHUB_REF_NAME" != development/window-reader ]; then
             "$interpreter" -I -S -B tools/sequence_trial.py .work/replay-sequence .work/producer.pyz
+          fi
+          if [ "$GITHUB_REF_NAME" = main ]; then
+            "$interpreter" -I -S -B tools/consumer_trial.py .work/local .work/replay-sequence
           fi
       - name: Check rotating checkpoints with a busy tail and a gap
         if: github.ref == 'refs/heads/development/clock-recovery'
@@ -167,7 +174,7 @@ jobs:
           "$interpreter" -I -S -B tools/inbox_stream_trial.py ".work/installed package/kinet.pyz"
           "$interpreter" -I -S -B dist/install.py --target ".work/installed package" --uninstall
       - name: Linux CLI and installation, Chromium on x64
-        if: runner.os == 'Linux' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml' && github.ref != 'refs/heads/development/causal-handoff' && github.ref != 'refs/heads/development/clock-window' && github.ref != 'refs/heads/development/clock-arm' && github.ref != 'refs/heads/development/clock-prefix' && github.ref != 'refs/heads/development/clock-roll' && github.ref != 'refs/heads/development/clock-recovery' && github.ref != 'refs/heads/development/window-reader' && github.ref != 'refs/heads/development/replay-receipts'
+        if: runner.os == 'Linux' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml' && github.ref != 'refs/heads/development/causal-handoff' && github.ref != 'refs/heads/development/clock-window' && github.ref != 'refs/heads/development/clock-arm' && github.ref != 'refs/heads/development/clock-prefix' && github.ref != 'refs/heads/development/clock-roll' && github.ref != 'refs/heads/development/clock-recovery' && github.ref != 'refs/heads/development/window-reader' && github.ref != 'refs/heads/development/replay-receipts' && github.ref != 'refs/heads/development/local-consumer'
         shell: bash
         run: |
           set -euo pipefail
@@ -222,7 +229,7 @@ jobs:
           python3 -I -S -B dist/install.py --uninstall --target ".work/installed package"
           test -f .work/demo/recording.json
       - name: Windows CLI, install and real Chromium session
-        if: runner.os == 'Windows' && runner.arch == 'X64' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml' && github.ref != 'refs/heads/development/causal-handoff' && github.ref != 'refs/heads/development/clock-window' && github.ref != 'refs/heads/development/clock-arm' && github.ref != 'refs/heads/development/clock-prefix' && github.ref != 'refs/heads/development/clock-roll' && github.ref != 'refs/heads/development/clock-recovery' && github.ref != 'refs/heads/development/window-reader' && github.ref != 'refs/heads/development/replay-receipts'
+        if: runner.os == 'Windows' && runner.arch == 'X64' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml' && github.ref != 'refs/heads/development/causal-handoff' && github.ref != 'refs/heads/development/clock-window' && github.ref != 'refs/heads/development/clock-arm' && github.ref != 'refs/heads/development/clock-prefix' && github.ref != 'refs/heads/development/clock-roll' && github.ref != 'refs/heads/development/clock-recovery' && github.ref != 'refs/heads/development/window-reader' && github.ref != 'refs/heads/development/replay-receipts' && github.ref != 'refs/heads/development/local-consumer'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'

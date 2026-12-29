@@ -47,3 +47,5 @@ pin = verify(Path('lab/base/state-0').read_bytes(),
 - 本例两条合成链仅改变第二段一个值，首窗及回执逐字节相同。四窗分别有 9、10、0、7 条。空窗之后重新收到数据。重放同一决策不再下发窗口。真实设备、多年持续运行及第三方应用接入均未在此验证。
 
 The paired benchmark alternates 100 warm calls per method after 10 warm-ups, using identical 6437-byte second-cut input plus an 825-byte cursor for advance. Timing excludes storage and process startup. Peak RSS covers both methods in one process. On one Windows x64 development run, single-cut p50/p95 was 0.211/0.517 ms and continuous 0.300/0.668 ms, combined peak 44532 KiB. These figures describe the cost of additional checks on this fixture only.
+
+K29 · [Save local application results / 本地持久化](LOCAL-CONSUMER.md)

@@ -12,7 +12,7 @@ from tools.roll_trial import segment, raw, digest, MS
 from kinet.clock_window import roll
 
 
-def run(dest, app):
+def run(dest, app, *, fixture_only=False):
     if digest(app.read_bytes()) != OLD:
         raise ValueError("expected pinned 0.7.0")
     dest.mkdir()
@@ -73,6 +73,9 @@ def run(dest, app):
             if prev:
                 args.extend(["--previous", prev, "--previous-sha256", pin])
             trusted = cli(*args)["checkpoint_sha256"]
+            if fixture_only:
+                prev, pin = state, trusted
+                continue
             for f in root.rglob("*"):
                 if f.is_file():
                     originals.setdefault(f, digest(f.read_bytes()))
@@ -96,6 +99,8 @@ def run(dest, app):
             prev, pin = state, trusted
             print(variant, i+1, len(expected), digest(response), flush=True)
         chains.append((items, cursors, outputs))
+    if fixture_only:
+        return
     items, cursors, outputs = chains[0]
     other, foreign, changed = chains[1]
     assert outputs[0] == changed[0] and outputs[1] != changed[1]
