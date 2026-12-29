@@ -1,6 +1,6 @@
-# Kinet 0.5.0 · 平台支持与安装验收 / Platforms and installation
+# Kinet 0.6.0 · 平台支持与安装验收 / Platforms and installation
 
-[0.5.0 additions / 本版新增](SENML.md) · Earlier 0.1.0 evidence is retained below. / 历史结果按原版本保留。
+[0.6.0 additions / 本版新增](CLOCK-WINDOW.md) · Earlier 0.1.0 evidence is retained below. / 历史结果按原版本保留。
 
 Kinet by TechABJ · [便携安装 / Portable setup](BUILD.md) · [Windows x64](../tools/windows/START.md) · [发布检查 / Release checks](RELEASE.md)
 
@@ -80,3 +80,5 @@ a virtual display only. Native X11, Wayland and ARM graphics remain open.
 [Run 52415178153](https://github.com/Zeruik/Kinet/actions/runs/52415178153) tested the portable candidate at 0c7702a on hosted Windows x64, Ubuntu x64 and Ubuntu ARM64. Each ran 88 targeted tests. Each installed 0.5.0, cancelled an upgrade, activated 0.6.0, migrated the pinned old demo, rolled back, verified the retained project and removed both slots. All three produced the same confirmed window SHA-256 `d053dd4136c2cf8fbf93c37a308d2598d6f02cbe96793c455b719eaa9496c205`. The Windows ARM job reports the Python platform separately. Only a win-arm64 interpreter counts as native Python.
 
 三个托管环境的便携程序、旧工程迁移和回退检查通过。另行验证 Windows ARM 时须核对解释器架构。仅覆盖软件命令行，未验原生 ARM 图形、真实时钟或实体设备。
+
+[Windows ARM64 CLI](https://github.com/Zeruik/Kinet/actions/runs/52415417687) also passed on native win-arm64 Python with identical ZIP, PYZ and window hashes. ARM64 graphics remain untested.

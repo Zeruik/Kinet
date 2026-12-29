@@ -403,9 +403,9 @@ async function site(){
   const downloads=await dom("Array.from(document.querySelectorAll('#downloads a[href*=\"/releases/download/\"]'), a=>a.href)");
   assert.equal(downloads.length,4);
   for(const link of downloads){
-    assert.ok(link.startsWith("https://github.com/Zeruik/Kinet/releases/download/v0.5.0/"));
+    assert.ok(link.startsWith("https://github.com/Zeruik/Kinet/releases/download/v0.6.0/"));
     const artifact=path.basename(new URL(link).pathname);
-    assert.ok(["SHA256SUMS","kinet-0.5.0.pyz","kinet-0.5.0-windows-x64.zip","kinet-0.5.0-demo.zip"].includes(artifact));
+    assert.ok(["SHA256SUMS","kinet-0.6.0.pyz","kinet-0.6.0-windows-x64.zip","kinet-0.6.0-demo.zip"].includes(artifact));
   }
   await resize(390,844);await noOverflow();await shot("site-narrow");
   await click(".button");await wait(()=>dom("location.hash==='#downloads'"),"download section");

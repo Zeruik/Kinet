@@ -1,6 +1,6 @@
 # 跨时钟预测窗口 · Cross-clock windows
 
-**0.6.0 candidate · 候选分支** · [Generator / 合成样例](../examples/clock_window.py) · [SDK](../kinet/clock_window.py) · [Independent checks / 独立对照](../tests/test_clock_window.py)
+**0.6.0 · 跨时钟窗口** · [Generator / 合成样例](../examples/clock_window.py) · [SDK](../kinet/clock_window.py) · [Independent checks / 独立对照](../tests/test_clock_window.py)
 
 旧的 `clock run` 说明采集时间是否合格。要确认预测端实际可用，请用新命令。以下步骤使用 Python 3.11+，在此分支根目录执行。选择空闲的输出名。只生成合成数据。
 

@@ -1,7 +1,7 @@
 name: Kinet cross-platform verification
 on:
   push:
-    branches: [main, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream, development/inbox-candidate, development/senml, development/senml-candidate, development/causal-handoff, development/clock-window, development/clock-arm]
+    branches: [main, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream, development/inbox-candidate, development/senml, development/senml-candidate, development/causal-handoff, development/clock-window, development/clock-arm, development/clock-release]
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: ${{ fromJSON(github.ref == 'refs/heads/development/clock-arm' && '["windows-11-arm"]' || '["ubuntu-24.04","windows-2025","ubuntu-24.04-arm"]') }}
+        runner: ${{ fromJSON(github.ref == 'refs/heads/development/clock-arm' && '["windows-11-arm"]' || '["ubuntu-24.04","windows-2025","ubuntu-24.04-arm","windows-11-arm"]') }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 15
     steps:
@@ -24,6 +24,22 @@ jobs:
           git fetch --quiet --depth=1 --no-tags https://github.com/Zeruik/Kinet.git "$GITHUB_SHA"
           git checkout --quiet --detach FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Complete regression and cross-clock upgrade
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/development/clock-release' || github.ref == 'refs/heads/development/senml-candidate' || github.ref == 'refs/heads/development/checkpoints' || github.ref == 'refs/heads/development/online-gate' || github.ref == 'refs/heads/development/delivery-inbox'
+        shell: bash
+        run: |
+          set -euo pipefail
+          interpreter=python3
+          if [ "$RUNNER_OS" = Windows ]; then interpreter=python; fi
+          echo "$GITHUB_SHA $RUNNER_OS $RUNNER_ARCH"
+          "$interpreter" -I -S -B -c "import sysconfig,platform; print('Python platform',sysconfig.get_platform(),platform.machine())"
+          mkdir -p .work
+          for file in kinet-0.5.0-portable.zip kinet-0.5.0-demo.zip kinet-0.5.0.pyz; do
+            curl --proto '=https' --proto-redir '=https' -fsSL --max-time 90 "https://github.com/Zeruik/Kinet/releases/download/v0.5.0/$file" -o ".work/$file"
+          done
+          KINET_HANDOFF_READER=.work/kinet-0.5.0.pyz "$interpreter" -B -m unittest discover -s tests -q
+          "$interpreter" -I -S -B tools/build.py
+          "$interpreter" -I -S -B -X utf8 tools/clock_trial.py .work/clock .work/kinet-0.5.0-portable.zip dist
       - name: Check clock uncertainty and portable upgrade from the published 0.5.0 demo
         if: github.ref == 'refs/heads/development/clock-window' || github.ref == 'refs/heads/development/clock-arm'
         shell: bash
@@ -86,8 +102,6 @@ jobs:
         run: |
           set -euo pipefail
           test "$(id -u)" != 0
-          python3 -B -m unittest discover -s tests -q
-          python3 -I -S -B tools/build.py
           python3 -I -S -B dist/install.py --target ".work/installed package"
           python3 -I -S -B tools/delivery_trial.py ".work/installed package/kinet.pyz"
           python3 -I -S -B tools/inbox_trial.py ".work/installed package/kinet.pyz"
@@ -138,13 +152,11 @@ jobs:
           python3 -I -S -B dist/install.py --uninstall --target ".work/installed package"
           test -f .work/demo/recording.json
       - name: Windows CLI, install and real Chromium session
-        if: runner.os == 'Windows' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml' && github.ref != 'refs/heads/development/causal-handoff' && github.ref != 'refs/heads/development/clock-window' && github.ref != 'refs/heads/development/clock-arm'
+        if: runner.os == 'Windows' && runner.arch == 'X64' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml' && github.ref != 'refs/heads/development/causal-handoff' && github.ref != 'refs/heads/development/clock-window' && github.ref != 'refs/heads/development/clock-arm'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          python -B -m unittest discover -s tests -q
-          python -I -S -B tools/build.py
           python -I -S -B dist/install.py --target ".work/installed package"
           python -I -S -B tools/delivery_trial.py ".work/installed package/kinet.pyz"
           python -I -S -B tools/inbox_trial.py ".work/installed package/kinet.pyz"

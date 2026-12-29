@@ -213,3 +213,7 @@ A separate Node implementation checked five numeric probes and all twelve room r
 Windows installed 0.4.0 then 0.5.0 in separate slots, migrated a copy, rolled back to 0.4.0 and removed both slots. The retained recording matched the original bytes. The local browser launch was initially deferred for low memory. See the matching workflow for independent browser, Ubuntu and ARM64 checks. ARM64 GUI and physical device tests remain open.
 
 Windows 已安装包实测 12 条合成测量，2 条交付未知未进入预测。温湿度和加速度由独立定点读写器复核。旧版可深读 IMU 投影档案。迁移与卸载均保留原始记录。数据为合成，范围限于有界 JSON 数值子集，未作第三方产品认证。
+
+## 0.6.0 · Cross-clock windows
+
+[Clock example](CLOCK-WINDOW.md) · [Prior targeted matrix](PLATFORMS.md). The full workflow binds each revision to its portable checksums and synthetic window. Windows x64 standalone verified 8020 events, 1210 frames and nine demo files. Native ARM64 GUI and physical clock calibration remain open.
