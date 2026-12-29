@@ -144,3 +144,5 @@ K49 · [Rove delivery](ROVE-DELIVERY.md) · Review pinned, closed, single-reader
 K50 · [Clock evidence](CLOCK-EVIDENCE.md) · Independent offline receipt-to-decision mapping for synthetic rooms. Retain zero causal output for both historical profiles.
 
 K51 · [Evidence book](EVIDENCE-BOOK.md) · Append-only evidence changes, verified previous cuts and independently reproducible synthetic windows. Native chooser and ARM GUI pending.
+
+K52 · [Indoor workbench](INDOOR-CHECKS.md) · Integrate K48–51 as an offline workbench. Keep the portable candidate separate until broader distribution review.

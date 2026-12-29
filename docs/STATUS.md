@@ -132,3 +132,5 @@ K49 · [Rove delivery](ROVE-DELIVERY.md) · Windows local synthetic Preview 2 jo
 K50 · [Clock evidence](CLOCK-EVIDENCE.md) · Windows offline CLI, Tk widget automation, Fraction controls and independent Node fixture passed. Missing or late mapping gives empty windows. Local branch only, no network or release.
 
 K51 · [Evidence book](EVIDENCE-BOOK.md) · Windows Tk and CLI plus running Ubuntu WSL x64 CLI checked seven decisions. All 14 locks/windows matched byte for byte and Windows Node independently recomputed both sets. Native dialogs substituted. Local only, no release.
+
+K52 · [Indoor workbench](INDOOR-CHECKS.md) · Windows packaged Tk/CLI and WSL CLI passed. Two builds identical, six results matched, 18 legacy isolation checks. WSL configuration warning retained, native dialogs and ARM GUI pending.

@@ -12,7 +12,8 @@ WHY=dict(eligible="可用",withdrawn="回执已撤回",mapping_suspended="映射
 
 class Book:
     def __init__(self,w):
-        w.title("Kinet   /   室内证据工作台")
+        if isinstance(w,Tk):
+            w.title("Kinet   /   室内证据工作台")
         w.columnconfigure(1,weight=1)
         w.rowconfigure(10,weight=1)
         ttk.Label(w,text="合成观测    ·    独立校准    /    sim_ns    ·    回顾信息不用于预测",padding=8).grid(
@@ -33,7 +34,7 @@ class Book:
             b.pack(side="left",padx=5)
             self.actions[key]=b
         self.accept=BooleanVar()
-        self.box=ttk.Checkbutton(w,text="我已独立核对映射来源、误差范围和生效时间",variable=self.accept,command=self.enable)
+        self.box=ttk.Checkbutton(w,text="仅限获准的自造合成项目。我已独立核对映射来源、误差和生效时间",variable=self.accept,command=self.enable)
         self.box.grid(row=8,column=0,columnspan=3,sticky="w")
         self.mapping=StringVar()
         ttk.Label(w,textvariable=self.mapping,wraplength=810,padding=5).grid(row=9,column=0,columnspan=3,sticky="w")

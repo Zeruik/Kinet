@@ -6,8 +6,10 @@ import sys
 
 if not __package__:
     sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from tools.clock_evidence import (audit,fixture,fields,scope,pack,sha,read,save,
+from tools.clock_evidence import (audit,fixture,fields,scope,pack,sha,read,
                                   need,number,SCOPE,SESSION)
+
+from tools.indoor_save import save
 
 LIMIT=131072
 

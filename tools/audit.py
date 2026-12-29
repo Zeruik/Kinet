@@ -87,6 +87,7 @@ def inspect_text(text, forbidden=()):
 
 # Only these reproducible synthetic bytes are eligible for the nested example paths.
 SAMPLES = {
+    "examples/indoor/ordinary.jsonl": "4f94a683cf086b256f2f30ec46003664bc2a2afbe1fb058555cdf5d5cc3e8804",
     "examples/exchange/expired/decisions.csv": "4706bd197a991fc88601939d0d9032072293229dd79fb591d4b4dd3ca31aab48",
     "examples/exchange/expired/manifest.json": "28ffbc39a5e09635431b78f217c83730f44839f05e0b7d945875bdc8326508e0",
     "examples/exchange/cart/decisions.csv": "473b881c9066f831f3bcd355ea3134ead5fff3144a9e53b702cfa536c56cc090",

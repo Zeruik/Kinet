@@ -122,3 +122,5 @@ K49 · [Rove delivery](ROVE-DELIVERY.md) · Retain simulated handoff and writer 
 K50 · [Clock evidence](CLOCK-EVIDENCE.md) · Require direct queue availability plus decision-observer confirmation, outward-rounded intervals and calibration knowledge. Keep full review separate from time-limited output.
 
 K51 · [Evidence book](EVIDENCE-BOOK.md) · Calibration and receipt amendments become effective only when independently known. Withdrawals suppress prior facts until explicit replacement. Reject backdating on extension. Keep K50 and both historical Rove profiles unchanged.
+
+K52 · [Indoor workbench](INDOOR-CHECKS.md) · Historical and evidence modes have separate state and never merge. Each result is staged, synced and published without overwrite. No implicit migration. Local unsigned package only.
