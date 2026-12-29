@@ -112,3 +112,5 @@ K40 · Candidate d4afd60 passed four platforms in run 52441865078. Local Edge st
 K41 · A three-source synthetic run retained 8 of 14 records. The empty second feature window had three unusable observations. The fifth had no records. Python and Node agreed, including a rebound later value with unchanged first three lines. Legacy readers retained their own examples and rejected Desk inputs. Source-only checkpoint. Edge and ARM GUI limitations remain.
 
 K42 · K41 fixed offsets accepted mass after a reset even though its first anchor was confirmed 1 ms after the deadline. Requiring evidence retains 7/14 and widening the light bound retains 6/14. Known synthetic truth only. No automatic reset detection or hardware claims.
+
+K43 · Local synthetic replay found one true alarm, one reordered false alarm and one silent restart missed. Four choices share a locked prefix. Two accepted intervals still miss truth. No release.

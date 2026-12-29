@@ -126,3 +126,5 @@ K40 · Publish the offline observation workflow with consistent packages, biling
 K41 · Develop a [read-only tabletop source timeline](DESK.md). Keep exact rows, receipts and hidden future context separate from the per-decision feature projection.
 
 K42 · Review [Desk clock intervals](DESK-CLOCK.md) by source and epoch. Bind explicit sensitivity changes to saved evidence and verify raw inputs separately.
+
+K43 · [Review offline reset hints](DESK-RESET.md) against fixed offsets and operator marks with an immutable prefix.

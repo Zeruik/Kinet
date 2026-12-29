@@ -104,3 +104,5 @@ K40 · The main application owns observations. Keep the 0.10 research format nar
 K41 · Use one bounded raw JSONL stream per domain plus a distinct confirmation file. Restrict capture intervals to one half-open bin and require confirmation by its end. No previous-window reuse. Keep 0.10 and 0.11 interfaces independent.
 
 K42 · Place each observation in its receipt bin exactly once. Restrict anchors by tick, reset and confirmation cutoff. Pending evidence does not distinguish late from absent until retrospective review.
+
+K43 · Require explicit split or keep. Lock held observations without backfill. Grade header regressions only. Review cannot establish an undetected epoch change.
