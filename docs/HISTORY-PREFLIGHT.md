@@ -36,3 +36,14 @@ python3 -S -B -m unittest -v tests.test_history
 The private candidate passed four focused tests on Debian x86_64 with CPython 3.13.5. The Linux launcher read synthetic 0.5.0 JSON and CSV, 17 rows each. No Windows, ARM, GUI or hardware claim.
 
 在 Debian x86_64、CPython 3.13.5 上验证了四项新增测试。Linux 启动器成功读取 0.5.0 所写合成 JSON 和 CSV，各 17 行。Windows、ARM、图形和实机未验。
+
+## Interrupted output / 输出中断
+
+For preflight and versioned replay, exit 3 means the reader closed its pipe. Discard incomplete output and rerun against the original pinned bytes. A successful write alone gives no evidence of downstream persistence.
+
+预检和版本化回放退出 3 表示接收管道关闭。请丢弃残缺输出，按原摘要重新读取。成功写出也不能证明下游已保存。
+
+    python3 -S -B -m unittest -v tests.test_history_pipe
+
+Checked on Debian x86_64 in buffered and unbuffered modes with synthetic CSV. No Windows or ARM claim.
+已用合成 CSV 核对 Debian x86_64 的缓冲和无缓冲模式。Windows、ARM 待验。

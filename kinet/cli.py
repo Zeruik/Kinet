@@ -455,10 +455,19 @@ def main(argv=None):
     args = parser().parse_args(args_in)
     try:
         run(args)
+        if getattr(args, "preflight", False) or getattr(args, "history", None) is not None:
+            sys.stdout.flush()
     except FileExistsError:
         print("Kinet: output already exists. Choose a new destination.", file=sys.stderr)
         return 2
     except BrokenPipeError:
+        if getattr(args, "preflight", False) or getattr(args, "history", None) is not None:
+            # Keep CPython's shutdown flush from replacing our exit status with 120.
+            if argv is None and sys.stdout is sys.__stdout__:
+                with open(os.devnull, "wb") as sink:
+                    os.dup2(sink.fileno(), sys.stdout.fileno())
+            print("Kinet: output interrupted, discard incomplete history or preflight.", file=sys.stderr)
+            return 3
         return 0
     except OSError as exc:
         print(f"Kinet: file or local service error ({exc.errno}). Check access and paths.",
