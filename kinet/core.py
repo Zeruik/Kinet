@@ -206,14 +206,23 @@ def _frame(seq: str, t_ns: int, selected: dict, flags: set) -> dict:
     }
 
 
+class AlignmentLimit(ValueError):
+    """The requested frame grid is too large, even for a valid recording."""
+
+
+def _frame_count(end_ns: int, hz: int) -> int:
+    """Grid ticks i starting at zero with floor(i * NS / hz) <= end_ns."""
+    return ((end_ns + 1) * hz - 1) // NS + 1
+
+
 def align(recording: dict, hz: int = 20) -> list[dict]:
     """Sample the latest *available* observations on a fixed causal grid."""
     _integer(hz, "hz", 1, 1000)
     packets = events(recording)
     ends = {p["seq"]: p["t_ns"] for p in packets}  # last in capture order
-    counts = {seq: ((end + 1) * hz - 1) // NS + 1 for seq, end in ends.items()}
+    counts = {seq: _frame_count(end, hz) for seq, end in ends.items()}
     if sum(counts.values()) > MAX_FRAMES:
-        raise ValueError(f"Alignment exceeds {MAX_FRAMES} frames. Reduce rate or duration")
+        raise AlignmentLimit(f"Alignment exceeds {MAX_FRAMES} frames. Reduce rate or duration")
     packets.sort(key=_arrival)
     frames = []
     for seq, group in itertools.groupby(packets, key=lambda p: p["seq"]):

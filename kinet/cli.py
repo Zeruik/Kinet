@@ -165,8 +165,81 @@ def verify(root: Path) -> dict:
             "events": len(ws.events), "frames": len(ws.frames), "producer": producer, "metrics": expected["metrics"]}
 
 
+HISTORY = "kinet.history/1"
+
+
+def _history_input(path: Path, expected: str | None = None):
+    """Validate the same bounded, read-only snapshot that is hashed and replayed."""
+    from . import archive_store as store
+
+    fmt = kind(path)
+    path = store.directory(path.parent) / path.name
+    info = store.regular(path)
+    if info.st_size > MAX_BYTES:
+        raise ValueError("Inputs must be at most 16 MiB.")
+    with path.open("rb") as stream:
+        if not os.path.samestat(info, os.fstat(stream.fileno())):
+            raise ValueError("Recording changed before reading.")
+        raw = stream.read(info.st_size + 1)
+    after = store.regular(path)
+    if (not os.path.samestat(info, after) or not info.st_size == len(raw) == after.st_size
+            or info.st_mtime_ns != after.st_mtime_ns or info.st_ctime_ns != after.st_ctime_ns):
+        raise ValueError("Recording changed while reading.")
+    digest = hashlib.sha256(raw).hexdigest()
+    if expected is not None and expected != digest:
+        raise ValueError("Recording SHA-256 mismatch. Check the original file and trusted digest.")
+    recording = core.loads(raw.decode("utf-8"), fmt)
+    identity = {
+        "recording_schema": recording["schema"], "source": recording["source"],
+        "source_id": hashlib.sha256(core.dumps(recording).encode("utf-8")).hexdigest(),
+        "file_sha256": digest, "timeline": "capture",
+        "predictor_visible_ns": None, "predictor_delivery_ns": None,
+    }
+    return recording, identity, len(raw)
+
+
+def preflight(path: Path) -> dict:
+    """Report v1 history eligibility without allocating an alignment or reading labels."""
+    recording, identity, size = _history_input(path)
+    streams = recording["streams"]
+    groups = {}
+    for packet in recording["events"]:
+        seq, stream = packet["seq"], packet["stream"]
+        if seq not in groups:
+            groups[seq] = {"seq": seq, "counts": dict.fromkeys(streams, 0),
+                           "last_capture_ns": 0, "last_received_ns": 0}
+        row = groups[seq]
+        row["counts"][stream] += 1
+        row["last_capture_ns"] = max(row["last_capture_ns"], core._tick(packet, streams[stream]))
+        row["last_received_ns"] = max(row["last_received_ns"], packet["received_ns"])
+    for row in groups.values():
+        row["frames"] = core._frame_count(row["last_capture_ns"], HZ)
+    total = sum(row["frames"] for row in groups.values())
+    return {
+        **identity, "schema": "kinet.preflight/1", "history_schema": HISTORY,
+        "bytes": size, "format": kind(path), "events": len(recording["events"]),
+        "streams": streams, "sequences": [groups[key] for key in sorted(groups)],
+        "alignment": {"hz": HZ, "frames": total, "limit": core.MAX_FRAMES,
+                      "within_limit": total <= core.MAX_FRAMES},
+    }
+
+
 def filter_events(args):
-    events = core.events(load(args.file))
+    identity = None
+    if args.history is not None:
+        schema, expected = args.history
+        if schema != HISTORY:
+            raise ValueError(f"Unsupported history version. Expected {HISTORY}.")
+        if len(expected) != 64 or any(c not in "0123456789abcdef" for c in expected):
+            raise ValueError("Use the original file SHA-256 (64 lowercase hex digits).")
+        recording, identity, _ = _history_input(args.file, expected)
+        if args.seq is not None:
+            core._identifier(args.seq, "seq")
+        if args.stream and set(args.stream) - recording["streams"].keys():
+            raise ValueError("The recording does not declare all requested streams.")
+        events = core.events(recording)
+    else:
+        events = core.events(load(args.file))
     if not math.isfinite(args.speed) or args.speed < 0:
         raise ValueError("Speed must be finite and nonnegative.")
     if args.start_ns < 0 or args.end_ns < args.start_ns or args.limit < 1:
@@ -177,7 +250,8 @@ def filter_events(args):
     if not selected:
         raise ValueError("No events matched the filters.")
     for e in core.replay(selected[:args.limit], speed=args.speed):
-        print(encode(e), end="", flush=True)
+        row = e if identity is None else {**identity, "schema": HISTORY, "event": e}
+        print(encode(row), end="", flush=True)
 
 
 def run(args):
@@ -192,19 +266,31 @@ def run(args):
         result = load(args.input) if args.input else sample(args)
         write(args.out, core.dumps(result, kind(args.out)))
         emit({"events": len(result["events"]), "format": kind(args.out)})
-    elif action == "inspect":
-        emit(Workspace(load(args.file)).summary())
     elif action == "replay":
         filter_events(args)
     elif action == "align":
         frames = core.align(load(args.file), hz=args.hz)
         write(args.out, "".join(encode(f) for f in frames))
         emit({"aligned": len(frames), "hz": args.hz})
-    elif action in ("label", "search"):
-        ws = Workspace(load(args.file))
+    elif action == "inspect" and args.preflight:
+        emit(preflight(args.file))
+    elif action in ("inspect", "label", "search"):
+        if action == "search" and args.text is not None:
+            if not args.text.strip():
+                raise ValueError("Use nonblank --text or omit it to search frames without a text filter.")
+            if args.labels is None:
+                raise ValueError("Text search requires --labels FILE. Recordings contain no annotations.")
+        try:
+            ws = Workspace(load(args.file))
+        except core.AlignmentLimit as exc:
+            raise ValueError(f"{exc} Use inspect --preflight for read-only recording checks.") from None
         if args.labels:
             ws.replace_labels(decode(read(args.labels)), 0)
-        if action == "label":
+        if action == "inspect":
+            summary = ws.summary()
+            summary["label_snapshot"] = "loaded" if args.labels else "not-loaded"
+            emit(summary)
+        elif action == "label":
             item = {"seq": args.seq, "text": args.text, "start_ns": args.start_ns,
                     "end_ns": args.end_ns if args.end_ns is not None else args.start_ns}
             rows = [*ws.labels, item]
@@ -214,7 +300,7 @@ def run(args):
         else:
             group = ws.group(args.seq) if args.seq else ws.frames
             rows = (f for f in group if not args.flag or args.flag in f["flags"])
-            if args.text:
+            if args.text is not None:
                 labels = [a for a in ws.labels if args.text.casefold() in a["text"].casefold()]
                 rows = (f for f in rows if any(a["seq"] == f["seq"] and
                         a["start_ns"] <= f["t_ns"] <= a["end_ns"] for a in labels))
@@ -291,8 +377,14 @@ def parser():
     cmd.add_argument("--input", type=Path, help="existing Kinet CSV or JSON")
     source(cmd)
     output(cmd)
-    one("inspect", "validate and summarize a capture")
+    cmd = one("inspect", "validate and summarize a capture and optional label snapshot")
+    mode = cmd.add_mutually_exclusive_group()
+    mode.add_argument("--labels", type=Path, help="verify and load a matching kinet.labels/1 file")
+    mode.add_argument("--preflight", action="store_true",
+                      help="read-only kinet.preflight/1, raw file SHA-256 and frame budget, no labels")
     cmd = one("replay", "play back timestamped events as JSON lines")
+    cmd.add_argument("--history", nargs=2, metavar=("SCHEMA", "FILE_SHA256"),
+                     help=f"{HISTORY} and exact file SHA-256. Capture order, delivery unknown.")
     cmd.add_argument("--speed", type=float, default=1.0, help="rate multiplier, 0 = immediate")
     cmd.add_argument("--seq")
     cmd.add_argument("--stream", action="append", choices=STREAMS)
@@ -312,8 +404,8 @@ def parser():
     cmd = one("search", "find frames by sequence, quality flag or label text")
     cmd.add_argument("--seq")
     cmd.add_argument("--flag")
-    cmd.add_argument("--text")
-    cmd.add_argument("--labels", type=Path)
+    cmd.add_argument("--text", help="nonblank label substring, requires --labels FILE")
+    cmd.add_argument("--labels", type=Path, help="matching kinet.labels/1 snapshot")
     cmd.add_argument("--limit", type=int, default=50)
     cmd = one("dataset", "derive a 20 Hz dataset with a sequence or subject holdout")
     cmd.add_argument("--groups", type=Path, help="source-bound pseudonymous group manifest")
