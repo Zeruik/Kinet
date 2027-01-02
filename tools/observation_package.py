@@ -18,12 +18,12 @@ def sha(file):
 def exercise(root, old, dist, native, browser):
     suffix = "-windows-x64" if native else ""
     kind = suffix or "-portable"
-    prev, current = "0.10.0"+suffix, "0.11.0"+suffix
+    prev, current = "0.10.0"+suffix, "0.12.1"+suffix
     slots = root/("升级 测试"+kind)
     source = root/"input"/"observations.csv"
     expected = root/"expected"
     before = {f:sha(f) for d in [root/"input",expected,root/"review"] for f in d.iterdir()}
-    archive = dist/("kinet-0.11.0"+kind+".zip")
+    archive = dist/("kinet-0.12.1"+kind+".zip")
     prior = old/("kinet-0.10.0"+kind+".zip")
 
     def manager(*args, cancel=False, reject=False):
@@ -50,9 +50,9 @@ def exercise(root, old, dist, native, browser):
     assert not (slots/"programs"/current).exists()
     assert manager(*run,"--version")==b"Kinet 0.10.0"
     manager(*new,"--activate")
-    assert manager(*run,"--version")==b"Kinet 0.11.0"
+    assert manager(*run,"--version")==b"Kinet 0.12.1"
     program = slots/"programs"/current/"kinet.pyz"
-    assert sha(program)==sha(dist/"kinet-0.11.0.pyz")
+    assert sha(program)==sha(dist/"kinet-0.12.1.pyz")
     studio = root/("studio"+kind)
     manager(*climate,"studio",studio)
     assert sha(studio/"review.html")==sha(root/"review"/"review.html")
@@ -84,7 +84,7 @@ def exercise(root, old, dist, native, browser):
     manager("uninstall",current)
     manager("uninstall",prev,"--deactivate")
     assert all(sha(f)==h for f,h in {**before,**keep}.items())
-    print("Package verified",kind,"0.10 -> cancel -> 0.11 -> 0.10 -> 0.11 -> rollback + uninstall",
+    print("Package verified",kind,f"{prev} -> cancel -> {current} -> {prev} -> {current} -> rollback + uninstall",
           result["verified"],sha(archive),flush=True)
 
 

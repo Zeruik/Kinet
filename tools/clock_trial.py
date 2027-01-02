@@ -58,11 +58,11 @@ def trial(dest, old, dist):
     check(len(before.splitlines()) == 14, "old reader incomplete")
     kept = slots / "data" / "retain.txt"
     kept.write_bytes(b"synthetic marker")
-    new = ("install", dist / "kinet-0.11.0-portable.zip", "--checksums", dist / "SHA256SUMS")
+    new = ("install", dist / "kinet-0.12.1-portable.zip", "--checksums", dist / "SHA256SUMS")
     manager(*new, "--confirm", cancel=True)
     check(manager(*run, "--version").strip() == b"Kinet 0.9.0", "cancel changed active version")
     manager(*new, "--activate")
-    check(manager(*run, "--version").strip() == b"Kinet 0.11.0", "candidate inactive")
+    check(manager(*run, "--version").strip() == b"Kinet 0.12.1", "candidate inactive")
     check(manager(*replay) == before, "replay changed across upgrade")
     manager("migrate", source, "--name", "retained")
     common = (recording, "--seq", "first", "--epoch", "0", "--predictor", "pose",
@@ -86,7 +86,7 @@ def trial(dest, old, dist):
     check(manager(*replay) == before, "rollback replay differs")
     check(json.loads(manager(*run, "verify", "@data/retained"))["producer"] == "0.9.0",
           "old reader could not verify migrated demo")
-    manager("uninstall", "0.11.0")
+    manager("uninstall", "0.12.1")
     manager("uninstall", "0.9.0", "--deactivate")
     check(kept.read_bytes() == b"synthetic marker", "user marker lost")
     check(originals == (recording.read_bytes(), proof.read_bytes()), "inputs changed")

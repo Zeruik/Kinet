@@ -1,8 +1,11 @@
-# Kinet 0.12.0 · Offline consumer SDK / 离线消费者
+# Kinet 0.12.1 · Offline consumer SDK / 离线消费者
+
+The 0.12.1 kit keeps the 0.12.0 contracts linked below. Use the application for recording preflight and history.
+本 SDK 沿用下方 0.12.0 规范。旧记录预检和历史回放请使用应用程序。
 
 ## Research exchange / 研究交换
 
-Extract kinet-0.12.0-sdk.zip into an empty folder named sdk. Run this section from its parent. A receiver can use **either** CPython 3.11+ with SQLite (exchange.pyz) or Node.js 22+ (exchange.mjs and replay.mjs together). No original archive, Python installation for Node, npm, pip, network or administrator access is required for reading.
+Extract kinet-0.12.1-sdk.zip into an empty folder named sdk. Run this section from its parent. A receiver can use **either** CPython 3.11+ with SQLite (exchange.pyz) or Node.js 22+ (exchange.mjs and replay.mjs together). No original archive, Python installation for Node, npm, pip, network or administrator access is required for reading.
 
 将压缩包解压到空目录 sdk，本节在其上一级执行。接收方任选 Python 或 Node.js。只传 manifest.json 和 decisions.csv，另行取得可信清单摘要。不要把原档、凭据或身份资料一起发出。样例只含合成代号。
 

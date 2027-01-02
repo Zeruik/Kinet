@@ -1,4 +1,4 @@
-"""Kinet 0.12.0 offline release manager. No network, package manager or system registration."""
+"""Kinet 0.12.1 offline release manager. No network, package manager or system registration."""
 
 from __future__ import annotations
 
@@ -19,13 +19,13 @@ import sysconfig
 import tempfile
 from zipfile import BadZipFile, ZIP_DEFLATED, ZIP_STORED, ZipFile
 
-VERSION = "0.12.0"
+VERSION = "0.12.1"
 SCHEMA = "kinet.install/1"
 MIB = 1024 * 1024
 LIMIT = 64 * MIB
 HEX = re.compile(r"[0-9a-f]{64}")
-SLOT = re.compile(r"0\.(?:1\.0|2\.[0123]|(?:[3456789]|10|11|12)\.0)(?:-windows-x64)?")
-ARCHIVE = re.compile(r"kinet-(0\.(?:1\.0|2\.[0123]|(?:[3456789]|10|11|12)\.0))-(portable|windows-x64)\.zip")
+SLOT = re.compile(r"0\.(?:1\.0|2\.[0123]|(?:[3456789]|10|11)\.0|12\.[01])(?:-windows-x64)?")
+ARCHIVE = re.compile(r"kinet-(0\.(?:1\.0|2\.[0123]|(?:[3456789]|10|11)\.0|12\.[01]))-(portable|windows-x64)\.zip")
 # Historical assets and the embedded runtime are immutable. New releases need
 # their own independently reviewed digest, supplied by the operator.
 DESK = {"tools/" + n for n in (
@@ -33,6 +33,8 @@ DESK = {"tools/" + n for n in (
     "desk_workbench.py", "desk_workbench_view.py", "desk_projection.mjs", "desk_workbench.mjs",
 )}
 PINS = {
+    "0.12.0": "88c4d60eae68394e34f7d32c6d2f17cf027b92ca415dc471cdb76901527d0228",
+    "0.12.0-windows-x64": "6f48480ac42350c6ceb183ff5db72af1dad4d0d7c451f650012b2394b760bc56",
     "0.11.0": "c63a893b5849ab4a441f09341b61a78115aa4b79e32c64a86e1a1929cff0f614",
     "0.11.0-windows-x64": "bcd0f91a4e99fd14cc154e74fdc332d3745b4281ad06771706c60a5603423745",
     "0.10.0": "a05af2815a2c8100898bc680432bb4b13bfb5df2c876de43be3777cca98fea1c",
@@ -197,14 +199,14 @@ def _validate_app(files: dict, version: str) -> None:
     values = [ast.literal_eval(node.value) for node in tree.body if isinstance(node, ast.Assign)
               and any(isinstance(t, ast.Name) and t.id == "__version__" for t in node.targets)]
     _check(values == [version], "application version differs from the archive name")
-    _check(DESK.intersection(app) == (DESK if version == VERSION else set()), "unexpected Desk payload")
+    _check(DESK.intersection(app) == (DESK if version in ("0.12.0", VERSION) else set()), "unexpected Desk payload")
 
 
 def review(archive: Path, *, checksums: Path | None = None, digest: str | None = None):
     """Verify one explicitly trusted archive. No code execution or filesystem writes."""
     archive = _path(archive)
     match = ARCHIVE.fullmatch(archive.name)
-    _check(match, "expected a Kinet 0.1.0, 0.2.0, 0.2.1, 0.2.2, 0.2.3, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0 or 0.12.0 portable or Windows x64 ZIP")
+    _check(match, "expected a Kinet 0.1.0, 0.2.0, 0.2.1, 0.2.2, 0.2.3, 0.3.0, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0 or 0.12.1 portable or Windows x64 ZIP")
     version, kind = match.groups()
     native = kind == "windows-x64"
     slot = version + ("-windows-x64" if native else "")

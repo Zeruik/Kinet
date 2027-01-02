@@ -1,4 +1,6 @@
-# Kinet 0.11.0 · 发布检查表 / Release checklist
+# Kinet 0.12.1 preview · 发布检查表 / Release checklist
+
+0.12.1 prerelease only. Require four native interpreter targets, the full tests, installed history and closed-pipe checks, 0.12.0 cancellation and rollback, x64 UI and Windows native verification. Preserve both published slots. Recheck all nine files, both source archives, signatures and anonymous readback. 仅限预发行，不切换稳定下载。新版本必须独立核验，禁止覆盖旧包。
 
 **Ownership.** Original work belongs to TechABJ, an individual. The only published
 contact address is zeruik@qq.com. Preserve upstream copyright, license files and

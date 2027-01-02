@@ -1,4 +1,6 @@
-# Kinet 0.11.0 · 平台支持与安装验收 / Platforms and installation
+# Kinet 0.12.1 preview · 平台支持与安装验收 / Platforms and installation
+
+0.12.1 qualification pending. Prior results do not certify this build. 旧版记录不能替代本次实包验收。
 
 [0.11.0 additions / 本版新增](SDK.md) · Earlier 0.1.0 evidence is retained below. / 历史结果按原版本保留。
 

@@ -1,5 +1,11 @@
 # Kinet · Change history / 版本历史
 
+## 0.12.1 · Read-only history preview / 只读历史预览候选
+
+[Check recordings and replay capture history](docs/HISTORY-PREFLIGHT.md) without allocating the alignment grid. Validate the trusted file hash and discard interrupted output. Old readers reject these flags. Install in a new slot. [Rollback](docs/RUNTIME.md) leaves original data in place. No signature or release is claimed by this source candidate.
+[预检旧记录与历史回放](docs/HISTORY-PREFLIGHT.md)无需创建对齐网格。须核对文件摘要，输出中断时丢弃全部结果。旧版拒绝新参数。使用独立目录安装，[回退](docs/RUNTIME.md)保留原数据。候选未签名，未替代 0.11 稳定版或 0.12.0 预览版。
+
+
 ## 0.5.0
 
 [SenML JSON](docs/SENML.md) adds bounded numeric exchange for Cel, %RH and m/s2. Keep decimal nanoseconds and require separate delivery evidence for predictor outputs. Includes a Kinet/1 IMU projection and an independent Node test.

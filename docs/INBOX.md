@@ -84,7 +84,7 @@ Before sending, keep the exact request in a separate trusted file. Save each con
 发送前单独保存原请求，成功后另存回执摘要。下例复查原请求，不提交任何批次。把 RECEIPT 换成已独立保存的回执摘要。首批尚无回执时可省略整个 --anchor 选项。
 
 ```sh
-python -I -S -B kinet-0.11.0.pyz inbox reconcile inbox-demo/consumer inbox-demo/batch.json --anchor RECEIPT
+python -I -S -B kinet-0.12.1.pyz inbox reconcile inbox-demo/consumer inbox-demo/batch.json --anchor RECEIPT
 ```
 
 The SDK equivalent is `inbox.reconcile(box, request, anchor=saved_digest)`. Omit the optional anchor when no receipt exists yet. The command verifies the full local snapshot. Exit zero means the check completed. Read the **status** field in `kinet.inbox-check/1` before acting.

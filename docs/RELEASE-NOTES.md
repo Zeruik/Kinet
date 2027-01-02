@@ -1,3 +1,8 @@
+## 0.12.1 · Read-only history preview / 只读历史预览候选
+
+[Check recordings and replay capture history](HISTORY-PREFLIGHT.md) without allocating the alignment grid. Validate the trusted file hash and discard interrupted output. Old readers reject these flags. Install in a new slot. [Rollback](RUNTIME.md) leaves original data in place. No signature or release is claimed by this source candidate.
+[预检旧记录与历史回放](HISTORY-PREFLIGHT.md)无需创建对齐网格。须核对文件摘要，输出中断时丢弃全部结果。旧版拒绝新参数。使用独立目录安装，[回退](RUNTIME.md)保留原数据。候选未签名，未替代 0.11 稳定版或 0.12.0 预览版。
+
 # Kinet 0.11.0 · Offline climate observations / 离线温湿度观测
 
 [Walkthrough / 双语操作](https://github.com/Zeruik/Kinet/blob/v0.11.0/docs/OBSERVATIONS.md) · [Upgrade / 升级回退](https://github.com/Zeruik/Kinet/blob/v0.11.0/docs/RUNTIME.md) · [Research SDK / 研究交换](https://github.com/Zeruik/Kinet/blob/v0.11.0/docs/SDK.md)

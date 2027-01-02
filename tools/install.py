@@ -13,7 +13,7 @@ import sys
 import tempfile
 from zipfile import BadZipFile, ZIP_STORED, ZipFile
 
-VERSION = "0.12.0"
+VERSION = "0.12.1"
 STEM = f"kinet-{VERSION}"
 PORTABLE = f"{STEM}-portable.zip"
 MEMBERS = {

@@ -1,6 +1,14 @@
-# Kinet 0.12.0 · Windows x64
+# Kinet 0.12.1 · Windows x64
 
 TechABJ · zeruik@qq.com
+
+Unsigned preview / 未签名预览。Use a fresh slot. 请使用新目录。
+
+    Kinet.exe inspect pulse.csv --preflight
+    Kinet.exe replay pulse.csv --speed 0 --history kinet.history/1 EXPECTED_SHA256
+
+Check the original file digest separately. On exit 3 discard every row.
+请独立核验原档摘要。退出码 3 时丢弃全部输出。历史采集不能证明交付。
 
 ## Climate observations · 温湿度观测
 

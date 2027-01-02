@@ -45,6 +45,15 @@ with the arguments demo --out "kinet demo". Choose a new output name.
 请保留此目录中的全部文件。在此目录执行下列命令。
 运行示例时请从另一个工作目录调用命令行入口，使用 demo --out 参数指定新目录。
 
+## History preview · 只读历史预检
+
+    python3 -ISB kinet.pyz inspect pulse.csv --preflight
+    python3 -ISB kinet.pyz replay pulse.csv --speed 0 --history kinet.history/1 EXPECTED_SHA256
+
+Use an independent file digest. Exit 2 rejects input. On exit 3 discard all output.
+历史采集不证明预测可见或交付。请独立核验文件摘要，退出码 3 时丢弃全部输出。
+On Windows use py -3 instead of python3. Unsigned preview / 未签名预览。
+
 ## Timeline review · 三来源时间轴审核
 
 From the installed folder choose a fresh data path outside the program.

@@ -3,6 +3,8 @@
   <img src="assets/kinet-light.svg" width="232" alt="Kinet">
 </picture>
 
+**[0.12.1 预览候选 · 只读历史](docs/HISTORY-PREFLIGHT.md)** · [构建](docs/BUILD.md) · [升级与回退](docs/RUNTIME.md)。下方保留旧预览与稳定版下载。
+
 **[0.12.0 安装候选 · 三来源审核](docs/DESK-SYSTEM.md)** · 从安装包启动，人工确认时钟与复位。下方正式下载仍为 0.11.0。
 
 **[研究交换 SDK](docs/SDK.md)** · 接收方凭两份文件和独立可信摘要离线复核。[查看三个合成样例](examples/exchange/)，包括零配对。

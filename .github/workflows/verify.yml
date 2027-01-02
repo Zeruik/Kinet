@@ -1,7 +1,8 @@
 name: Kinet cross-platform verification
 on:
   push:
-    branches: [main, development/k77-history, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream, development/inbox-candidate, development/senml, development/senml-candidate, development/causal-handoff, development/clock-window, development/clock-arm, development/clock-release, development/clock-prefix, development/clock-roll, development/clock-recovery, development/history-release, development/window-reader, development/replay-receipts, development/local-consumer, development/consumer-release, development/interval-match, development/pair-policy, development/pair-release, development/research-handoff, development/research-manifest, development/exchange-release, development/observation-workflow, development/observation-candidate, development/observation-release, development/desk-timeline, development/desk-clock-review, development/desk-reset-review, development/desk-stress, development/desk-assistant, development/desk-workbench, development/desk-system, development/rove-history, development/indoor-candidate, development/tabletop-receiver, development/environment-reader, development/environment-studio]
+    tags: ['v0.12.1']
+    branches: [main, development/history-preview, development/k77-history, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream, development/inbox-candidate, development/senml, development/senml-candidate, development/causal-handoff, development/clock-window, development/clock-arm, development/clock-release, development/clock-prefix, development/clock-roll, development/clock-recovery, development/history-release, development/window-reader, development/replay-receipts, development/local-consumer, development/consumer-release, development/interval-match, development/pair-policy, development/pair-release, development/research-handoff, development/research-manifest, development/exchange-release, development/observation-workflow, development/observation-candidate, development/observation-release, development/desk-timeline, development/desk-clock-review, development/desk-reset-review, development/desk-stress, development/desk-assistant, development/desk-workbench, development/desk-system, development/rove-history, development/indoor-candidate, development/tabletop-receiver, development/environment-reader, development/environment-studio]
   workflow_dispatch:
 permissions:
   contents: read
@@ -534,7 +535,7 @@ jobs:
           "$interpreter" -I -S -B tools/inbox_stream_trial.py ".work/installed package/kinet.pyz"
           "$interpreter" -I -S -B dist/install.py --target ".work/installed package" --uninstall
       - name: Build and verify installed K77 history on every architecture
-        if: github.ref == 'refs/heads/development/k77-history'
+        if: github.ref == 'refs/heads/development/history-preview' || github.ref == 'refs/heads/development/k77-history' || github.ref == 'refs/tags/v0.12.1'
         shell: bash
         run: |
           set -euo pipefail
@@ -551,7 +552,7 @@ jobs:
           PY
           "$py" -ISB tools/build.py
           # Reviewed deterministic K77 output. Update only after independent rebuild.
-          echo '93524e4f2ea918784b27df30313a5450908ae590d79bb33a134f732077000491  dist/SHA256SUMS' | sha256sum -c -
+          echo 'fc1ec21a28222527f22eff399bb0f055204daa0713bea8ffd36d769ee7a0a067  dist/SHA256SUMS' | sha256sum -c -
           (cd dist && sha256sum -c SHA256SUMS)
           version=$("$py" -ESB -c 'from kinet import __version__; print(__version__, end="")')
           app=".work/history install/kinet.pyz"
@@ -597,6 +598,33 @@ jobs:
           test ! -e "$app"
           "$py" -ESB -m unittest -v tests.test_history tests.test_history_pipe
           "$py" -ISB examples/history_selection.py
+      - name: Preview gate - full suite, previous slots, retained data and standalone SDK
+        if: github.ref == 'refs/heads/development/history-preview' || github.ref == 'refs/heads/development/k77-history' || github.ref == 'refs/tags/v0.12.1'
+        shell: bash
+        run: |
+          set -euo pipefail
+          py=python3
+          if [ "$RUNNER_OS" = Windows ]; then py=python; fi
+          mkdir -p .work/prior
+          fetch() {
+            local file=".work/prior/$2"
+            curl --proto '=https' --proto-redir '=https' -fsSL --max-time 90 "https://github.com/Zeruik/Kinet/releases/download/v$1/$2" -o "$file"
+            echo "$3  $file" | sha256sum -c -
+          }
+          fetch 0.5.0 kinet-0.5.0.pyz a4d551711544b35d832bca146a31f049840d8e925e7fbc6e2e088d241f8a5604
+          fetch 0.7.0 kinet-0.7.0.pyz dd1723c4fef3ef70b2b4ac05cf5ba17f38060b744ce1bb3daaab2035564af31b
+          fetch 0.12.0 kinet-0.12.0-portable.zip 88c4d60eae68394e34f7d32c6d2f17cf027b92ca415dc471cdb76901527d0228
+          fetch 0.12.0 lifecycle.py e9400f7402b9350bd3c71c101b95df99421ac05081e7ba07981a7228cdac3b5f
+          KINET_HANDOFF_READER=.work/prior/kinet-0.5.0.pyz "$py" -ESB -X utf8 -m unittest discover -s tests -v
+          cp tools/lifecycle.py dist/
+          gui=()
+          if [ "$RUNNER_ARCH" = X64 ]; then
+            if [ "$RUNNER_OS" = Windows ]; then export KINET_BROWSER="$(cygpath -m "$PROGRAMFILES")/Google/Chrome/Application/chrome.exe"; else export KINET_BROWSER="$(command -v google-chrome)"; fi
+            gui=(--browser)
+          fi
+          "$py" -ISB -X utf8 tools/desk_system_trial.py dist .work/prior .work/upgrade --previous 0.12.0 "${gui[@]}"
+          "$py" -ISB -X utf8 tools/sequence_trial.py .work/fixture .work/prior/kinet-0.7.0.pyz
+          "$py" -ISB -X utf8 tools/sdk_trial.py .work/sdk .work/fixture/base
       - name: Linux CLI and installation, Chromium on x64
         if: runner.os == 'Linux' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml' && github.ref != 'refs/heads/development/causal-handoff' && github.ref != 'refs/heads/development/clock-window' && github.ref != 'refs/heads/development/clock-arm' && github.ref != 'refs/heads/development/clock-prefix' && github.ref != 'refs/heads/development/clock-roll' && github.ref != 'refs/heads/development/clock-recovery' && github.ref != 'refs/heads/development/window-reader' && github.ref != 'refs/heads/development/replay-receipts' && github.ref != 'refs/heads/development/local-consumer' && github.ref != 'refs/heads/development/interval-match' && github.ref != 'refs/heads/development/pair-policy' && github.ref != 'refs/heads/development/research-handoff' && github.ref != 'refs/heads/development/research-manifest' && github.ref != 'refs/heads/development/observation-workflow' && github.ref != 'refs/heads/development/desk-timeline' && github.ref != 'refs/heads/development/desk-clock-review' && github.ref != 'refs/heads/development/desk-reset-review' && github.ref != 'refs/heads/development/desk-stress' && github.ref != 'refs/heads/development/desk-assistant' && github.ref != 'refs/heads/development/desk-workbench' && github.ref != 'refs/heads/development/desk-system' && github.ref != 'refs/heads/development/indoor-candidate' && github.ref != 'refs/heads/development/rove-history' && github.ref != 'refs/heads/development/observation-candidate'
         shell: bash

@@ -1,8 +1,11 @@
 # Kinet K77 · 旧记录只读预检 / Read-only recording preflight
 
-Development branch, TechABJ. The existing application version is unchanged. No release or migration is performed.
+For the installed CLI replace python3 -B -m kinet below with sh ./kinet.sh on Linux or .\kinet.cmd in Windows PowerShell. Use a verified file digest as the last argument, without the shell placeholder. On any nonzero exit discard all output, including earlier rows. Exit 3 reports interrupted output. Exit 2 includes bad inputs or ordinary file errors. A zero exit cannot prove downstream delivery.
+安装后可用 Linux 的 sh ./kinet.sh 或 Windows PowerShell 的 .\kinet.cmd 替换源码命令前缀，末尾直接填写独立核验过的摘要。退出码 3 表示输出中断，2 包括输入或普通文件错误。非零退出须丢弃全部行。成功退出不证明接收方已收到。
 
-本分支保留原程序版本号。以下命令仅检查本地 kinet.recording/1 JSON 或固定列 CSV，不转换或覆盖原件。
+TechABJ · 0.12.1 preview. Keep the original record and its independent SHA-256. No automatic migration.
+
+0.12.1 预览候选。以下命令仅检查本地 kinet.recording/1 JSON 或固定列 CSV，不转换或覆盖原件。
 
 Use Python 3.11+ from this checkout. For a small synthetic input, save the two-packet example in [FORMAT.md](FORMAT.md) as pulse.csv. Use a direct path to a regular file without links.
 

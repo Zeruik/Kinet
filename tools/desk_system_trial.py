@@ -12,6 +12,7 @@ p = argparse.ArgumentParser(description=__doc__)
 p.add_argument("dist",type=Path)
 p.add_argument("old",type=Path)
 p.add_argument("out",type=Path)
+p.add_argument("--previous", choices=["0.11.0", "0.12.0"], default="0.11.0")
 p.add_argument("--native",action="store_true")
 p.add_argument("--browser",action="store_true")
 args = p.parse_args()
@@ -24,8 +25,10 @@ manager = dist/"lifecycle.py"
 assert manager.read_bytes()==(ROOT/"tools/lifecycle.py").read_bytes()
 suffix = "-windows-x64" if args.native else ""
 kind = suffix or "-portable"
-prior,current = "0.11.0"+suffix,"0.12.0"+suffix
-archive=dist/("kinet-0.12.0"+kind+".zip")
+previous = args.previous
+prior,current = previous+suffix,"0.12.1"+suffix
+old_version = ("Kinet "+previous).encode()
+archive=dist/("kinet-0.12.1"+kind+".zip")
 pin = ("bcd0f91a4e99fd14cc154e74fdc332d3745b4281ad06771706c60a5603423745" if args.native else
        "c63a893b5849ab4a441f09341b61a78115aa4b79e32c64a86e1a1929cff0f614")
 
@@ -46,25 +49,45 @@ def manage(*cmd,cancel=False,fail=False):
     return proc.stdout.strip()
 
 
-base=old/("kinet-0.11.0"+kind+".zip")
+if previous == "0.12.0":
+    pin = ("6f48480ac42350c6ceb183ff5db72af1dad4d0d7c451f650012b2394b760bc56" if args.native else
+           "88c4d60eae68394e34f7d32c6d2f17cf027b92ca415dc471cdb76901527d0228")
+base=old/("kinet-"+previous+kind+".zip")
 assert digest(base)==pin
+if previous == "0.12.0":
+    manager=old/"lifecycle.py"
+    assert digest(manager)=="e9400f7402b9350bd3c71c101b95df99421ac05081e7ba07981a7228cdac3b5f"
 manage("install",base,"--sha256",pin,"--activate")
 run=("run","--")
-assert manage(*run,"--version")==b"Kinet 0.11.0"
-manage(*run,"desk","--help",fail=True)
+assert manage(*run,"--version")==old_version
+manage(*run,"desk","--help",fail=previous == "0.11.0")
 data=slots/"data"
 climate=data/"climate"
 manage(*run,"observations","demo",climate)
-before={f:digest(f) for f in climate.iterdir()}
+if previous == "0.12.0":
+    manage(*run,"desk","studio",data/"original")
+    manage(*run,"record","--out",data/"legacy.json")
+    manage(*run,"inspect",data/"legacy.json","--preflight",fail=True)
+before={f:digest(f) for f in data.rglob("*") if f.is_file()}
+manager=dist/"lifecycle.py"
 new=("install",archive,"--checksums",dist/"SHA256SUMS","--activate")
 manage(*new,"--confirm",cancel=True)
-assert not (slots/"programs"/current).exists() and manage(*run,"--version")==b"Kinet 0.11.0"
+assert not (slots/"programs"/current).exists() and manage(*run,"--version")==old_version
 manage("install",archive,"--sha256","0"*64,"--activate",fail=True)
-assert manage(*run,"--version")==b"Kinet 0.11.0"
+assert manage(*run,"--version")==old_version
 manage(*new)
-assert manage(*run,"--version")==b"Kinet 0.12.0"
+assert manage(*run,"--version")==b"Kinet 0.12.1"
 program=slots/"programs"/current/"kinet.pyz"
-assert digest(program)==digest(dist/"kinet-0.12.0.pyz")
+assert digest(program)==digest(dist/"kinet-0.12.1.pyz")
+if previous == "0.12.0":
+    import json
+    source=data/"legacy.json"
+    check=json.loads(manage(*run,"inspect",source,"--preflight"))
+    assert check["file_sha256"] == before[source]
+    history=("replay",source,"--speed","0","--limit","1","--history","kinet.history/1")
+    row=json.loads(manage(*run,*history,before[source]))
+    assert row["predictor_visible_ns"] is None and row["predictor_delivery_ns"] is None
+    assert not manage(*run,*history,"0"*64,fail=True)
 studio=data/"合成 观测"
 manage(*run,"desk","studio",studio)
 manage(*run,"desk","studio",studio,fail=True)
@@ -84,14 +107,22 @@ for f in (trial/"export").iterdir():
 assert all(digest(f)==v for f,v in before.items())
 saved={f:digest(f) for f in data.rglob("*") if f.is_file()}
 manage("rollback")
-assert manage(*run,"--version")==b"Kinet 0.11.0"
-manage(*run,"desk","--help",fail=True)
+assert manage(*run,"--version")==old_version
+manage(*run,"desk","--help",fail=previous == "0.11.0")
+if previous == "0.12.0":
+    assert json.loads(manage(*run,"replay",source,"--speed","0","--limit","1")) == row["event"]
+    assert not manage(*run,*history,before[source],fail=True)
+    original=data/"original"/"raw"
+    manage(*run,"desk","verify",original,digest(original/"clocks.json"),"--receipt",trial/"5.json")
 manage(*run,"observations","review",climate/"observations.csv",climate/"mapping.json",
        digest(climate/"observations.csv"),digest(climate/"mapping.json"),work/"old-restored")
 manage("activate",current)
 manage(*run,"desk","verify",studio/"raw",clock,"--receipt",trial/"5.json")
 manage("rollback")
 manage("uninstall",current)
+if previous == "0.12.0":
+    manager=old/"lifecycle.py"
+    assert manage(*run,"--version")==old_version
 manage("uninstall",prior,"--deactivate")
 assert all(digest(f)==v for f,v in saved.items())
 print("System candidate",kind,digest(archive),"cancel, bad pin, upgrade, rollback, reactivation, uninstall retained",len(saved))

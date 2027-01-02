@@ -1,4 +1,4 @@
-# Kinet 0.11.0 · Graphics and compute / 图形与计算
+# Kinet 0.12.1 preview · Graphics and compute / 图形与计算
 
 [0.11.0 additions / 本版新增](OBSERVATIONS.md) · Earlier 0.1.0 evidence is retained below. / 历史结果按原版本保留。
 

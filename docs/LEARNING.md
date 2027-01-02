@@ -1,4 +1,4 @@
-# Kinet 0.11.0 · Offline motion prediction / 离线运动预测
+# Kinet 0.12.1 preview · Offline motion prediction / 离线运动预测
 
 [0.11.0 additions / 本版新增](OBSERVATIONS.md) · Earlier 0.1.0 evidence is retained below. / 历史结果按原版本保留。
 

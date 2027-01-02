@@ -3,6 +3,8 @@
   <img src="assets/kinet-light.svg" width="232" alt="Kinet">
 </picture>
 
+**[0.12.1 preview candidate · Read-only history](docs/HISTORY-PREFLIGHT.md)** · [Build](docs/BUILD.md) · [Upgrade and rollback](docs/RUNTIME.md). The links below retain the previous preview and stable downloads.
+
 [Indoor K52-rc1 · standalone synthetic workbench / 独立合成观测工作台](docs/INDOOR-START.md) · [Verification / 验收](docs/INDOOR-CHECKS.md). This candidate does not upgrade the stable application.
 
 **[0.12.0 candidate · Installed Desk](docs/DESK-SYSTEM.md)** · Review time evidence from three synthetic sources. Stable downloads below remain at 0.11.0.
