@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import argparse
+import errno
 import hashlib
 import itertools
 import math
 import os
+import stat
 import sys
 import tempfile
 from pathlib import Path
@@ -224,6 +226,32 @@ def preflight(path: Path) -> dict:
     }
 
 
+class _HistoryOutputError(Exception):
+    """Failure of the actual history/preflight stdout write or flush."""
+
+
+def _windows_pipe_error(exc, output):
+    # The Windows CRT can translate a lost pipe reader to EINVAL. Never
+    # infer this from an input error, a redirected file or errno alone.
+    if sys.platform != "win32" or exc.errno != errno.EINVAL or output is not sys.__stdout__:
+        return False
+    try:
+        fd = output.fileno()
+        return fd == 1 and stat.S_ISFIFO(os.fstat(fd).st_mode)
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+def _history_output(text):
+    output = sys.stdout
+    try:
+        output.write(text)
+        output.flush()
+    except OSError as exc:
+        interrupted = isinstance(exc, BrokenPipeError) or _windows_pipe_error(exc, output)
+        raise _HistoryOutputError(output, interrupted, exc.errno) from exc
+
+
 def filter_events(args):
     identity = None
     if args.history is not None:
@@ -251,7 +279,10 @@ def filter_events(args):
         raise ValueError("No events matched the filters.")
     for e in core.replay(selected[:args.limit], speed=args.speed):
         row = e if identity is None else {**identity, "schema": HISTORY, "event": e}
-        print(encode(row), end="", flush=True)
+        if identity is None:
+            print(encode(row), end="", flush=True)
+        else:
+            _history_output(encode(row))
 
 
 def run(args):
@@ -273,7 +304,7 @@ def run(args):
         write(args.out, "".join(encode(f) for f in frames))
         emit({"aligned": len(frames), "hz": args.hz})
     elif action == "inspect" and args.preflight:
-        emit(preflight(args.file))
+        _history_output(encode(preflight(args.file), pretty=True))
     elif action in ("inspect", "label", "search"):
         if action == "search" and args.text is not None:
             if not args.text.strip():
@@ -455,19 +486,26 @@ def main(argv=None):
     args = parser().parse_args(args_in)
     try:
         run(args)
-        if getattr(args, "preflight", False) or getattr(args, "history", None) is not None:
-            sys.stdout.flush()
     except FileExistsError:
         print("Kinet: output already exists. Choose a new destination.", file=sys.stderr)
         return 2
-    except BrokenPipeError:
-        if getattr(args, "preflight", False) or getattr(args, "history", None) is not None:
-            # Keep CPython's shutdown flush from replacing our exit status with 120.
-            if argv is None and sys.stdout is sys.__stdout__:
-                with open(os.devnull, "wb") as sink:
-                    os.dup2(sink.fileno(), sys.stdout.fileno())
+    except _HistoryOutputError as failure:
+        output, interrupted, number = failure.args
+        # Avoid a second flush of the failed buffer at interpreter shutdown.
+        # Embedded callers own their streams and descriptors.
+        if argv is None and output is sys.__stdout__:
+            with open(os.devnull, "wb") as sink:
+                os.dup2(sink.fileno(), output.fileno())
+        if interrupted:
             print("Kinet: output interrupted, discard incomplete history or preflight.", file=sys.stderr)
             return 3
+        print(f"Kinet: file or local service error ({number}). Check access and paths.",
+              file=sys.stderr)
+        return 2
+    except BrokenPipeError:
+        if getattr(args, "preflight", False) or getattr(args, "history", None) is not None:
+            print("Kinet: input or service pipe failed.", file=sys.stderr)
+            return 2
         return 0
     except OSError as exc:
         print(f"Kinet: file or local service error ({exc.errno}). Check access and paths.",

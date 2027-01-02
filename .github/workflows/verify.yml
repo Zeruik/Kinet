@@ -1,7 +1,7 @@
 name: Kinet cross-platform verification
 on:
   push:
-    branches: [main, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream, development/inbox-candidate, development/senml, development/senml-candidate, development/causal-handoff, development/clock-window, development/clock-arm, development/clock-release, development/clock-prefix, development/clock-roll, development/clock-recovery, development/history-release, development/window-reader, development/replay-receipts, development/local-consumer, development/consumer-release, development/interval-match, development/pair-policy, development/pair-release, development/research-handoff, development/research-manifest, development/exchange-release, development/observation-workflow, development/observation-candidate, development/observation-release, development/desk-timeline, development/desk-clock-review, development/desk-reset-review, development/desk-stress, development/desk-assistant, development/desk-workbench, development/desk-system, development/rove-history, development/indoor-candidate, development/tabletop-receiver, development/environment-reader, development/environment-studio]
+    branches: [main, development/k77-history, development/checkpoints, development/online-gate, development/delivery-inbox, development/inbox-stream, development/inbox-candidate, development/senml, development/senml-candidate, development/causal-handoff, development/clock-window, development/clock-arm, development/clock-release, development/clock-prefix, development/clock-roll, development/clock-recovery, development/history-release, development/window-reader, development/replay-receipts, development/local-consumer, development/consumer-release, development/interval-match, development/pair-policy, development/pair-release, development/research-handoff, development/research-manifest, development/exchange-release, development/observation-workflow, development/observation-candidate, development/observation-release, development/desk-timeline, development/desk-clock-review, development/desk-reset-review, development/desk-stress, development/desk-assistant, development/desk-workbench, development/desk-system, development/rove-history, development/indoor-candidate, development/tabletop-receiver, development/environment-reader, development/environment-studio]
   workflow_dispatch:
 permissions:
   contents: read
@@ -533,6 +533,70 @@ jobs:
           "$interpreter" -I -S -B dist/install.py --target ".work/installed package"
           "$interpreter" -I -S -B tools/inbox_stream_trial.py ".work/installed package/kinet.pyz"
           "$interpreter" -I -S -B dist/install.py --target ".work/installed package" --uninstall
+      - name: Build and verify installed K77 history on every architecture
+        if: github.ref == 'refs/heads/development/k77-history'
+        shell: bash
+        run: |
+          set -euo pipefail
+          py=python3
+          if [ "$RUNNER_OS" = Windows ]; then py=python; fi
+          "$py" -ISB - <<'PY'
+          import os, sys, sysconfig
+          target = sysconfig.get_platform()
+          print(os.environ["GITHUB_SHA"], sys.version, target, flush=True)
+          expected = {("Windows","ARM64"): "win-arm64", ("Windows","X64"): "win-amd64",
+                      ("Linux","ARM64"): "linux-aarch64", ("Linux","X64"): "linux-x86_64"}
+          if target != expected[os.environ["RUNNER_OS"], os.environ["RUNNER_ARCH"]]:
+              raise SystemExit("Native Python required for this matrix entry")
+          PY
+          "$py" -ISB tools/build.py
+          # Reviewed deterministic K77 output. Update only after independent rebuild.
+          echo '93524e4f2ea918784b27df30313a5450908ae590d79bb33a134f732077000491  dist/SHA256SUMS' | sha256sum -c -
+          (cd dist && sha256sum -c SHA256SUMS)
+          version=$("$py" -ESB -c 'from kinet import __version__; print(__version__, end="")')
+          app=".work/history install/kinet.pyz"
+          "$py" -ISB dist/install.py --target ".work/history install"
+          cmp "dist/kinet-$version.pyz" "$app"
+          "$py" -ISB - "$app" "$version" <<'PY'
+          import hashlib, json, os, pathlib, subprocess, sys
+          source = pathlib.Path("examples/figure-eight.csv")
+          pin = "734426fc25eda1c80f2b8f02398d0f8ccbf911d73baaad81b5bee523cf25c6b0"
+          def check(ok):
+              if not ok:
+                  raise SystemExit("K77 installed history mismatch")
+          def call(*args, code=0):
+              p = subprocess.run([sys.executable, "-ISB", sys.argv[1], *args], capture_output=True, timeout=30)
+              print(args, p.returncode, p.stderr.decode("utf8", "replace"))
+              check(p.returncode == code and (not code or (not p.stdout and p.stderr)))
+              return p.stdout
+          check(call("--version").strip() == ("Kinet " + sys.argv[2]).encode())
+          check(hashlib.sha256(source.read_bytes()).hexdigest() == pin)
+          info = json.loads(call("inspect", source, "--preflight"))
+          check(info["schema"] == "kinet.preflight/1" and info["file_sha256"] == pin)
+          args = ("replay", source, "--speed", "0", "--limit", "1")
+          old = json.loads(call(*args))
+          row = json.loads(call(*args, "--history", "kinet.history/1", pin))
+          check(row["schema"] == "kinet.history/1" and row["recording_schema"] == "kinet.recording/1")
+          check(row["file_sha256"] == pin and row["event"] == old and row["timeline"] == "capture")
+          check(row["predictor_visible_ns"] is None and row["predictor_delivery_ns"] is None)
+          for flag in ("-ISB", "-ISBu"):
+              for cmd in (("inspect", source, "--preflight"), (*args, "--history", "kinet.history/1", pin)):
+                  reader, writer = os.pipe()
+                  os.close(reader)
+                  with os.fdopen(writer, "wb") as sink:
+                      p = subprocess.run([sys.executable, flag, sys.argv[1], *cmd], stdout=sink,
+                                         stderr=subprocess.PIPE, timeout=30)
+                  print("closed", flag, cmd[0], p.returncode, p.stderr)
+                  check(p.returncode == 3 and b"discard" in p.stderr and b"Exception ignored" not in p.stderr)
+          call(*args, "--history", "kinet.history/2", pin, code=2)
+          call(*args, "--history", "kinet.history/1", "0"*64, code=2)
+          call(*args, "--history", "kinet.history/1", pin, "--stream", "missing", code=2)
+          check(hashlib.sha256(source.read_bytes()).hexdigest() == pin)
+          PY
+          "$py" -ISB dist/install.py --uninstall --target ".work/history install"
+          test ! -e "$app"
+          "$py" -ESB -m unittest -v tests.test_history tests.test_history_pipe
+          "$py" -ISB examples/history_selection.py
       - name: Linux CLI and installation, Chromium on x64
         if: runner.os == 'Linux' && github.ref != 'refs/heads/development/inbox-stream' && github.ref != 'refs/heads/development/senml' && github.ref != 'refs/heads/development/causal-handoff' && github.ref != 'refs/heads/development/clock-window' && github.ref != 'refs/heads/development/clock-arm' && github.ref != 'refs/heads/development/clock-prefix' && github.ref != 'refs/heads/development/clock-roll' && github.ref != 'refs/heads/development/clock-recovery' && github.ref != 'refs/heads/development/window-reader' && github.ref != 'refs/heads/development/replay-receipts' && github.ref != 'refs/heads/development/local-consumer' && github.ref != 'refs/heads/development/interval-match' && github.ref != 'refs/heads/development/pair-policy' && github.ref != 'refs/heads/development/research-handoff' && github.ref != 'refs/heads/development/research-manifest' && github.ref != 'refs/heads/development/observation-workflow' && github.ref != 'refs/heads/development/desk-timeline' && github.ref != 'refs/heads/development/desk-clock-review' && github.ref != 'refs/heads/development/desk-reset-review' && github.ref != 'refs/heads/development/desk-stress' && github.ref != 'refs/heads/development/desk-assistant' && github.ref != 'refs/heads/development/desk-workbench' && github.ref != 'refs/heads/development/desk-system' && github.ref != 'refs/heads/development/indoor-candidate' && github.ref != 'refs/heads/development/rove-history' && github.ref != 'refs/heads/development/observation-candidate'
         shell: bash
@@ -551,14 +615,15 @@ jobs:
           manager=(python3 -I -S -B tools/lifecycle.py --root .work/slots)
           "${manager[@]}" install "$old" --sha256 "$pin" --activate
           "${manager[@]}" run -- demo -o .work/previous
-          "${manager[@]}" install dist/kinet-0.11.0-portable.zip --checksums dist/SHA256SUMS --activate
+          version=$(python3 -ESB -c 'from kinet import __version__; print(__version__, end="")')
+          "${manager[@]}" install "dist/kinet-$version-portable.zip" --checksums dist/SHA256SUMS --activate
           "${manager[@]}" migrate .work/previous --name retained
           python3 -I -S -B tools/queue_trial.py .work/slots/programs/0.4.0/kinet.pyz ".work/installed package/kinet.pyz"
           python3 -I -S -B tools/senml_trial.py ".work/installed package/kinet.pyz" .work/slots/programs/0.4.0/kinet.pyz
           node tools/senml_peer.mjs python3 ".work/installed package/kinet.pyz"
           "${manager[@]}" rollback
           test "$("${manager[@]}" run -- --version)" = "Kinet 0.4.0"
-          "${manager[@]}" uninstall 0.11.0
+          "${manager[@]}" uninstall "$version"
           "${manager[@]}" uninstall 0.4.0 --deactivate
           cmp .work/previous/recording.json .work/slots/data/retained/recording.json
           python3 -I -S -B tools/stop_trial.py ".work/installed package/kinet.pyz" .work/forced
